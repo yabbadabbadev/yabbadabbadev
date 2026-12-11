@@ -1,4 +1,4 @@
-import { render, fireEvent } from '@testing-library/react'
+import { render, fireEvent, screen } from '@testing-library/react'
 import { expect, vi, describe, it, beforeAll, beforeEach } from 'vitest'
 import { Lightbox } from '../ExplorerPage/components/Lightbox'
 import type { PhotoMetadata } from '../../types'
@@ -78,5 +78,19 @@ describe('Lightbox Component', () => {
 
     expect(HTMLDialogElement.prototype.close).not.toHaveBeenCalled()
     expect(mockSetSelectedPhoto).not.toHaveBeenCalled()
+  })
+
+  it('renders place and optional comment instead of filename when provided', () => {
+    mockContextValue.state.selectedPhoto = {
+      ...samplePhoto,
+      place: 'Colombia',
+      comment: 'Islas del Rosario'
+    }
+
+    render(<Lightbox />)
+
+    expect(screen.getByRole('heading', { name: 'Colombia', level: 2, hidden: true })).toBeInTheDocument()
+    expect(screen.getByText('Islas del Rosario')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'playa.jpg', level: 2, hidden: true })).not.toBeInTheDocument()
   })
 })

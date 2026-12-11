@@ -8,7 +8,9 @@
     "year": 2025,
     "month": 9,
     "thumbnail": "/images/thumbnails/IMG_0919.jpeg",
-    "display": "/images/display/IMG_0919.jpeg"
+    "display": "/images/display/IMG_0919.jpeg",
+    "place": "China",
+    "comment": "Muralla china"
   },
   {
     "id": "IMG_1699",
@@ -19,7 +21,9 @@
     "year": 2025,
     "month": 11,
     "thumbnail": "/images/thumbnails/IMG_1699.jpeg",
-    "display": "/images/display/IMG_1699.jpeg"
+    "display": "/images/display/IMG_1699.jpeg",
+    "place": "Suiza",
+    "comment": "Rochers de Naye"
   },
   {
     "id": "IMG_2298",
@@ -30,7 +34,9 @@
     "year": 2024,
     "month": 3,
     "thumbnail": "/images/thumbnails/IMG_2298.jpeg",
-    "display": "/images/display/IMG_2298.jpeg"
+    "display": "/images/display/IMG_2298.jpeg",
+    "place": "Extremadura",
+    "comment": "Malpartida de Plasencia"
   },
   {
     "id": "IMG_2822",
@@ -41,7 +47,9 @@
     "year": 2024,
     "month": 8,
     "thumbnail": "/images/thumbnails/IMG_2822.jpeg",
-    "display": "/images/display/IMG_2822.jpeg"
+    "display": "/images/display/IMG_2822.jpeg",
+    "place": "Colombia",
+    "comment": "Islas del Rosario"
   },
   {
     "id": "IMG_3772",
@@ -52,7 +60,9 @@
     "year": 2026,
     "month": 10,
     "thumbnail": "/images/thumbnails/IMG_3772.jpeg",
-    "display": "/images/display/IMG_3772.jpeg"
+    "display": "/images/display/IMG_3772.jpeg",
+    "place": "Sri Lanka",
+    "comment": "Lion's Rock"
   },
   {
     "id": "IMG_3789",
@@ -63,7 +73,9 @@
     "year": 2026,
     "month": 10,
     "thumbnail": "/images/thumbnails/IMG_3789.jpeg",
-    "display": "/images/display/IMG_3789.jpeg"
+    "display": "/images/display/IMG_3789.jpeg",
+    "place": "Sri Lanka",
+    "comment": "Lion's Rock"
   },
   {
     "id": "IMG_3909",
@@ -74,7 +86,9 @@
     "year": 2026,
     "month": 10,
     "thumbnail": "/images/thumbnails/IMG_3909.jpeg",
-    "display": "/images/display/IMG_3909.jpeg"
+    "display": "/images/display/IMG_3909.jpeg",
+    "place": "Sri Lanka",
+    "comment": "Kandy"
   },
   {
     "id": "IMG_4004",
@@ -85,7 +99,9 @@
     "year": 2026,
     "month": 10,
     "thumbnail": "/images/thumbnails/IMG_4004.jpeg",
-    "display": "/images/display/IMG_4004.jpeg"
+    "display": "/images/display/IMG_4004.jpeg",
+    "place": "Sri Lanka",
+    "comment": "Ella"
   },
   {
     "id": "IMG_4480",
@@ -96,7 +112,9 @@
     "year": 2026,
     "month": 10,
     "thumbnail": "/images/thumbnails/IMG_4480.jpeg",
-    "display": "/images/display/IMG_4480.jpeg"
+    "display": "/images/display/IMG_4480.jpeg",
+    "place": "Maldivas",
+    "comment": "Maafushi"
   },
   {
     "id": "IMG_5309",
@@ -107,7 +125,9 @@
     "year": 2025,
     "month": 8,
     "thumbnail": "/images/thumbnails/IMG_5309.jpeg",
-    "display": "/images/display/IMG_5309.jpeg"
+    "display": "/images/display/IMG_5309.jpeg",
+    "place": "Tenerife",
+    "comment": "Taganana"
   },
   {
     "id": "IMG_5383",
@@ -118,7 +138,9 @@
     "year": 2025,
     "month": 8,
     "thumbnail": "/images/thumbnails/IMG_5383.jpeg",
-    "display": "/images/display/IMG_5383.jpeg"
+    "display": "/images/display/IMG_5383.jpeg",
+    "place": "Tenerife",
+    "comment": "Roque de las bodegas"
   },
   {
     "id": "IMG_5583",
@@ -129,7 +151,9 @@
     "year": 2024,
     "month": 6,
     "thumbnail": "/images/thumbnails/IMG_5583.jpeg",
-    "display": "/images/display/IMG_5583.jpeg"
+    "display": "/images/display/IMG_5583.jpeg",
+    "place": "Suiza",
+    "comment": "Lauterbrunnen"
   },
   {
     "id": "IMG_7271",
@@ -140,7 +164,9 @@
     "year": 2026,
     "month": 5,
     "thumbnail": "/images/thumbnails/IMG_7271.jpeg",
-    "display": "/images/display/IMG_7271.jpeg"
+    "display": "/images/display/IMG_7271.jpeg",
+    "place": "Perelló del Mar",
+    "comment": "Cap Roig"
   },
   {
     "id": "IMG_8043",
@@ -151,7 +177,9 @@
     "year": 2026,
     "month": 8,
     "thumbnail": "/images/thumbnails/IMG_8043.jpeg",
-    "display": "/images/display/IMG_8043.jpeg"
+    "display": "/images/display/IMG_8043.jpeg",
+    "place": "La Palma",
+    "comment": "Parque natural de Las Nieves"
   },
   {
     "id": "la-palma",
@@ -162,7 +190,9 @@
     "year": 2026,
     "month": 8,
     "thumbnail": "/images/thumbnails/la-palma.jpeg",
-    "display": "/images/display/la-palma.jpeg"
+    "display": "/images/display/la-palma.jpeg",
+    "place": "La Palma",
+    "comment": "Volcán San Antonio"
   },
   {
     "id": "oporto",
@@ -173,6 +203,8 @@
     "year": 2026,
     "month": 12,
     "thumbnail": "/images/thumbnails/oporto.jpeg",
-    "display": "/images/display/oporto.jpeg"
+    "display": "/images/display/oporto.jpeg",
+    "place": "Oporto",
+    "comment": "Gaia"
   }
 ]

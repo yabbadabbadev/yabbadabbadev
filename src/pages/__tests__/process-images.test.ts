@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 // @ts-expect-error - process-images.js is JS in scripts folder outside TS source roots, so we ignore typing check for the import
-import { parseMetadata } from '../../../scripts/process-images.js';
+import { parseMetadata, mergeAnnotation } from '../../../scripts/process-images.js';
 
 describe('process-images parseMetadata', () => {
   it('should return null if GPS latitude or longitude is missing', () => {
@@ -73,6 +73,31 @@ describe('process-images parseMetadata', () => {
       date: '2026-06-29',
       year: 2026,
       month: 6
+    });
+  });
+
+  it('merges place and optional comment from annotations by id', () => {
+    const base = { id: 'IMG_2822', filename: 'IMG_2822.jpeg', lat: 10.18, lon: -75.74 };
+    const annotations = {
+      IMG_2822: { place: 'Colombia', comment: 'Islas del Rosario' },
+      IMG_3909: { place: 'Sri Lanka' }
+    };
+
+    expect(mergeAnnotation(base, annotations)).toEqual({
+      ...base,
+      place: 'Colombia',
+      comment: 'Islas del Rosario'
+    });
+
+    expect(mergeAnnotation({ id: 'IMG_3909', filename: 'IMG_3909.jpeg' }, annotations)).toEqual({
+      id: 'IMG_3909',
+      filename: 'IMG_3909.jpeg',
+      place: 'Sri Lanka'
+    });
+
+    expect(mergeAnnotation({ id: 'unknown', filename: 'unknown.jpeg' }, annotations)).toEqual({
+      id: 'unknown',
+      filename: 'unknown.jpeg'
     });
   });
 });

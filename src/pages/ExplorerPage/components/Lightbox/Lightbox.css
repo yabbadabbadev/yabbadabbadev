@@ -87,6 +87,13 @@
   color: var(--color-text);
 }
 
+.lightbox-comment {
+  margin: 0 0 6px 0;
+  font-size: 14px;
+  color: var(--color-text);
+  line-height: 1.4;
+}
+
 .lightbox-title-section span {
   font-size: 13px;
   color: var(--color-text-muted);
