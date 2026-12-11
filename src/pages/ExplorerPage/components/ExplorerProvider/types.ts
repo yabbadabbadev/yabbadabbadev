@@ -1,20 +1,13 @@
 import type React from 'react'
-import type { PhotoMetadata, TimelineDataNode } from '../../../../types'
+import type { PhotoMetadata } from '../../../../types'
 import type L from 'leaflet'
 
 export interface ExplorerState {
   selectedPhoto: PhotoMetadata | null
-  hoveredTimeNode: string | null
-  selectedTimeNode: string | null
-  highlightedPhotoIds: Set<string>
-  timelineData: TimelineDataNode[]
 }
 
 export interface ExplorerActions {
   setSelectedPhoto: (photo: PhotoMetadata | null) => void
-  setHoveredTimeNode: (node: string | null) => void
-  setSelectedTimeNode: (node: string | null) => void
-  clearTimeFilter: () => void
 }
 
 export interface ExplorerMeta {

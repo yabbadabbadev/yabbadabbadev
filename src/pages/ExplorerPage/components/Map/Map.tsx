@@ -68,20 +68,6 @@ export const Map: FC = () => {
     }
   }, [actions, meta])
 
-  // Highlight markers on state.highlightedPhotoIds change
-  useEffect(() => {
-    photos.forEach((photo) => {
-      const pinEl = document.getElementById(`pin-${photo.id}`)
-      if (pinEl) {
-        if (state.highlightedPhotoIds.has(photo.id)) {
-          pinEl.classList.add('active')
-        } else {
-          pinEl.classList.remove('active')
-        }
-      }
-    })
-  }, [state.highlightedPhotoIds])
-
   // Center map on selected photo
   useEffect(() => {
     if (state.selectedPhoto && meta.mapInstance.current) {
