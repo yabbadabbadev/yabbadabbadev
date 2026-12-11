@@ -7,7 +7,9 @@
   width: 640px;
   outline: none;
   color: var(--color-text);
-  overflow: hidden;
+  max-height: min(90dvh, 760px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
 }
 
@@ -143,7 +145,33 @@
   transform: scale(0.98);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .lightbox-close-btn,
+  .lightbox-maps-link {
+    transition: none;
+  }
+}
+
 @media (max-width: 640px) {
+  .lightbox-dialog {
+    width: calc(100vw - 24px);
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    border-radius: 14px;
+  }
+
+  .lightbox-image-container,
+  .lightbox-img {
+    max-height: 55dvh;
+  }
+
+  .lightbox-close-btn {
+    width: 44px;
+    height: 44px;
+    top: 12px;
+    right: 12px;
+  }
+
   .lightbox-details {
     padding: 18px;
   }
@@ -159,9 +187,9 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .lightbox-close-btn,
-  .lightbox-maps-link {
-    transition: none;
+@media (max-height: 520px) {
+  .lightbox-image-container,
+  .lightbox-img {
+    max-height: 48dvh;
   }
 }
