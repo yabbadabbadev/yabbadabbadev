@@ -23,8 +23,19 @@ export const Lightbox: React.FC = () => {
     }
   }
 
+  const handleDialogClick = (event: React.MouseEvent<HTMLDialogElement>): void => {
+    if (event.target === meta.dialogRef.current) {
+      handleCloseDialog()
+    }
+  }
+
   return (
-    <dialog ref={meta.dialogRef} onClose={handleCloseDialog} className="lightbox-dialog">
+    <dialog
+      ref={meta.dialogRef}
+      onClose={handleCloseDialog}
+      onClick={handleDialogClick}
+      className="lightbox-dialog"
+    >
       {state.selectedPhoto ? (
         <div className="lightbox-wrapper">
           <div className="lightbox-image-container">
