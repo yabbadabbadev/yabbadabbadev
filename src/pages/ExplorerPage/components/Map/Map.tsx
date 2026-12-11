@@ -1,10 +1,14 @@
 import { useEffect, type FC } from 'react'
 import L from 'leaflet'
+import { setWorkerUrl } from 'maplibre-gl'
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import '@maplibre/maplibre-gl-leaflet'
 import { useExplorer } from '../ExplorerProvider'
 import rawMetadata from '../../../../photos-metadata.json'
 import type { PhotoMetadata } from '../../../../types'
 import './Map.css'
+
+setWorkerUrl(maplibreWorkerUrl)
 
 const photos: PhotoMetadata[] = rawMetadata as PhotoMetadata[]
 
