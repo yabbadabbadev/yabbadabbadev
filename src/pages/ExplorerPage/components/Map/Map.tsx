@@ -8,6 +8,7 @@ import rawMetadata from '../../../../photos-metadata.json'
 import type { PhotoMetadata } from '../../../../types'
 import './Map.css'
 
+// DEC-004: Explicit worker URL required for Vite 8 dev/prod bundling
 setWorkerUrl(maplibreWorkerUrl)
 
 const photos: PhotoMetadata[] = rawMetadata as PhotoMetadata[]
