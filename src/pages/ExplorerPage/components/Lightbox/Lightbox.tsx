@@ -24,60 +24,54 @@ export const Lightbox: React.FC = () => {
   }
 
   return (
-    <>
-      <dialog ref={meta.dialogRef} onClose={handleCloseDialog} className="glass-panel lightbox-dialog">
-        {state.selectedPhoto ? (
-          <div className="lightbox-wrapper">
-            <div className="lightbox-image-container">
-              <img
-                src={state.selectedPhoto.display}
-                alt={state.selectedPhoto.filename}
-                className="lightbox-img"
-              />
-              <button onClick={handleCloseDialog} className="lightbox-close-btn">
-                &times;
-              </button>
+    <dialog ref={meta.dialogRef} onClose={handleCloseDialog} className="lightbox-dialog">
+      {state.selectedPhoto ? (
+        <div className="lightbox-wrapper">
+          <div className="lightbox-image-container">
+            <img
+              src={state.selectedPhoto.display}
+              alt={state.selectedPhoto.filename}
+              className="lightbox-img"
+            />
+            <button
+              type="button"
+              onClick={handleCloseDialog}
+              className="lightbox-close-btn"
+              aria-label="Cerrar"
+            >
+              &times;
+            </button>
+          </div>
+
+          <div className="lightbox-details">
+            <div className="lightbox-title-section">
+              <h2>{state.selectedPhoto.filename}</h2>
+              <span>Capturada el {formatDate(state.selectedPhoto.date)}</span>
             </div>
 
-            <div className="lightbox-details">
-              <div className="lightbox-title-section">
-                <h2>{state.selectedPhoto.filename}</h2>
-                <span>Capturada el {formatDate(state.selectedPhoto.date)}</span>
+            <div className="lightbox-grid-section">
+              <div className="lightbox-data-col">
+                <span className="lightbox-label">Latitud</span>
+                <span className="lightbox-value">{state.selectedPhoto.lat.toFixed(6)}</span>
               </div>
-
-              <div className="lightbox-grid-section">
-                <div className="lightbox-data-col">
-                  <span className="lightbox-label">Latitud</span>
-                  <span className="lightbox-value">{state.selectedPhoto.lat.toFixed(6)}</span>
-                </div>
-                <div className="lightbox-data-col">
-                  <span className="lightbox-label">Longitud</span>
-                  <span className="lightbox-value">{state.selectedPhoto.lon.toFixed(6)}</span>
-                </div>
-                <div className="lightbox-action-col">
-                  <a
-                    href={`https://www.google.com/maps/search/?api=1&query=${state.selectedPhoto.lat},${state.selectedPhoto.lon}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="lightbox-maps-link"
-                  >
-                    Ver en Google Maps
-                  </a>
-                </div>
+              <div className="lightbox-data-col">
+                <span className="lightbox-label">Longitud</span>
+                <span className="lightbox-value">{state.selectedPhoto.lon.toFixed(6)}</span>
+              </div>
+              <div className="lightbox-action-col">
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${state.selectedPhoto.lat},${state.selectedPhoto.lon}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="lightbox-maps-link"
+                >
+                  Ver en Google Maps
+                </a>
               </div>
             </div>
           </div>
-        ) : null}
-      </dialog>
-
-      {/* Dialog backdrop overlay global rule */}
-      <style dangerouslySetInnerHTML={{__html: `
-        dialog::backdrop {
-          background: rgba(8, 10, 18, 0.6);
-          backdrop-filter: blur(8px);
-          -webkit-backdrop-filter: blur(8px);
-        }
-      `}} />
-    </>
+        </div>
+      ) : null}
+    </dialog>
   )
 }
