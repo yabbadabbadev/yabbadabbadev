@@ -57,7 +57,7 @@ describe('ExplorerPage', () => {
     expect(layout).toBeInTheDocument()
 
     // Check Header rendering
-    expect(screen.getByRole('heading', { name: 'Alex Fuentes', level: 1 })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Jump Around', level: 1 })).toBeInTheDocument()
 
     // Check Timeline is NOT rendered
     expect(screen.queryByRole('heading', { name: 'Línea Temporal de Capturas', level: 3 })).not.toBeInTheDocument()
