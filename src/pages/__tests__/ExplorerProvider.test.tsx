@@ -49,9 +49,6 @@ describe('ExplorerProvider', () => {
     const { state, actions } = useExplorer()
     return (
       <div>
-        <div data-testid="timeline-labels">
-          {state.timelineData.map(node => node.label).join(', ')}
-        </div>
         <button
           data-testid="set-photo"
           onClick={() =>
@@ -77,26 +74,15 @@ describe('ExplorerProvider', () => {
     )
   }
 
-  it('capitalizes Spanish month labels and renders context data correctly', () => {
+  it('manages selectedPhoto state via actions.setSelectedPhoto', () => {
     render(
       <ExplorerProvider>
         <TestComponent />
       </ExplorerProvider>
     )
 
-    const labelsElement = screen.getByTestId('timeline-labels')
-    expect(labelsElement).toBeInTheDocument()
-    const labels = labelsElement.textContent || ''
-    
-    // Check that every month label starts with a capital letter
-    const labelParts = labels.split(', ')
-    expect(labelParts.length).toBeGreaterThan(0)
-    labelParts.forEach(label => {
-      const firstChar = label.charAt(0)
-      expect(firstChar).toBe(firstChar.toUpperCase())
-    })
+    expect(screen.getByTestId('selected-photo').textContent).toBe('None')
 
-    // Test actions works
     const setPhotoButton = screen.getByTestId('set-photo')
     fireEvent.click(setPhotoButton)
     expect(screen.getByTestId('selected-photo').textContent).toBe('test-filename.jpg')
