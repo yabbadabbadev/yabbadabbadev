@@ -21,3 +21,8 @@ Este documento registra decisiones de diseño deliberadas en este repositorio qu
 - **Ubicación**: `src/App.tsx`, `src/pages/ExplorerPage/components/Header/Header.tsx`
 - **Tema**: Ruta `/upload` preservada en el router sin enlace visible en `Header`.
 - **Justificación**: La herramienta EXIF de `/upload` sigue accesible por URL directa para uso del autor, pero se oculta de la navegación principal en `Header` para mantener limpia la interfaz pública del mapa.
+
+## DEC-004
+- **Ubicación**: `src/pages/ExplorerPage/components/Map/Map.tsx`
+- **Tema**: Configuración explícita de `setWorkerUrl(maplibreWorkerUrl)` importando `maplibre-gl/dist/maplibre-gl-worker.mjs?url`.
+- **Justificación**: Bajo Vite 8, el pre-bundling de dependencias (`optimizeDeps`) y el build de producción rompen la resolución automática del Web Worker de `maplibre-gl` (`Error: Worker failed to load`), dejando el mapa en negro aunque los tests unitarios con mocks pasen. Importar el worker con `?url` y pasarlo a `setWorkerUrl()` garantiza su carga en dev y en producción.

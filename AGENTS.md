@@ -9,6 +9,7 @@ Antes de dar una tarea por completada, ejecuta siempre los scripts del proyecto:
 - **Tests:** `npm test -- --run`
 - **Lint & Build:** `npm run lint && npm run build`
 - **Pipeline de fotos:** `node scripts/process-images.js` (automático en `dev` y `build`)
+- **QA en navegador real:** Obligatorio si modificas `Map.tsx`, `vite.config.ts` o capas WebGL/Canvas (los mocks de Vitest no detectan fallos de Web Workers ni renderizado real; verifica 0 errores de consola y teselas visibles).
 
 ---
 
@@ -34,5 +35,12 @@ Antes de dar una tarea por completada, ejecuta siempre los scripts del proyecto:
 
 ## 4. Composición de Conocimiento
 - Consulta `README.md` para setup, scripts y pipeline de imágenes.
-- Usa `docs/superpowers/specs/` para especificaciones y `docs/superpowers/plans/` para planes paso a paso en tareas complejas.
+- Usa `docs/superpowers/specs/` para especificaciones y `docs/superpowers/plans/` para planes paso a paso en tareas complejas. Cualquier plan referenciado en issues de GitHub debe estar mergeado en `master` antes de despachar subworktrees.
 - Extrae aprendizajes duraderos en `docs/` cuando aporten valor a futuras sesiones.
+
+---
+
+## 5. Orquestación en Orca (Multi-worktree / Multi-agent)
+- **Dependencias en subworktrees:** Los child worktrees nuevos nacen sin `node_modules/`; incluye `npm ci` en el spec antes de ejecutar tests o build.
+- **Harness OpenCode (`--agent opencode`):** Tras `worker-start`, comprueba con `worker-read` que el primer turno arrancó (si queda en idle, envía la tarea con `orca orchestration send`). Evita comandos `env | grep` en el spec para no disparar prompts de permisos bloqueantes.
+- **PRs apiladas:** Re-apunta la rama base a `master` en orden secuencial antes de mergear/borrar la rama padre y usa `gh api` (sin prompts interactivos) para automatizar merges.
