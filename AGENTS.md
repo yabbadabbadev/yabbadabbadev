@@ -1,56 +1,38 @@
 # AI Agent Guidelines & Ground Rules
 
-Este archivo proporciona directrices críticas para cualquier agente de IA que trabaje en este repositorio. Estas instrucciones anulan comportamientos predeterminados y deben seguirse estrictamente.
+Directrices esenciales para agentes de IA en este repositorio. Concisas, deterministas y alineadas con la estructura real del proyecto.
 
 ---
 
-## 1. Comandos de Verificación
-Antes de dar cualquier tarea por completada o afirmar que todo funciona, debes ejecutar:
-- **Pruebas unitarias**: `npm test -- --run`
-- **Linting & Type-checking**: `npm run lint` y `npm run build`
+## 1. Verificación Determinista
+Antes de dar una tarea por completada, ejecuta siempre los scripts del proyecto:
+- **Tests:** `npm test -- --run`
+- **Lint & Build:** `npm run lint && npm run build`
+- **Pipeline de fotos:** `node scripts/process-images.js` (automático en `dev` y `build`)
 
 ---
 
-## 2. Decision Guards (DECISIONS.md)
-- Si encuentras un comentario con el prefijo `// DEC-XXX` en cualquier archivo, **DEBES** leer su entrada correspondiente en `DECISIONS.md` antes de sugerir, editar o refactorizar el código asociado.
-- Al introducir intencionalmente una solución no convencional o un trade-off de diseño crítico (ej. rendimiento, hacks de compatibilidad), crea una entrada en `DECISIONS.md` y añade el comentario inline correspondiente en el código.
+## 2. Decision Guards (`DECISIONS.md`)
+- Si ves `// DEC-XXX` en el código, lee su entrada en `DECISIONS.md` antes de editar o refactorizar.
+- Si introduces un trade-off no convencional, añade una entrada en `DECISIONS.md` y su comentario `// DEC-XXX`.
 
 ---
 
-## 3. Normas de Calidad de Código y Estructura
+## 3. Calidad, Pruebas y Estructura
 
-### 3.1. TypeScript Estricto
-- Todo componente, función o hook debe tener declaraciones de tipos explícitas para sus parámetros y tipo de retorno.
-- Evita el uso de `any`. Si es absolutamente necesario, justifica su uso o decláralo como `unknown` y realiza estrechamiento de tipos (type narrowing).
-
-### 3.2. Desarrollo Orientado a Pruebas (TDD)
-- Sigue la metodología **Red-Green-Refactor**:
-  1. Crea o modifica un test unitario/integración en `src/__tests__/` que falle para representar el cambio deseado.
-  2. Escribe el código mínimo necesario en `src/` para hacer pasar el test.
-  3. Refactoriza el código asegurándote de que la suite siga en verde.
-
-### 3.3. Mocking con MSW (Mock Service Worker)
-- No realices peticiones de red reales en los entornos de prueba.
-- Todo mock de APIs de red debe residir en `src/mocks/handlers.ts`. Registra nuevos controladores allí.
-
-### 3.4. Arquitectura de Componentes
-- **Single Responsibility Principle**: Mantén los componentes pequeños y enfocados en una sola función visual o lógica.
-- **Custom Hooks**: Extrae los efectos (`useEffect`), estados complejos o integraciones de APIs en custom hooks separados (ej. `src/hooks/useData.ts`).
-- **Límite de tamaño**: Los archivos de componentes React no deben exceder las 150 líneas de código. Si crecen más, sepáralos en subcomponentes o custom hooks.
-
-### 3.5. Estructura de Componentes y Estilos (MANDATORY)
-- **Ubicación de Componentes**: Cada componente debe residir en su propia carpeta en `src/pages/[PageName]/components/[ComponentName]/` (para componentes específicos de página) o en `src/app/components/[ComponentName]/` (para componentes comunes).
-- **Archivos Requeridos por Componente**: Cada carpeta de componente DEBE incluir:
-  1. El archivo del componente principal: `[ComponentName].tsx`
-  2. Su archivo de estilos asociado: `[ComponentName].css`
-  3. Un archivo de tipos si es necesario: `types.ts`
-  4. Un barrel de exportación: `index.ts` que haga `export * from './[ComponentName]'`
-- **Estilos en Archivos CSS**: Queda prohibido el uso de estilos inline complejos en etiquetas HTML. Los estilos específicos del componente deben residir en su respectivo archivo `.css` y ser importados localmente.
-- **Gestión de Estado**: Para flujos interactivos complejos, se debe inyectar el estado desacoplado de la UI mediante un proveedor de contexto y una interfaz genérica dividida en `{ state, actions, meta }`.
+- **TypeScript estricto:** Tipos explícitos en parámetros y retornos. Evita `any`; usa `unknown` con type narrowing si es necesario.
+- **TDD (Red-Green-Refactor):** Escribe o actualiza el test en `src/pages/__tests__/` antes de implementar o cambiar el código en `src/`.
+- **Mocking con MSW:** Sin peticiones de red reales en tests. Centraliza los mocks en `src/mocks/handlers.ts`.
+- **Componentes pequeños:** Responsabilidad única y máximo 150 líneas por archivo. Extrae lógica compleja o efectos a custom hooks (`src/hooks/`).
+- **Estructura obligatoria de componentes:**
+  - Ruta: `src/pages/[PageName]/components/[ComponentName]/` o `src/app/components/[ComponentName]/`
+  - Archivos: `[ComponentName].tsx`, `[ComponentName].css`, `types.ts` (si aplica) e `index.ts` (`export * from './[ComponentName]'`).
+  - Estilos en el `.css` local; prohíbese usar estilos inline complejos.
+  - Estado interactivo complejo desacoplado vía Context Provider con interfaz `{ state, actions, meta }`.
 
 ---
 
-## 4. Gestión de Contexto de IA
-- Para tareas complejas, utiliza `docs/superpowers/specs/` para diseñar y validar especificaciones de diseño con el usuario humano antes de escribir código de implementación.
-- Utiliza `docs/superpowers/plans/` para escribir y seguir planes de implementación paso a paso.
-- Extrae conocimiento útil o correcciones que surjan durante la sesión en documentos de conocimiento (`docs/`) si consideras que pueden ser útiles en futuras sesiones.
+## 4. Composición de Conocimiento
+- Consulta `README.md` para setup, scripts y pipeline de imágenes.
+- Usa `docs/superpowers/specs/` para especificaciones y `docs/superpowers/plans/` para planes paso a paso en tareas complejas.
+- Extrae aprendizajes duraderos en `docs/` cuando aporten valor a futuras sesiones.
