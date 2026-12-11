@@ -3,6 +3,8 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import { expect, vi, describe, it, beforeAll } from 'vitest'
 import { ExplorerProvider, useExplorer } from '../ExplorerPage/components/ExplorerProvider/ExplorerProvider'
 
+vi.mock('@maplibre/maplibre-gl-leaflet', () => ({}))
+
 // Mock Leaflet
 vi.mock('leaflet', (): Record<string, unknown> => {
   return {
@@ -17,6 +19,9 @@ vi.mock('leaflet', (): Record<string, unknown> => {
           addTo: vi.fn()
         })
       },
+      maplibreGL: (): Record<string, unknown> => ({
+        addTo: vi.fn()
+      }),
       tileLayer: (): Record<string, unknown> => ({
         addTo: vi.fn()
       }),

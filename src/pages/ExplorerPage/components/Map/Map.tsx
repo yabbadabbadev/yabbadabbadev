@@ -1,5 +1,6 @@
 import { useEffect, type FC } from 'react'
 import L from 'leaflet'
+import '@maplibre/maplibre-gl-leaflet'
 import { useExplorer } from '../ExplorerProvider'
 import rawMetadata from '../../../../photos-metadata.json'
 import type { PhotoMetadata } from '../../../../types'
@@ -19,11 +20,11 @@ export const Map: FC = () => {
     }).setView([25, 10], 2)
     meta.mapInstance.current = map
 
-    L.control.zoom({ position: 'topright' }).addTo(map)
+    L.control.zoom({ position: 'bottomright' }).addTo(map)
 
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-      maxZoom: 20
+    L.maplibreGL({
+      style: 'https://tiles.openfreemap.org/styles/dark',
+      attribution: '&copy; <a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(map)
 
     const markerGroup = L.featureGroup()

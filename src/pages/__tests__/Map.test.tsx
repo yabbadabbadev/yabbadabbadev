@@ -3,7 +3,7 @@ import { expect, vi, describe, it, beforeAll } from 'vitest'
 import { ExplorerProvider } from '../ExplorerPage/components/ExplorerProvider/ExplorerProvider'
 import { Map } from '../ExplorerPage/components/Map/Map'
 
-const { mockSetView, mockRemove, mockFitBounds, mockGetCenter, mockGetZoom, mockAddTo, mockAddLayer, mockGetBounds, mockMarkerOn } = vi.hoisted(() => ({
+const { mockSetView, mockRemove, mockFitBounds, mockGetCenter, mockGetZoom, mockAddTo, mockAddLayer, mockGetBounds, mockMarkerOn, mockZoom, mockMaplibreGL } = vi.hoisted(() => ({
   mockSetView: vi.fn().mockReturnThis(),
   mockRemove: vi.fn(),
   mockFitBounds: vi.fn(),
@@ -13,7 +13,11 @@ const { mockSetView, mockRemove, mockFitBounds, mockGetCenter, mockGetZoom, mock
   mockAddLayer: vi.fn(),
   mockGetBounds: vi.fn().mockReturnValue({ pad: vi.fn() }),
   mockMarkerOn: vi.fn().mockReturnThis(),
+  mockZoom: vi.fn(),
+  mockMaplibreGL: vi.fn(),
 }))
+
+vi.mock('@maplibre/maplibre-gl-leaflet', () => ({}))
 
 // Mock Leaflet
 vi.mock('leaflet', (): Record<string, unknown> => {
@@ -27,10 +31,13 @@ vi.mock('leaflet', (): Record<string, unknown> => {
         getZoom: mockGetZoom,
       }),
       control: {
-        zoom: vi.fn().mockReturnValue({
+        zoom: mockZoom.mockReturnValue({
           addTo: mockAddTo
         })
       },
+      maplibreGL: mockMaplibreGL.mockReturnValue({
+        addTo: mockAddTo
+      }),
       tileLayer: vi.fn().mockReturnValue({
         addTo: mockAddTo
       }),
@@ -63,5 +70,9 @@ describe('Map Component', () => {
 
     const mapDiv = container.querySelector('.explorer-map-container')
     expect(mapDiv).toBeInTheDocument()
+    expect(mockZoom).toHaveBeenCalledWith({ position: 'bottomright' })
+    expect(mockMaplibreGL).toHaveBeenCalledWith(
+      expect.objectContaining({ style: 'https://tiles.openfreemap.org/styles/dark' })
+    )
   })
 })

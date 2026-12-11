@@ -3,6 +3,8 @@ import { ExplorerPage } from '../ExplorerPage'
 import { MemoryRouter } from 'react-router-dom'
 import { expect, vi, describe, it, beforeAll } from 'vitest'
 
+vi.mock('@maplibre/maplibre-gl-leaflet', () => ({}))
+
 // Mock Leaflet
 vi.mock('leaflet', (): Record<string, unknown> => {
   return {
@@ -17,6 +19,9 @@ vi.mock('leaflet', (): Record<string, unknown> => {
           addTo: vi.fn()
         })
       },
+      maplibreGL: (): Record<string, unknown> => ({
+        addTo: vi.fn()
+      }),
       tileLayer: (): Record<string, unknown> => ({
         addTo: vi.fn()
       }),
