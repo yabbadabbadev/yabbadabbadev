@@ -44,6 +44,61 @@
     "display": "/images/display/IMG_2822.jpeg"
   },
   {
+    "id": "IMG_3772",
+    "filename": "IMG_3772.jpeg",
+    "lat": 7.957422222222222,
+    "lon": 80.75505,
+    "date": "2026-10-06",
+    "year": 2026,
+    "month": 10,
+    "thumbnail": "/images/thumbnails/IMG_3772.jpeg",
+    "display": "/images/display/IMG_3772.jpeg"
+  },
+  {
+    "id": "IMG_3789",
+    "filename": "IMG_3789.jpeg",
+    "lat": 7.956280555555556,
+    "lon": 80.75971111111112,
+    "date": "2026-10-06",
+    "year": 2026,
+    "month": 10,
+    "thumbnail": "/images/thumbnails/IMG_3789.jpeg",
+    "display": "/images/display/IMG_3789.jpeg"
+  },
+  {
+    "id": "IMG_3909",
+    "filename": "IMG_3909.jpeg",
+    "lat": 7.2725583333333335,
+    "lon": 80.59863333333332,
+    "date": "2026-10-07",
+    "year": 2026,
+    "month": 10,
+    "thumbnail": "/images/thumbnails/IMG_3909.jpeg",
+    "display": "/images/display/IMG_3909.jpeg"
+  },
+  {
+    "id": "IMG_4004",
+    "filename": "IMG_4004.jpeg",
+    "lat": 6.869666666666667,
+    "lon": 81.04335833333333,
+    "date": "2026-10-09",
+    "year": 2026,
+    "month": 10,
+    "thumbnail": "/images/thumbnails/IMG_4004.jpeg",
+    "display": "/images/display/IMG_4004.jpeg"
+  },
+  {
+    "id": "IMG_4480",
+    "filename": "IMG_4480.jpeg",
+    "lat": 3.9453972222222227,
+    "lon": 73.49073055555556,
+    "date": "2026-10-19",
+    "year": 2026,
+    "month": 10,
+    "thumbnail": "/images/thumbnails/IMG_4480.jpeg",
+    "display": "/images/display/IMG_4480.jpeg"
+  },
+  {
     "id": "IMG_5309",
     "filename": "IMG_5309.jpeg",
     "lat": 28.535058333333335,
@@ -86,5 +141,38 @@
     "month": 5,
     "thumbnail": "/images/thumbnails/IMG_7271.jpeg",
     "display": "/images/display/IMG_7271.jpeg"
+  },
+  {
+    "id": "IMG_8043",
+    "filename": "IMG_8043.jpeg",
+    "lat": 28.783183333333334,
+    "lon": -17.806933333333333,
+    "date": "2026-08-24",
+    "year": 2026,
+    "month": 8,
+    "thumbnail": "/images/thumbnails/IMG_8043.jpeg",
+    "display": "/images/display/IMG_8043.jpeg"
+  },
+  {
+    "id": "la-palma",
+    "filename": "la-palma.jpeg",
+    "lat": 28.48488888888889,
+    "lon": -17.851155555555557,
+    "date": "2026-08-25",
+    "year": 2026,
+    "month": 8,
+    "thumbnail": "/images/thumbnails/la-palma.jpeg",
+    "display": "/images/display/la-palma.jpeg"
+  },
+  {
+    "id": "oporto",
+    "filename": "oporto.jpeg",
+    "lat": 41.13733333333333,
+    "lon": -8.609894444444445,
+    "date": "2026-12-06",
+    "year": 2026,
+    "month": 12,
+    "thumbnail": "/images/thumbnails/oporto.jpeg",
+    "display": "/images/display/oporto.jpeg"
   }
 ]
