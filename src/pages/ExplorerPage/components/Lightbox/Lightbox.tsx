@@ -56,7 +56,10 @@ export const Lightbox: React.FC = () => {
 
           <div className="lightbox-details">
             <div className="lightbox-title-section">
-              <h2>{state.selectedPhoto.filename}</h2>
+              <h2>{state.selectedPhoto.place || state.selectedPhoto.filename}</h2>
+              {state.selectedPhoto.comment ? (
+                <p className="lightbox-comment">{state.selectedPhoto.comment}</p>
+              ) : null}
               <span>Capturada el {formatDate(state.selectedPhoto.date)}</span>
             </div>
 

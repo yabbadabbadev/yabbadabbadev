@@ -8,4 +8,6 @@ export interface PhotoMetadata {
   month: number
   thumbnail: string
   display: string
+  place?: string
+  comment?: string
 }

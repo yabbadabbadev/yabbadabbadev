@@ -8,7 +8,7 @@ Directrices esenciales para agentes de IA en este repositorio. Concisas, determi
 Antes de dar una tarea por completada, ejecuta siempre los scripts del proyecto:
 - **Tests:** `npm test -- --run`
 - **Lint & Build:** `npm run lint && npm run build`
-- **Pipeline de fotos:** `node scripts/process-images.js` (automático en `dev` y `build`)
+- **Pipeline de fotos:** `node scripts/process-images.js` (automático en `dev` y `build`). Al añadir nuevas fotos a `src/originals/` de forma agéntica, pregunta siempre al usuario por `place` (lugar) y un `comment` opcional de una frase para registrarlos en `src/photos-annotations.json` antes de cerrar la tarea.
 - **QA en navegador real:** Obligatorio para cualquier cambio visual, de CSS, RWD, mapa (`Map.tsx`), `vite.config.ts` o capas WebGL/Canvas (los mocks de Vitest no detectan fallos de Web Workers ni renderizado real). Verifica en navegador real con el MCP de Chrome DevTools (`chrome-devtools`, o Chrome headless vía CDP como respaldo), comprobando desktop e iPhone (`390x844` / `375x667`), 0 errores de consola, teselas visibles y capturas reales.
 
 ---

@@ -10,6 +10,19 @@ const __dirname = path.dirname(__filename);
 const ORIGINALS_DIR = path.join(__dirname, '../src/originals');
 const OUTPUT_DIR = path.join(__dirname, '../public/images');
 const METADATA_FILE = path.join(__dirname, '../src/photos-metadata.json');
+const ANNOTATIONS_FILE = path.join(__dirname, '../src/photos-annotations.json');
+
+export function mergeAnnotation(photo, annotations) {
+  const entry = annotations?.[photo.id];
+  if (!entry || !entry.place) {
+    return photo;
+  }
+  return {
+    ...photo,
+    place: entry.place,
+    ...(entry.comment ? { comment: entry.comment } : {}),
+  };
+}
 
 export function parseMetadata(tags) {
   const lat = tags.GPSLatitude ? tags.GPSLatitude.description : null;
@@ -65,6 +78,10 @@ async function main() {
   fs.mkdirSync(path.join(OUTPUT_DIR, 'thumbnails'), { recursive: true });
   fs.mkdirSync(path.join(OUTPUT_DIR, 'display'), { recursive: true });
 
+  const annotations = fs.existsSync(ANNOTATIONS_FILE)
+    ? JSON.parse(fs.readFileSync(ANNOTATIONS_FILE, 'utf8'))
+    : {};
+
   const files = fs.readdirSync(ORIGINALS_DIR).filter(f => /\.(jpe?g|png)$/i.test(f));
   const metadata = [];
 
@@ -99,17 +116,24 @@ async function main() {
         .toFormat('jpeg', { quality: 85 })
         .toFile(path.join(OUTPUT_DIR, 'display', displayFilename));
 
-      metadata.push({
-        id: name,
-        filename: file,
-        lat: parsed.lat,
-        lon: parsed.lon,
-        date: parsed.date,
-        year: parsed.year,
-        month: parsed.month,
-        thumbnail: `/images/thumbnails/${thumbFilename}`,
-        display: `/images/display/${displayFilename}`
-      });
+      const photoRecord = mergeAnnotation(
+        {
+          id: name,
+          filename: file,
+          lat: parsed.lat,
+          lon: parsed.lon,
+          date: parsed.date,
+          year: parsed.year,
+          month: parsed.month,
+          thumbnail: `/images/thumbnails/${thumbFilename}`,
+          display: `/images/display/${displayFilename}`
+        },
+        annotations
+      );
+      if (!photoRecord.place) {
+        console.warn(`Missing annotation for ${file} (id: ${name}) in src/photos-annotations.json`);
+      }
+      metadata.push(photoRecord);
       console.log(`Processed ${file}: Lat=${parsed.lat}, Lon=${parsed.lon}, Date=${parsed.date}`);
     } catch (error) {
       console.error(`Error processing file ${file}:`, error);

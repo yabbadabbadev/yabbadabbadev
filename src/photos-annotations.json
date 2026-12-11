@@ -1,0 +1,66 @@
+{
+  "IMG_0919": {
+    "place": "China",
+    "comment": "Muralla china"
+  },
+  "IMG_1699": {
+    "place": "Suiza",
+    "comment": "Rochers de Naye"
+  },
+  "IMG_2298": {
+    "place": "Extremadura",
+    "comment": "Malpartida de Plasencia"
+  },
+  "IMG_2822": {
+    "place": "Colombia",
+    "comment": "Islas del Rosario"
+  },
+  "IMG_3772": {
+    "place": "Sri Lanka",
+    "comment": "Lion's Rock"
+  },
+  "IMG_3789": {
+    "place": "Sri Lanka",
+    "comment": "Lion's Rock"
+  },
+  "IMG_3909": {
+    "place": "Sri Lanka",
+    "comment": "Kandy"
+  },
+  "IMG_4004": {
+    "place": "Sri Lanka",
+    "comment": "Ella"
+  },
+  "IMG_4480": {
+    "place": "Maldivas",
+    "comment": "Maafushi"
+  },
+  "IMG_5309": {
+    "place": "Tenerife",
+    "comment": "Taganana"
+  },
+  "IMG_5383": {
+    "place": "Tenerife",
+    "comment": "Roque de las bodegas"
+  },
+  "IMG_5583": {
+    "place": "Suiza",
+    "comment": "Lauterbrunnen"
+  },
+  "IMG_7271": {
+    "place": "Perelló del Mar",
+    "comment": "Cap Roig"
+  },
+  "IMG_8043": {
+    "place": "La Palma",
+    "comment": "Parque natural de Las Nieves"
+  },
+  "la-palma": {
+    "place": "La Palma",
+    "comment": "Volcán San Antonio"
+  },
+  "oporto": {
+    "place": "Oporto",
+    "comment": "Gaia"
+  }
+}
