@@ -26,3 +26,7 @@ dist-ssr
 # Generated image assets
 /public/images/
 
+# Local visual QA reports (HTML + screenshots/videos)
+visual-tests/
+
+
