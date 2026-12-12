@@ -1,4 +1,121 @@
+.explorer-map-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: #e6cfa0;
+}
+
 .explorer-map-container {
   width: 100%;
   height: 100%;
+}
+
+.map-parchment-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 450;
+  background-image:
+    radial-gradient(
+      ellipse at center,
+      rgba(230, 207, 160, 0) 56%,
+      rgba(96, 62, 28, 0.24) 100%
+    ),
+    repeating-linear-gradient(
+      0deg,
+      rgba(110, 75, 42, 0.06) 0,
+      rgba(110, 75, 42, 0.06) 1px,
+      transparent 1px,
+      transparent 96px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(110, 75, 42, 0.06) 0,
+      rgba(110, 75, 42, 0.06) 1px,
+      transparent 1px,
+      transparent 96px
+    );
+  box-shadow: inset 0 0 48px rgba(74, 46, 18, 0.22);
+}
+
+/* Mini-polaroid expedition pins */
+.pin-wrapper.pin-polaroid {
+  position: relative;
+  width: 48px;
+  height: 58px;
+  cursor: pointer;
+  transform-origin: 50% 8px;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pin-wrapper.pin-polaroid.pin-tilt-left {
+  transform: rotate(-3deg);
+}
+
+.pin-wrapper.pin-polaroid.pin-tilt-right {
+  transform: rotate(3deg);
+}
+
+.pin-wrapper.pin-polaroid:hover {
+  transform: rotate(0deg) scale(1.18) translateY(-3px);
+  z-index: 1000 !important;
+}
+
+.pin-wrapper.pin-polaroid.active {
+  transform: rotate(0deg) scale(1.24) translateY(-5px);
+  z-index: 1001 !important;
+}
+
+.pin-pushpin {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 32%, #f87171 0%, #c81e1e 56%, #7f1d1d 100%);
+  border: 1px solid rgba(43, 29, 18, 0.45);
+  box-shadow: 0 2px 3px rgba(28, 16, 8, 0.45);
+  z-index: 2;
+}
+
+.pin-polaroid-frame {
+  position: relative;
+  margin-top: 6px;
+  width: 48px;
+  box-sizing: border-box;
+  padding: 3px 3px 10px 3px;
+  background-color: var(--color-polaroid, #faf6ee);
+  border: 1px solid rgba(74, 48, 24, 0.28);
+  border-radius: 2px;
+  box-shadow:
+    0 3px 8px rgba(28, 16, 8, 0.34),
+    0 1px 2px rgba(28, 16, 8, 0.2);
+  transition: box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.pin-wrapper.pin-polaroid:hover .pin-polaroid-frame,
+.pin-wrapper.pin-polaroid.active .pin-polaroid-frame {
+  border-color: #c81e1e;
+  box-shadow:
+    0 8px 18px rgba(28, 16, 8, 0.42),
+    0 0 0 1px rgba(200, 30, 30, 0.55);
+}
+
+.pin-polaroid-frame .pin-image {
+  display: block;
+  width: 40px;
+  height: 38px;
+  object-fit: cover;
+  border-radius: 1px;
+  background-color: #dcc089;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pin-wrapper.pin-polaroid,
+  .pin-polaroid-frame {
+    transition: none;
+  }
 }

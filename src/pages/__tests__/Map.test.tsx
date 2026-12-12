@@ -1,9 +1,22 @@
-import { render } from '@testing-library/react'
-import { expect, vi, describe, it, beforeAll } from 'vitest'
+import { render, waitFor } from '@testing-library/react'
+import { expect, vi, describe, it, beforeAll, beforeEach } from 'vitest'
 import { ExplorerProvider } from '../ExplorerPage/components/ExplorerProvider/ExplorerProvider'
 import { Map } from '../ExplorerPage/components/Map/Map'
 
-const { mockSetView, mockRemove, mockFitBounds, mockGetCenter, mockGetZoom, mockAddTo, mockAddLayer, mockGetBounds, mockMarkerOn, mockZoom, mockMaplibreGL } = vi.hoisted(() => ({
+const {
+  mockSetView,
+  mockRemove,
+  mockFitBounds,
+  mockGetCenter,
+  mockGetZoom,
+  mockAddTo,
+  mockAddLayer,
+  mockGetBounds,
+  mockMarkerOn,
+  mockZoom,
+  mockMaplibreGL,
+  mockDivIcon,
+} = vi.hoisted(() => ({
   mockSetView: vi.fn().mockReturnThis(),
   mockRemove: vi.fn(),
   mockFitBounds: vi.fn(),
@@ -15,6 +28,7 @@ const { mockSetView, mockRemove, mockFitBounds, mockGetCenter, mockGetZoom, mock
   mockMarkerOn: vi.fn().mockReturnThis(),
   mockZoom: vi.fn(),
   mockMaplibreGL: vi.fn(),
+  mockDivIcon: vi.fn(),
 }))
 
 vi.mock('@maplibre/maplibre-gl-leaflet', () => ({}))
@@ -32,25 +46,25 @@ vi.mock('leaflet', (): Record<string, unknown> => {
       }),
       control: {
         zoom: mockZoom.mockReturnValue({
-          addTo: mockAddTo
-        })
+          addTo: mockAddTo,
+        }),
       },
       maplibreGL: mockMaplibreGL.mockReturnValue({
-        addTo: mockAddTo
+        addTo: mockAddTo,
       }),
       tileLayer: vi.fn().mockReturnValue({
-        addTo: mockAddTo
+        addTo: mockAddTo,
       }),
       featureGroup: vi.fn().mockReturnValue({
         addLayer: mockAddLayer,
-        getBounds: mockGetBounds
+        getBounds: mockGetBounds,
       }),
-      divIcon: vi.fn(),
+      divIcon: mockDivIcon,
       marker: vi.fn().mockReturnValue({
         on: mockMarkerOn,
-        addTo: mockAddTo
-      })
-    }
+        addTo: mockAddTo,
+      }),
+    },
   }
 })
 
@@ -60,19 +74,54 @@ beforeAll((): void => {
   HTMLDialogElement.prototype.close = vi.fn()
 })
 
+beforeEach((): void => {
+  vi.clearAllMocks()
+})
+
 describe('Map Component', () => {
-  it('renders Map element container and sets up Leaflet map', () => {
+  it('renders map shell, parchment overlay, vintage style, and mini-polaroid pins', async () => {
     const { container } = render(
       <ExplorerProvider>
         <Map />
       </ExplorerProvider>
     )
 
+    const mapShell = container.querySelector('.explorer-map-shell')
     const mapDiv = container.querySelector('.explorer-map-container')
+    const parchmentOverlay = container.querySelector('.map-parchment-overlay')
+
+    expect(mapShell).toBeInTheDocument()
     expect(mapDiv).toBeInTheDocument()
+    expect(parchmentOverlay).toBeInTheDocument()
+    expect(parchmentOverlay).toHaveAttribute('aria-hidden', 'true')
     expect(mockZoom).toHaveBeenCalledWith({ position: 'bottomright' })
-    expect(mockMaplibreGL).toHaveBeenCalledWith(
-      expect.objectContaining({ style: 'https://tiles.openfreemap.org/styles/dark' })
-    )
+
+    await waitFor(() => {
+      expect(mockMaplibreGL).toHaveBeenCalledWith(
+        expect.objectContaining({
+          style: expect.objectContaining({
+            layers: expect.arrayContaining([
+              expect.objectContaining({
+                id: 'background',
+                paint: expect.objectContaining({ 'background-color': '#e6cfa0' }),
+              }),
+            ]),
+          }),
+        })
+      )
+    })
+
+    expect(mockDivIcon).toHaveBeenCalled()
+    const firstPinCall = mockDivIcon.mock.calls[0]?.[0] as { html: string; className: string }
+    expect(firstPinCall.className).toBe('custom-photo-pin')
+    expect(firstPinCall.html).toContain('pin-wrapper pin-polaroid pin-tilt-left')
+    expect(firstPinCall.html).toContain('pin-pushpin')
+    expect(firstPinCall.html).toContain('pin-polaroid-frame')
+    expect(firstPinCall.html).toMatch(/id="pin-[^"]+"/)
+
+    if (mockDivIcon.mock.calls.length > 1) {
+      const secondPinCall = mockDivIcon.mock.calls[1]?.[0] as { html: string }
+      expect(secondPinCall.html).toContain('pin-wrapper pin-polaroid pin-tilt-right')
+    }
   })
 })

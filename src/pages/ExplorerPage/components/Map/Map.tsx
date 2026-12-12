@@ -1,17 +1,20 @@
 import { useEffect, type FC } from 'react'
 import L from 'leaflet'
-import { setWorkerUrl } from 'maplibre-gl'
+import { setWorkerUrl, type StyleSpecification } from 'maplibre-gl'
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import '@maplibre/maplibre-gl-leaflet'
 import { useExplorer } from '../ExplorerProvider'
 import rawMetadata from '../../../../photos-metadata.json'
 import type { PhotoMetadata } from '../../../../types'
+import { loadVintageMapStyle } from './vintageMapStyle'
 import './Map.css'
 
 // DEC-004: Explicit worker URL required for Vite 8 dev/prod bundling
 setWorkerUrl(maplibreWorkerUrl)
 
 const photos: PhotoMetadata[] = rawMetadata as PhotoMetadata[]
+const MAP_ATTRIBUTION =
+  '&copy; <a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 
 export const Map: FC = () => {
   const { state, actions, meta } = useExplorer()
@@ -20,35 +23,43 @@ export const Map: FC = () => {
   useEffect(() => {
     if (!meta.mapRef.current || meta.mapInstance.current) return
 
+    let isMounted = true
+
     const map = L.map(meta.mapRef.current, {
-      zoomControl: false
+      zoomControl: false,
     }).setView([25, 10], 2)
     meta.mapInstance.current = map
 
     L.control.zoom({ position: 'bottomright' }).addTo(map)
 
-    L.maplibreGL({
-      style: 'https://tiles.openfreemap.org/styles/dark',
-      attribution: '&copy; <a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    }).addTo(map)
+    // DEC-005: Load API-key-free OpenFreeMap Positron style recolored in memory
+    void loadVintageMapStyle().then((vintageStyle) => {
+      if (!isMounted) return
+
+      L.maplibreGL({
+        style: vintageStyle as unknown as StyleSpecification | string,
+        attribution: MAP_ATTRIBUTION,
+      }).addTo(map)
+    })
 
     const markerGroup = L.featureGroup()
 
-    photos.forEach((photo) => {
+    photos.forEach((photo, index) => {
+      const tiltClass = index % 2 === 0 ? 'pin-tilt-left' : 'pin-tilt-right'
       const pinHtml = `
-        <div class="pin-wrapper" id="pin-${photo.id}">
-          <div class="pin-image-container">
+        <div class="pin-wrapper pin-polaroid ${tiltClass}" id="pin-${photo.id}">
+          <span class="pin-pushpin" aria-hidden="true"></span>
+          <div class="pin-polaroid-frame">
             <img src="${photo.thumbnail}" class="pin-image" alt="Thumbnail" />
           </div>
-          <div class="pin-pointer"></div>
         </div>
       `
 
       const markerIcon = L.divIcon({
         html: pinHtml,
         className: 'custom-photo-pin',
-        iconSize: [44, 44],
-        iconAnchor: [22, 44]
+        iconSize: [48, 58],
+        iconAnchor: [24, 8],
       })
 
       const marker = L.marker([photo.lat, photo.lon], { icon: markerIcon })
@@ -68,6 +79,7 @@ export const Map: FC = () => {
     }
 
     return () => {
+      isMounted = false
       map.remove()
       meta.mapInstance.current = null
     }
@@ -78,14 +90,19 @@ export const Map: FC = () => {
     if (state.selectedPhoto && meta.mapInstance.current) {
       meta.lastMapStateRef.current = {
         center: meta.mapInstance.current.getCenter(),
-        zoom: meta.mapInstance.current.getZoom()
+        zoom: meta.mapInstance.current.getZoom(),
       }
       meta.mapInstance.current.setView([state.selectedPhoto.lat, state.selectedPhoto.lon], 10, {
-        animate: true
+        animate: true,
       })
       meta.dialogRef.current?.showModal()
     }
   }, [state.selectedPhoto, meta])
 
-  return <div ref={meta.mapRef} className="explorer-map-container" />
+  return (
+    <div className="explorer-map-shell">
+      <div ref={meta.mapRef} className="explorer-map-container" />
+      <div className="map-parchment-overlay" aria-hidden="true" />
+    </div>
+  )
 }
