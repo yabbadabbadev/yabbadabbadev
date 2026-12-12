@@ -25,8 +25,9 @@ Antes de dar una tarea por completada, ejecuta siempre los scripts del proyecto:
 ## 3. Calidad, Pruebas y Estructura
 
 - **TypeScript estricto:** Tipos explícitos en parámetros y retornos. Evita `any`; usa `unknown` con type narrowing si es necesario.
-- **TDD (Red-Green-Refactor):** Escribe o actualiza el test en `src/pages/__tests__/` antes de implementar o cambiar el código en `src/`.
-- **Mocking con MSW:** Sin peticiones de red reales en tests. Centraliza los mocks en `src/mocks/handlers.ts`.
+- **Testing inside-out con `@yabbadabbadev/pepito` (Vitest Browser Mode):** Por defecto, toda funcionalidad, flujo de usuario o cambio de UI se prueba en navegador real (Chromium via Vitest Browser Mode) en `src/tests/flows/*.browser.test.tsx`, montando `<App />` completo con `mount()` de `@yabbadabbadev/pepito/react` y sin mockear componentes, hooks, contextos, Leaflet ni `<dialog>`.
+- **Cuándo mantener tests unitarios en Node (`--project node`):** Exclusivamente para scripts CLI de Node (`scripts/`, `.agents/skills/`) o funciones utilitarias puras sin reflejo directo en flujos de usuario (p. ej. matemática geodésica en `routeGeometry.ts` o cálculo puro en `mapViewport.ts`).
+- **Red y mocking con MSW + Pepito:** Sin peticiones de red reales en tests. Centraliza los handlers por defecto en `src/mocks/handlers.ts` (consumidos por `setupNetwork(handlers)` en `setupBrowserTests.ts`), usa overrides por test en `mount(<App />, { network: [...] })` y verifica el tráfico con los matchers de Pepito (`get`, `post`, `toHaveBeenRequested`, `toHaveBeenIntercepted`, `toHaveRespondedWith`). Tras actualizar `msw`, sincroniza `public/mockServiceWorker.js` con `npx msw init public --save`. En entornos limpios, instala Chromium con `npx playwright install chromium`.
 - **Componentes pequeños:** Responsabilidad única y máximo 150 líneas por archivo. Extrae lógica compleja o efectos a custom hooks (`src/hooks/`).
 - **Estructura obligatoria de componentes:**
   - Ruta: `src/pages/[PageName]/components/[ComponentName]/` o `src/app/components/[ComponentName]/`
