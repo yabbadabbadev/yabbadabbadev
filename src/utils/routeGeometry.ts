@@ -12,6 +12,15 @@ export interface RouteStop extends RoutePoint {
   label: string
 }
 
+export interface RouteLeg {
+  index: number
+  from: RouteStop
+  to: RouteStop
+  distanceKm: number
+  arc: [number, number][]
+  label: string
+}
+
 const EARTH_RADIUS_KM = 6371
 const DEDUPLICATION_DISTANCE_KM = 1
 
@@ -120,4 +129,39 @@ export const calculateBearing = (from: RoutePoint, to: RoutePoint): number => {
 
   const theta = Math.atan2(y, x)
   return (toDegrees(theta) + 360) % 360
+}
+
+export const buildRouteLegs = (stops: RouteStop[], arcSteps: number = 56): RouteLeg[] => {
+  if (stops.length < 2) return []
+
+  return stops.slice(0, -1).map((from, index) => {
+    const to = stops[index + 1]
+    return {
+      index,
+      from,
+      to,
+      distanceKm: haversineKm(from, to),
+      arc: interpolateRouteArc(from, to, arcSteps),
+      label: `${to.year} · ${from.label} → ${to.label}`,
+    }
+  })
+}
+
+export const computeLegZoom = (distanceKm: number, minZoom: number): number => {
+  let targetZoom = 5.25
+  if (distanceKm < 150) {
+    targetZoom = 9.5
+  } else if (distanceKm < 800) {
+    targetZoom = 7.5
+  } else if (distanceKm < 2500) {
+    targetZoom = 6.25
+  }
+  return Math.max(minZoom, targetZoom)
+}
+
+export const computeLegDurationMs = (distanceKm: number): number => {
+  const MIN_MS = 1600
+  const MAX_MS = 2600
+  const clampedRatio = Math.min(1, Math.max(0, distanceKm / 10000))
+  return Math.round(MIN_MS + clampedRatio * (MAX_MS - MIN_MS))
 }

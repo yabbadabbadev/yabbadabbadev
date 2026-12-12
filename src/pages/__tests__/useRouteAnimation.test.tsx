@@ -1,8 +1,8 @@
 import { act, render } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FC } from 'react'
 import type { PhotoMetadata } from '../../types'
-import type { ExplorerContextValue, RouteStatus } from '../ExplorerPage/components/ExplorerProvider/types'
+import type { ExplorerContextValue } from '../ExplorerPage/components/ExplorerProvider/types'
 import { useRouteAnimation } from '../../hooks/useRouteAnimation'
 
 const {
@@ -16,8 +16,9 @@ const {
   mockMarkerRemove,
   mockMarkerGetElement,
   mockDivIcon,
-  mockLatLngBounds,
   mockFitBounds,
+  mockSetView,
+  mockGetMinZoom,
 } = vi.hoisted(() => ({
   mockLayerGroupRemove: vi.fn(),
   mockLayerGroupAddTo: vi.fn(),
@@ -29,28 +30,18 @@ const {
   mockMarkerRemove: vi.fn(),
   mockMarkerGetElement: vi.fn().mockReturnValue(null),
   mockDivIcon: vi.fn((opts: unknown) => opts),
-  mockLatLngBounds: vi.fn((points: unknown) => ({ points })),
   mockFitBounds: vi.fn(),
+  mockSetView: vi.fn(),
+  mockGetMinZoom: vi.fn().mockReturnValue(1.75),
 }))
 
 vi.mock('leaflet', () => {
-  const layerGroupInstance = {
-    addTo: mockLayerGroupAddTo,
-    remove: mockLayerGroupRemove,
-  }
+  const layerGroupInstance = { addTo: mockLayerGroupAddTo, remove: mockLayerGroupRemove }
   mockLayerGroupAddTo.mockReturnValue(layerGroupInstance)
-
-  const polylineInstance = {
-    addTo: mockPolylineAddTo,
-    setLatLngs: mockPolylineSetLatLngs,
-  }
+  const polylineInstance = { addTo: mockPolylineAddTo, setLatLngs: mockPolylineSetLatLngs }
   mockPolylineAddTo.mockReturnValue(polylineInstance)
-
-  const circleMarkerInstance = {
-    addTo: mockCircleMarkerAddTo,
-  }
+  const circleMarkerInstance = { addTo: mockCircleMarkerAddTo }
   mockCircleMarkerAddTo.mockReturnValue(circleMarkerInstance)
-
   const markerInstance = {
     addTo: mockMarkerAddTo,
     setLatLng: mockMarkerSetLatLng,
@@ -66,43 +57,57 @@ vi.mock('leaflet', () => {
       circleMarker: vi.fn(() => circleMarkerInstance),
       marker: vi.fn(() => markerInstance),
       divIcon: mockDivIcon,
-      latLngBounds: mockLatLngBounds,
     },
   }
 })
 
-const mockSetRouteStatus = vi.fn()
+const mockSetTotalLegs = vi.fn()
 const mockSetCurrentLegLabel = vi.fn()
+const mockGoToLeg = vi.fn()
+const mockSetIsPlaying = vi.fn()
 
-const createContext = (routeStatus: RouteStatus): ExplorerContextValue => ({
+const mockBounds = { isMockBounds: true } as unknown as ExplorerContextValue['meta']['boundsRef']['current']
+
+const createContext = (overrides?: Partial<ExplorerContextValue['state']>): ExplorerContextValue => ({
   state: {
     selectedPhoto: null,
-    routeStatus,
+    flightModeOpen: false,
+    isPlaying: false,
+    activeLegIndex: 0,
+    legPlayRequestId: 0,
+    totalLegs: 2,
     currentLegLabel: null,
+    ...overrides,
   },
   actions: {
     setSelectedPhoto: vi.fn(),
-    startRoute: vi.fn(),
-    stopRoute: vi.fn(),
-    clearRoute: vi.fn(),
-    setRouteStatus: mockSetRouteStatus,
+    openFlightMode: vi.fn(),
+    closeFlightMode: vi.fn(),
+    togglePlay: vi.fn(),
+    setIsPlaying: mockSetIsPlaying,
+    goToLeg: mockGoToLeg,
+    nextLeg: vi.fn(),
+    prevLeg: vi.fn(),
+    setTotalLegs: mockSetTotalLegs,
     setCurrentLegLabel: mockSetCurrentLegLabel,
   },
   meta: {
     mapInstance: {
       current: {
         fitBounds: mockFitBounds,
+        setView: mockSetView,
+        getMinZoom: mockGetMinZoom,
       } as unknown as ExplorerContextValue['meta']['mapInstance']['current'],
     },
     markersRef: { current: {} },
-    boundsRef: { current: null },
+    boundsRef: { current: mockBounds },
     lastMapStateRef: { current: null },
     dialogRef: { current: null },
     mapRef: { current: null },
   },
 })
 
-let currentContext: ExplorerContextValue = createContext('idle')
+let currentContext: ExplorerContextValue = createContext()
 
 vi.mock('../ExplorerPage/components/ExplorerProvider', () => ({
   useExplorer: (): ExplorerContextValue => currentContext,
@@ -133,6 +138,18 @@ const samplePhotos: PhotoMetadata[] = [
     display: '/d2.jpg',
     place: 'Colombia',
   },
+  {
+    id: 'p3',
+    filename: 'p3.jpg',
+    lat: 40.34936,
+    lon: 116.00321,
+    date: '2025-09-13',
+    year: 2025,
+    month: 9,
+    thumbnail: '/t3.jpg',
+    display: '/d3.jpg',
+    place: 'China',
+  },
 ]
 
 const TestHarness: FC<{ photos: PhotoMetadata[] }> = ({ photos }) => {
@@ -158,65 +175,101 @@ const mockMatchMedia = (matches: boolean): void => {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  currentContext = createContext('idle')
+  vi.useFakeTimers()
+  currentContext = createContext()
   mockMatchMedia(false)
 })
 
+afterEach(() => {
+  vi.useRealTimers()
+})
+
 describe('useRouteAnimation', () => {
-  it('draws no layers while routeStatus is idle', () => {
+  it('registers totalLegs and draws no layers while flightModeOpen is false', () => {
     render(<TestHarness photos={samplePhotos} />)
+    expect(mockSetTotalLegs).toHaveBeenCalledWith(2)
     expect(mockLayerGroupAddTo).not.toHaveBeenCalled()
     expect(mockPolylineAddTo).not.toHaveBeenCalled()
   })
 
-  it('draws full crimson route immediately and marks completed when prefers-reduced-motion is enabled', () => {
+  it('draws only active single leg immediately and centers on B when prefers-reduced-motion is enabled', () => {
     mockMatchMedia(true)
-    currentContext = createContext('playing')
+    currentContext = createContext({ flightModeOpen: true, isPlaying: false, activeLegIndex: 0, legPlayRequestId: 1 })
 
     render(<TestHarness photos={samplePhotos} />)
 
     expect(mockLayerGroupAddTo).toHaveBeenCalledTimes(1)
     expect(mockPolylineAddTo).toHaveBeenCalledTimes(1)
     expect(mockCircleMarkerAddTo).toHaveBeenCalledTimes(2)
-    expect(mockSetRouteStatus).toHaveBeenCalledWith('completed')
+    expect(mockSetCurrentLegLabel).toHaveBeenCalledWith('2024 · Extremadura → Colombia')
+    expect(mockSetView).toHaveBeenCalledWith(
+      [10.18313, -75.74721],
+      5.25,
+      { animate: false }
+    )
   })
 
-  it('animates leg with vintage SVG plane, updates currentLegLabel, and cleans up on idle', () => {
+  it('follows the plane at close zoom, advances to next leg when playing, and cleans up on close', () => {
     const rafQueue: FrameRequestCallback[] = []
-    const rafSpy = vi
-      .spyOn(window, 'requestAnimationFrame')
-      .mockImplementation((cb: FrameRequestCallback) => {
-        rafQueue.push(cb)
-        return rafQueue.length
-      })
+    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb: FrameRequestCallback) => {
+      rafQueue.push(cb)
+      return rafQueue.length
+    })
     const cancelSpy = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => undefined)
 
-    currentContext = createContext('playing')
+    currentContext = createContext({ flightModeOpen: true, isPlaying: true, activeLegIndex: 0, legPlayRequestId: 1 })
     const { rerender } = render(<TestHarness photos={samplePhotos} />)
 
     expect(mockSetCurrentLegLabel).toHaveBeenCalledWith('2024 · Extremadura → Colombia')
-    expect(mockDivIcon).toHaveBeenCalledWith(
-      expect.objectContaining({
-        className: 'route-plane-icon',
-        html: expect.stringContaining('<svg'),
-      })
-    )
+    expect(mockSetView).toHaveBeenCalledWith([39.97586, -6.05179], 5.25, { animate: false })
 
-    // Advance animation to completion
+    // Run RAF to completion of leg 0
     act(() => {
       const first = rafQueue.shift()
       if (first) first(0)
       const second = rafQueue.shift()
-      if (second) second(5000)
+      if (second) second(4000)
     })
 
     expect(mockPolylineSetLatLngs).toHaveBeenCalled()
-    expect(mockSetRouteStatus).toHaveBeenCalledWith('completed')
+    // After landing pause, advances to leg 1
+    act(() => {
+      vi.advanceTimersByTime(800)
+    })
+    expect(mockGoToLeg).toHaveBeenCalledWith(1)
 
-    // Transitioning back to idle cleans up all route layers
-    currentContext = createContext('idle')
+    // Closing flight mode removes layers and restores overview bounds
+    currentContext = createContext({ flightModeOpen: false, isPlaying: false, activeLegIndex: 0, legPlayRequestId: 1 })
     rerender(<TestHarness photos={samplePhotos} />)
     expect(mockLayerGroupRemove).toHaveBeenCalled()
+    expect(mockFitBounds).toHaveBeenCalledWith(mockBounds, { padding: [50, 50] })
+
+    rafSpy.mockRestore()
+    cancelSpy.mockRestore()
+  })
+
+  it('stops at destination B without advancing when stepping manually while paused', () => {
+    const rafQueue: FrameRequestCallback[] = []
+    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb: FrameRequestCallback) => {
+      rafQueue.push(cb)
+      return rafQueue.length
+    })
+    const cancelSpy = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => undefined)
+
+    currentContext = createContext({ flightModeOpen: true, isPlaying: false, activeLegIndex: 1, legPlayRequestId: 2 })
+    render(<TestHarness photos={samplePhotos} />)
+
+    expect(mockSetCurrentLegLabel).toHaveBeenCalledWith('2025 · Colombia → China')
+
+    act(() => {
+      const first = rafQueue.shift()
+      if (first) first(0)
+      const second = rafQueue.shift()
+      if (second) second(4000)
+      vi.advanceTimersByTime(1000)
+    })
+
+    expect(mockGoToLeg).not.toHaveBeenCalled()
 
     rafSpy.mockRestore()
     cancelSpy.mockRestore()

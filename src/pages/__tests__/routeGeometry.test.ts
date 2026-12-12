@@ -3,6 +3,9 @@ import type { PhotoMetadata } from '../../types'
 import {
   haversineKm,
   buildChronologicalStops,
+  buildRouteLegs,
+  computeLegZoom,
+  computeLegDurationMs,
   interpolateRouteArc,
   calculateBearing,
 } from '../../utils/routeGeometry'
@@ -142,6 +145,60 @@ describe('routeGeometry', () => {
       expect(calculateBearing(origin, { lat: 0, lon: 10 })).toBeCloseTo(90, 1)
       expect(calculateBearing(origin, { lat: -10, lon: 0 })).toBeCloseTo(180, 1)
       expect(calculateBearing(origin, { lat: 0, lon: -10 })).toBeCloseTo(270, 1)
+    })
+  })
+
+  describe('buildRouteLegs', () => {
+    it('builds consecutive A->B legs with distance, arc, and formatted label', () => {
+      const stops = buildChronologicalStops([
+        makePhoto({ id: 'a', date: '2024-03-29', year: 2024, lat: 39.97, lon: -6.05, place: 'Extremadura' }),
+        makePhoto({ id: 'b', date: '2024-08-18', year: 2024, lat: 10.18, lon: -75.74, place: 'Colombia' }),
+        makePhoto({ id: 'c', date: '2025-09-13', year: 2025, lat: 40.35, lon: 116.0, place: 'China' }),
+      ])
+
+      const legs = buildRouteLegs(stops, 20)
+      expect(legs).toHaveLength(2)
+      expect(legs[0]).toMatchObject({
+        index: 0,
+        label: '2024 · Extremadura → Colombia',
+      })
+      expect(legs[0].from.id).toBe('a')
+      expect(legs[0].to.id).toBe('b')
+      expect(legs[0].arc).toHaveLength(21)
+      expect(legs[0].distanceKm).toBeGreaterThan(7000)
+
+      expect(legs[1].from.id).toBe('b')
+      expect(legs[1].to.id).toBe('c')
+      expect(legs[1].label).toBe('2025 · Colombia → China')
+    })
+
+    it('returns empty array when fewer than 2 stops exist', () => {
+      expect(buildRouteLegs([])).toEqual([])
+      const single = buildChronologicalStops([makePhoto({ id: 'only', place: 'Madrid' })])
+      expect(buildRouteLegs(single)).toEqual([])
+    })
+  })
+
+  describe('computeLegZoom', () => {
+    it('selects closer zoom for short hops and readable close-up zoom for intercontinental flights', () => {
+      expect(computeLegZoom(80, 1.75)).toBe(9.5)
+      expect(computeLegZoom(450, 1.75)).toBe(7.5)
+      expect(computeLegZoom(1600, 1.75)).toBe(6.25)
+      expect(computeLegZoom(9000, 1.75)).toBe(5.25)
+    })
+
+    it('never drops below minZoom', () => {
+      expect(computeLegZoom(9000, 6)).toBe(6)
+    })
+  })
+
+  describe('computeLegDurationMs', () => {
+    it('scales duration smoothly between 1600ms and 2600ms', () => {
+      expect(computeLegDurationMs(20)).toBeGreaterThanOrEqual(1600)
+      expect(computeLegDurationMs(20)).toBeLessThanOrEqual(1800)
+      expect(computeLegDurationMs(12000)).toBe(2600)
+      expect(computeLegDurationMs(2000)).toBeGreaterThan(computeLegDurationMs(100))
+      expect(computeLegDurationMs(2000)).toBeLessThan(computeLegDurationMs(10000))
     })
   })
 })

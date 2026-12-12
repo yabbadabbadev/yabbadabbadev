@@ -5,6 +5,7 @@ import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import '@maplibre/maplibre-gl-leaflet'
 import { useExplorer } from '../ExplorerProvider'
 import { useRouteAnimation } from '../../../../hooks/useRouteAnimation'
+import { computeMinCoverZoom } from '../../../../utils/mapViewport'
 import rawMetadata from '../../../../photos-metadata.json'
 import type { PhotoMetadata } from '../../../../types'
 import { loadVintageMapStyle } from './vintageMapStyle'
@@ -27,10 +28,39 @@ export const Map: FC = () => {
 
     let isMounted = true
 
-    const map = L.map(meta.mapRef.current, {
+    const container = meta.mapRef.current
+    const initialHeight = container.clientHeight || window.innerHeight
+    const initialMinZoom = computeMinCoverZoom(initialHeight)
+    const verticalWorldBounds = L.latLngBounds(
+      L.latLng(-85, -Infinity),
+      L.latLng(85, Infinity)
+    )
+
+    const map = L.map(container, {
       zoomControl: false,
-    }).setView([25, 10], 2)
+      zoomSnap: 0.25,
+      zoomDelta: 0.5,
+      minZoom: initialMinZoom,
+      maxBounds: verticalWorldBounds,
+      maxBoundsViscosity: 1.0,
+      worldCopyJump: true,
+    }).setView([25, 10], initialMinZoom)
     meta.mapInstance.current = map
+
+    let resizeObserver: ResizeObserver | null = null
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver((entries) => {
+        const entry = entries[0]
+        const nextHeight = entry?.contentRect.height || container.clientHeight
+        if (!nextHeight) return
+        const nextMinZoom = computeMinCoverZoom(nextHeight)
+        map.setMinZoom(nextMinZoom)
+        if (map.getZoom() < nextMinZoom) {
+          map.setZoom(nextMinZoom, { animate: false })
+        }
+      })
+      resizeObserver.observe(container)
+    }
 
     L.control.zoom({ position: 'bottomright' }).addTo(map)
 
@@ -82,6 +112,7 @@ export const Map: FC = () => {
 
     return () => {
       isMounted = false
+      resizeObserver?.disconnect()
       map.remove()
       meta.mapInstance.current = null
     }
