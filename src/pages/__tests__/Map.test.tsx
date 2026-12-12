@@ -4,11 +4,15 @@ import { ExplorerProvider } from '../ExplorerPage/components/ExplorerProvider/Ex
 import { Map } from '../ExplorerPage/components/Map/Map'
 
 const {
+  mockMap,
   mockSetView,
   mockRemove,
   mockFitBounds,
   mockGetCenter,
   mockGetZoom,
+  mockSetMinZoom,
+  mockGetMinZoom,
+  mockSetZoom,
   mockAddTo,
   mockAddLayer,
   mockGetBounds,
@@ -16,12 +20,18 @@ const {
   mockZoom,
   mockMaplibreGL,
   mockDivIcon,
+  mockLatLngBounds,
+  mockLatLng,
 } = vi.hoisted(() => ({
+  mockMap: vi.fn(),
   mockSetView: vi.fn().mockReturnThis(),
   mockRemove: vi.fn(),
   mockFitBounds: vi.fn(),
   mockGetCenter: vi.fn().mockReturnValue({ lat: 25, lng: 10 }),
   mockGetZoom: vi.fn().mockReturnValue(2),
+  mockSetMinZoom: vi.fn(),
+  mockGetMinZoom: vi.fn().mockReturnValue(1.75),
+  mockSetZoom: vi.fn(),
   mockAddTo: vi.fn(),
   mockAddLayer: vi.fn(),
   mockGetBounds: vi.fn().mockReturnValue({ pad: vi.fn() }),
@@ -29,6 +39,8 @@ const {
   mockZoom: vi.fn(),
   mockMaplibreGL: vi.fn(),
   mockDivIcon: vi.fn(),
+  mockLatLngBounds: vi.fn((sw: unknown, ne: unknown) => ({ sw, ne })),
+  mockLatLng: vi.fn((lat: number, lng: number) => ({ lat, lng })),
 }))
 
 vi.mock('@maplibre/maplibre-gl-leaflet', () => ({}))
@@ -37,13 +49,18 @@ vi.mock('@maplibre/maplibre-gl-leaflet', () => ({}))
 vi.mock('leaflet', (): Record<string, unknown> => {
   return {
     default: {
-      map: vi.fn().mockReturnValue({
+      map: mockMap.mockReturnValue({
         setView: mockSetView,
         remove: mockRemove,
         fitBounds: mockFitBounds,
         getCenter: mockGetCenter,
         getZoom: mockGetZoom,
+        setMinZoom: mockSetMinZoom,
+        getMinZoom: mockGetMinZoom,
+        setZoom: mockSetZoom,
       }),
+      latLng: mockLatLng,
+      latLngBounds: mockLatLngBounds,
       control: {
         zoom: mockZoom.mockReturnValue({
           addTo: mockAddTo,
@@ -94,6 +111,18 @@ describe('Map Component', () => {
     expect(mapDiv).toBeInTheDocument()
     expect(parchmentOverlay).toBeInTheDocument()
     expect(parchmentOverlay).toHaveAttribute('aria-hidden', 'true')
+    expect(mockMap).toHaveBeenCalledWith(
+      expect.any(HTMLElement),
+      expect.objectContaining({
+        zoomControl: false,
+        zoomSnap: 0.25,
+        zoomDelta: 0.5,
+        maxBoundsViscosity: 1,
+        worldCopyJump: true,
+        minZoom: expect.any(Number),
+        maxBounds: expect.anything(),
+      })
+    )
     expect(mockZoom).toHaveBeenCalledWith({ position: 'bottomright' })
 
     await waitFor(() => {
