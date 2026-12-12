@@ -9,7 +9,7 @@ Antes de dar una tarea por completada, ejecuta siempre los scripts del proyecto:
 - **Tests:** `npm test -- --run`
 - **Lint & Build:** `npm run lint && npm run build`
 - **Pipeline de fotos:** `node scripts/process-images.js` (automático en `dev` y `build`). Al añadir nuevas fotos a `src/originals/` de forma agéntica, pregunta siempre al usuario por `place` (lugar) y un `comment` opcional de una frase para registrarlos en `src/photos-annotations.json` antes de cerrar la tarea.
-- **QA en navegador real:** Obligatorio para cualquier cambio visual, de CSS, RWD, mapa (`Map.tsx`), `vite.config.ts` o capas WebGL/Canvas (los mocks de Vitest no detectan fallos de Web Workers ni renderizado real). Verifica en navegador real con el MCP de Chrome DevTools (`chrome-devtools`, o Chrome headless vía CDP como respaldo), comprobando desktop e iPhone (`390x844` / `375x667`), 0 errores de consola, teselas visibles y capturas reales.
+- **QA en navegador real e informe visual:** Obligatorio para cualquier cambio que influya en la visual de la aplicación (nuevas fotos/pines, modales, CSS, RWD, mapa `Map.tsx`, `vite.config.ts` o capas WebGL/Canvas; los mocks de Vitest no detectan fallos de Web Workers ni renderizado real). Verifica en navegador real con el MCP de Chrome DevTools (`chrome-devtools`, o Chrome headless vía CDP como respaldo), comprobando desktop e iPhone (`390x844` / `375x667`), 0 errores de consola y teselas visibles. Genera un **informe de QA en HTML** autosuficiente (`index.html` + CSS/JS + activos) en `visual-tests/<feature-o-slice>/` (directorio gitignorado junto al proyecto) con comparativa **antes (`master`) vs después (rama PR)** que automatice la revisión manual humana para aceptar o rechazar la PR: capturas antes/después para cambios visuales estáticos (p. ej. nuevo pin y modal al clicar) y **vídeos antes/después** cuando el cambio involucre comportamiento temporal, animaciones o transiciones.
 
 ---
 
@@ -46,8 +46,8 @@ Antes de dar una tarea por completada, ejecuta siempre los scripts del proyecto:
 2. **Issues en GitHub:** Issue madre y subissues por cada slice.
 3. **Orquestación en Orca:** Worktree madre coordinando subworktrees por slice (en paralelo si son independientes, en serie si tienen dependencias).
 4. **Comunicación inter-agentes:** Coordinación activa entre worktree madre y subworktrees mediante `orca orchestration send` y `orca orchestration check`.
-5. **QA en navegador real:** Validación en desktop e iPhone antes de cerrar la slice.
-6. **PRs y limpieza:** PRs contra `master` referenciando su subissue (`Closes #<id>`), y cierre/limpieza de los subworktrees asociados al mergear.
+5. **QA en navegador real e informe visual:** Validación en desktop e iPhone y generación del informe HTML antes/después en `visual-tests/<feature-o-slice>/` (gitignorado) para cualquier cambio que influya en la visual.
+6. **PRs y limpieza:** Abre siempre PR contra `master` (referenciando su subissue `Closes #<id>` si aplica), y cierra/limpia los subworktrees asociados al mergear.
 
 - **Dependencias en subworktrees:** Los child worktrees nuevos nacen sin `node_modules/`; incluye `npm ci` en el spec antes de ejecutar tests o build.
 - **Harness OpenCode (`--agent opencode`):** Tras `worker-start`, comprueba con `worker-read` que el primer turno arrancó (si queda en idle, envía la tarea con `orca orchestration send`). Evita comandos `env | grep` en el spec para no disparar prompts de permisos bloqueantes.

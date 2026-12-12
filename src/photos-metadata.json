@@ -182,6 +182,19 @@
     "comment": "Parque natural de Las Nieves"
   },
   {
+    "id": "col-de-marchairuz",
+    "filename": "col-de-marchairuz.jpeg",
+    "lat": 46.55961666666666,
+    "lon": 6.248225,
+    "date": "2026-12-12",
+    "year": 2026,
+    "month": 12,
+    "thumbnail": "/images/thumbnails/col-de-marchairuz.jpeg",
+    "display": "/images/display/col-de-marchairuz.jpeg",
+    "place": "Suiza",
+    "comment": "Col de Marchairuz"
+  },
+  {
     "id": "la-palma",
     "filename": "la-palma.jpeg",
     "lat": 28.48488888888889,
