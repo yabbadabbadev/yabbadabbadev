@@ -23,15 +23,23 @@ const mockDialogRef: { current: HTMLDialogElement | null } = { current: null }
 const mockContextValue: ExplorerContextValue = {
   state: {
     selectedPhoto: samplePhoto,
-    routeStatus: 'idle',
+    flightModeOpen: false,
+    isPlaying: false,
+    activeLegIndex: 0,
+    legPlayRequestId: 0,
+    totalLegs: 0,
     currentLegLabel: null
   },
   actions: {
     setSelectedPhoto: mockSetSelectedPhoto,
-    startRoute: vi.fn(),
-    stopRoute: vi.fn(),
-    clearRoute: vi.fn(),
-    setRouteStatus: vi.fn(),
+    openFlightMode: vi.fn(),
+    closeFlightMode: vi.fn(),
+    togglePlay: vi.fn(),
+    setIsPlaying: vi.fn(),
+    goToLeg: vi.fn(),
+    nextLeg: vi.fn(),
+    prevLeg: vi.fn(),
+    setTotalLegs: vi.fn(),
     setCurrentLegLabel: vi.fn()
   },
   meta: {
