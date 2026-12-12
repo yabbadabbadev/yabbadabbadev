@@ -42,13 +42,14 @@ Antes de dar una tarea por completada, ejecuta siempre los scripts del proyecto:
 ---
 
 ## 5. Flujo de Trabajo Estándar (Modus Operandi) y Orquestación en Orca
-1. **Diseño y Planificación:** `brainstorming` -> `writing-plans` (especificación y plan mergeados en `master` antes de despachar subworktrees).
+1. **Diseño y Planificación:** `brainstorming` -> `writing-plans` (especificación y plan en `master` antes de despachar subworktrees).
 2. **Issues en GitHub:** Issue madre y subissues por cada slice.
-3. **Orquestación en Orca:** Worktree madre coordinando subworktrees por slice (en paralelo si son independientes, en serie si tienen dependencias).
+3. **Orquestación en Orca (1 slice = 1 subworktree = 1 PR):** Worktree madre coordinando subworktrees por slice (en paralelo si son independientes, en serie/apilados si tienen dependencias).
 4. **Comunicación inter-agentes:** Coordinación activa entre worktree madre y subworktrees mediante `orca orchestration send` y `orca orchestration check`.
-5. **QA en navegador real e informe visual:** Validación en desktop e iPhone y generación del informe HTML antes/después en `visual-tests/<feature-o-slice>/` (gitignorado) para cualquier cambio que influya en la visual.
-6. **PRs y limpieza:** Abre siempre PR contra `master` (referenciando su subissue `Closes #<id>` si aplica), y cierra/limpia los subworktrees asociados al mergear.
+5. **QA en navegador real e informe visual (antes de pedir revisión):** Validación en desktop e iPhone y generación del informe HTML antes (`master`) vs después (rama PR) en `visual-tests/<feature-o-slice>/` (gitignorado) para cualquier cambio que influya en la visual.
+6. **Human-in-the-loop en PRs y limpieza:** Cada slice abre su propia PR contra `master` (o apilada sobre la rama padre si depende de otra slice), referenciando su subissue (`Closes #<id>`). **NUNCA mergear automáticamente a `master` sin aprobación explícita del usuario:** deja las PRs abiertas junto con el informe de QA visual esperando revisión humana; solo tras su autorización expresa se mergean (o las mergea el propio usuario en GitHub) y se cierran/limpian los subworktrees asociados.
+7. **Retrospectiva obligatoria en features multi-slice:** Al finalizar la implementación de cualquier feature compuesta por varias slices, **propón siempre realizar una retrospectiva** usando la skill del proyecto `.agents/skills/retro/SKILL.md` (Matt Pocock `retro`) para capturar mejoras en `AGENTS.md`, CI o herramientas.
 
 - **Dependencias en subworktrees:** Los child worktrees nuevos nacen sin `node_modules/`; incluye `npm ci` en el spec antes de ejecutar tests o build.
 - **Harness OpenCode (`--agent opencode`):** Tras `worker-start`, comprueba con `worker-read` que el primer turno arrancó (si queda en idle, envía la tarea con `orca orchestration send`). Evita comandos `env | grep` en el spec para no disparar prompts de permisos bloqueantes.
-- **PRs apiladas:** Re-apunta la rama base a `master` en orden secuencial antes de mergear/borrar la rama padre y usa `gh api` (sin prompts interactivos) para automatizar merges.
+- **PRs apiladas y flags CLI:** Al mergear PRs apiladas tras aprobación humana, re-apunta la rama base a `master` en orden secuencial antes de mergear/borrar la rama padre y usa `gh api` (sin prompts interactivos). Flags exactos: `orca orchestration worker-read --limit <n>`, `orca worktree rm --force`, `gh pr diff --name-only`.
