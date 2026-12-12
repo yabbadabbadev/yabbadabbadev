@@ -28,7 +28,7 @@
     "noUncheckedSideEffectImports": true,
 
     /* New configuration */
-    "types": ["vitest/globals", "vite/client", "@testing-library/jest-dom"]
+    "types": ["vitest/globals", "vite/client"]
   },
-  "include": ["src", "./setupTests.ts", "./setupBrowserTests.ts"]
+  "include": ["src", "./setupBrowserTests.ts"]
 }

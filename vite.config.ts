@@ -46,18 +46,6 @@ export default defineConfig({
           globals: true,
         },
       },
-      {
-        extends: true,
-        test: {
-          name: 'legacy-jsdom',
-          environment: 'jsdom',
-          setupFiles: ['./setupTests.ts'],
-          include: ['src/pages/__tests__/*.{test,spec}.{js,ts,jsx,tsx}'],
-          exclude: NODE_TEST_FILES,
-          globals: true,
-          css: true,
-        },
-      },
     ],
   },
 })

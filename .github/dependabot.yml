@@ -33,8 +33,10 @@ updates:
       testing:
         patterns:
           - 'vitest'
-          - '@testing-library/*'
-          - 'jsdom'
+          - '@vitest/*'
+          - 'vitest-browser-*'
+          - 'playwright'
+          - '@yabbadabbadev/pepito'
           - 'msw'
 
   - package-ecosystem: github-actions
