@@ -37,11 +37,11 @@ export const Lightbox: React.FC = () => {
       className="lightbox-dialog"
     >
       {state.selectedPhoto ? (
-        <div className="lightbox-wrapper">
-          <div className="lightbox-image-container">
+        <div className="lightbox-wrapper polaroid-frame">
+          <div className="polaroid-photo-frame">
             <img
               src={state.selectedPhoto.display}
-              alt={state.selectedPhoto.filename}
+              alt={state.selectedPhoto.place || state.selectedPhoto.filename}
               className="lightbox-img"
             />
             <button
@@ -50,39 +50,60 @@ export const Lightbox: React.FC = () => {
               className="lightbox-close-btn"
               aria-label="Cerrar"
             >
-              &times;
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.25"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
             </button>
           </div>
 
-          <div className="lightbox-details">
-            <div className="lightbox-title-section">
-              <h2>{state.selectedPhoto.place || state.selectedPhoto.filename}</h2>
-              {state.selectedPhoto.comment ? (
-                <p className="lightbox-comment">{state.selectedPhoto.comment}</p>
-              ) : null}
-              <span>Capturada el {formatDate(state.selectedPhoto.date)}</span>
+          <div className="polaroid-caption">
+            <h2 className="polaroid-place">
+              {state.selectedPhoto.place || state.selectedPhoto.filename}
+            </h2>
+            {state.selectedPhoto.comment ? (
+              <p className="polaroid-comment">{state.selectedPhoto.comment}</p>
+            ) : null}
+          </div>
+
+          <div className="polaroid-stamp">
+            <div className="polaroid-stamp-meta">
+              <span className="polaroid-date">
+                Capturada el {formatDate(state.selectedPhoto.date)}
+              </span>
+              <div className="polaroid-coords">
+                <span className="polaroid-coord-item">
+                  <span className="polaroid-label">Lat</span>
+                  <span className="polaroid-value">{state.selectedPhoto.lat.toFixed(6)}</span>
+                </span>
+                <span className="polaroid-coord-sep" aria-hidden="true">
+                  ·
+                </span>
+                <span className="polaroid-coord-item">
+                  <span className="polaroid-label">Lon</span>
+                  <span className="polaroid-value">{state.selectedPhoto.lon.toFixed(6)}</span>
+                </span>
+              </div>
             </div>
 
-            <div className="lightbox-grid-section">
-              <div className="lightbox-data-col">
-                <span className="lightbox-label">Latitud</span>
-                <span className="lightbox-value">{state.selectedPhoto.lat.toFixed(6)}</span>
-              </div>
-              <div className="lightbox-data-col">
-                <span className="lightbox-label">Longitud</span>
-                <span className="lightbox-value">{state.selectedPhoto.lon.toFixed(6)}</span>
-              </div>
-              <div className="lightbox-action-col">
-                <a
-                  href={`https://www.google.com/maps/search/?api=1&query=${state.selectedPhoto.lat},${state.selectedPhoto.lon}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="lightbox-maps-link"
-                >
-                  Ver en Google Maps
-                </a>
-              </div>
-            </div>
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${state.selectedPhoto.lat},${state.selectedPhoto.lon}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="lightbox-maps-link"
+            >
+              Ver en Google Maps
+            </a>
           </div>
         </div>
       ) : null}
