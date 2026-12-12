@@ -4,6 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "postinstall": "node scripts/ensure-visual-tests-link.mjs",
     "dev": "node scripts/process-images.js && vite",
     "test": "vitest",
     "build": "node scripts/process-images.js && tsc -b && vite build",
