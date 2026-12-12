@@ -26,3 +26,8 @@ Este documento registra decisiones de diseño deliberadas en este repositorio qu
 - **Ubicación**: `src/pages/ExplorerPage/components/Map/Map.tsx`
 - **Tema**: Configuración explícita de `setWorkerUrl(maplibreWorkerUrl)` importando `maplibre-gl/dist/maplibre-gl-worker.mjs?url`.
 - **Justificación**: Bajo Vite 8, el pre-bundling de dependencias (`optimizeDeps`) y el build de producción rompen la resolución automática del Web Worker de `maplibre-gl` (`Error: Worker failed to load`), dejando el mapa en negro aunque los tests unitarios con mocks pasen. Importar el worker con `?url` y pasarlo a `setWorkerUrl()` garantiza su carga en dev y en producción.
+
+## DEC-005
+- **Ubicación**: `src/pages/ExplorerPage/components/Map/vintageMapStyle.ts`, `src/pages/ExplorerPage/components/Map/Map.tsx`
+- **Tema**: Re-coloración en memoria del estilo vectorial `positron` de OpenFreeMap para obtener estética de mapa antiguo sin API key.
+- **Justificación**: Los estilos cartográficos vintage de terceros (Stadia/MapTiler/Mapbox) exigen API key o cuotas. Descargar `https://tiles.openfreemap.org/styles/positron` y clonar/re-colorear sus capas en cliente (`background`, `water`, `landcover`, `park`, `boundary`, `transportation`, `symbol`) produce un mapa pergamino con océanos azul-verdoso envejecido y etiquetas vectoriales nítidas con cero credenciales, manteniendo un fallback seguro a la URL base si el `fetch` falla.
