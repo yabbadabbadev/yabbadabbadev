@@ -10,5 +10,10 @@
   "trailingComma": "all",
   "printWidth": 80,
   "sortImports": true,
-  "ignorePatterns": ["dist", "visual-tests", "src/photos-metadata.json"]
+  "ignorePatterns": [
+    "dist",
+    "visual-tests",
+    "src/photos-metadata.json",
+    "public/mockServiceWorker.js"
+  ]
 }
