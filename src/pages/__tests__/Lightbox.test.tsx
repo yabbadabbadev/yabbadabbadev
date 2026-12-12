@@ -48,9 +48,51 @@ beforeAll((): void => {
 
 beforeEach((): void => {
   vi.clearAllMocks()
+  mockContextValue.state.selectedPhoto = { ...samplePhoto }
 })
 
 describe('Lightbox Component', () => {
+  it('renders classic Polaroid frame structure with photo, caption, and expedition stamp', () => {
+    mockContextValue.state.selectedPhoto = {
+      ...samplePhoto,
+      place: 'Colombia',
+      comment: 'Islas del Rosario'
+    }
+
+    const { container } = render(<Lightbox />)
+
+    const polaroidFrame = container.querySelector('.polaroid-frame')
+    const photoFrame = container.querySelector('.polaroid-photo-frame')
+    const caption = container.querySelector('.polaroid-caption')
+    const stamp = container.querySelector('.polaroid-stamp')
+
+    expect(polaroidFrame).toBeInTheDocument()
+    expect(photoFrame).toBeInTheDocument()
+    expect(caption).toBeInTheDocument()
+    expect(stamp).toBeInTheDocument()
+
+    // Close button uses clean SVG icon and accessible label
+    const closeButton = screen.getByRole('button', { name: 'Cerrar', hidden: true })
+    expect(closeButton).toBeInTheDocument()
+    expect(closeButton.querySelector('svg')).toBeInTheDocument()
+
+    // Caption shows place and comment
+    expect(caption?.querySelector('h2')).toHaveTextContent('Colombia')
+    expect(caption?.querySelector('p')).toHaveTextContent('Islas del Rosario')
+
+    // Expedition stamp shows formatted date, coordinates, and Google Maps link
+    expect(stamp).toHaveTextContent(/2026/)
+    expect(stamp).toHaveTextContent('36.721274')
+    expect(stamp).toHaveTextContent('-4.421399')
+
+    const mapsLink = screen.getByRole('link', { name: 'Ver en Google Maps', hidden: true })
+    expect(mapsLink).toHaveAttribute(
+      'href',
+      'https://www.google.com/maps/search/?api=1&query=36.721274,-4.421399'
+    )
+    expect(stamp).toContainElement(mapsLink)
+  })
+
   it('closes the modal and clears selectedPhoto when clicking directly on the dialog backdrop', () => {
     const { container } = render(<Lightbox />)
     const dialog = container.querySelector('dialog')
@@ -92,5 +134,12 @@ describe('Lightbox Component', () => {
     expect(screen.getByRole('heading', { name: 'Colombia', level: 2, hidden: true })).toBeInTheDocument()
     expect(screen.getByText('Islas del Rosario')).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'playa.jpg', level: 2, hidden: true })).not.toBeInTheDocument()
+  })
+
+  it('falls back to filename when place is omitted and hides comment paragraph', () => {
+    const { container } = render(<Lightbox />)
+
+    expect(screen.getByRole('heading', { name: 'playa.jpg', level: 2, hidden: true })).toBeInTheDocument()
+    expect(container.querySelector('.polaroid-caption p')).not.toBeInTheDocument()
   })
 })
