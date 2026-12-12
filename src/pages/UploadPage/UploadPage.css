@@ -1,39 +1,47 @@
 .upload-page-layout {
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  min-height: 100svh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background-color: #0b0f19;
-  color: #e2e8f0;
+  background-color: var(--color-bg);
+  background-image: radial-gradient(circle at 50% 35%, rgba(250, 246, 238, 0.45), rgba(107, 79, 53, 0.16));
+  color: var(--color-text);
   gap: 20px;
+  padding: 20px;
+  box-sizing: border-box;
 }
 
 .upload-card {
   padding: 32px;
-  border-radius: 24px;
+  border-radius: 16px;
   max-width: 450px;
-  width: calc(100% - 40px);
+  width: 100%;
   text-align: center;
   display: flex;
   flex-direction: column;
   gap: 16px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 14px 34px rgba(43, 29, 18, 0.14);
 }
 
 .upload-title {
   margin: 0;
+  font-family: 'Cinzel', Georgia, serif;
   font-size: 24px;
   font-weight: 700;
-  background: linear-gradient(135deg, #c084fc, #67e8f9);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--color-text);
+  letter-spacing: 0.02em;
 }
 
 .upload-description {
   font-size: 14px;
-  color: #94a3b8;
+  color: var(--color-text-muted);
   margin: 0;
+  line-height: 1.6;
 }
 
 .upload-btn-container {
@@ -42,30 +50,39 @@
 
 .upload-btn-placeholder {
   padding: 12px 24px;
-  background: linear-gradient(135deg, #a855f7, #7c3aed);
-  border: none;
-  border-radius: 12px;
-  color: #ffffff;
+  background-color: var(--color-accent);
+  border: 1px solid rgba(43, 29, 18, 0.22);
+  border-radius: 10px;
+  color: var(--color-polaroid);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(168, 85, 247, 0.3);
+  box-shadow: 0 4px 12px rgba(200, 30, 30, 0.25);
   text-decoration: none;
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .upload-btn-placeholder:hover {
+  background-color: var(--color-accent-hover);
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(168, 85, 247, 0.4);
+  box-shadow: 0 6px 16px rgba(159, 22, 22, 0.32);
 }
 
 .back-link {
-  color: #94a3b8;
+  color: var(--color-text-muted);
   text-decoration: none;
   font-size: 13px;
-  transition: color 0.2s;
+  font-weight: 500;
+  transition: color 0.2s ease;
 }
 
 .back-link:hover {
-  color: #e2e8f0;
+  color: var(--color-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .upload-btn-placeholder,
+  .back-link {
+    transition: none;
+  }
 }

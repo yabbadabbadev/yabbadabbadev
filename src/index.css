@@ -1,6 +1,3 @@
-/* Import Google Fonts */
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;500;600;700&display=swap');
-
 /* Import Leaflet & MapLibre GL CSS */
 @import 'leaflet/dist/leaflet.css';
 @import 'maplibre-gl/dist/maplibre-gl.css';
@@ -10,28 +7,30 @@
   line-height: 1.5;
   font-weight: 400;
 
-  color-scheme: dark;
+  color-scheme: light;
   background-color: var(--color-bg);
   color: var(--color-text);
 
-  /* Editorial Dark Tokens */
-  --color-bg: #0c0d10;
-  --color-surface: #14161b;
-  --color-text: #eceef2;
-  --color-text-muted: #8c94a3;
-  --color-accent: #d4a373;
-  --color-accent-hover: #e5b887;
-  --color-border: rgba(255, 255, 255, 0.09);
+  /* Indiana Jones Parchment & Expedition Tokens */
+  --color-bg: #e4cfa3;
+  --color-surface: #f7efe0;
+  --color-polaroid: #faf6ee;
+  --color-text: #2b1d12;
+  --color-text-muted: #6b4f35;
+  --color-accent: #c81e1e;
+  --color-accent-hover: #9f1616;
+  --color-gold: #d97706;
+  --color-border: rgba(74, 48, 24, 0.24);
 
   /* Map & Control Tokens */
-  --color-bg-map: #0c0d10;
-  --color-bg-leaflet: rgba(20, 22, 27, 0.85);
-  --color-bg-leaflet-hover: rgba(30, 33, 40, 0.95);
+  --color-bg-map: #e4cfa3;
+  --color-bg-leaflet: rgba(247, 239, 224, 0.92);
+  --color-bg-leaflet-hover: rgba(235, 220, 192, 0.98);
   --color-border-leaflet: var(--color-border);
 }
 
 ::selection {
-  background: rgba(212, 163, 115, 0.28);
+  background: rgba(217, 119, 6, 0.24);
   color: var(--color-text);
 }
 
@@ -125,16 +124,16 @@ body,
   }
 }
 
-/* Leaflet Dark Overlay Adjustments */
+/* Leaflet Parchment Overlay Adjustments */
 .leaflet-container {
   background: var(--color-bg-map) !important;
   font-family: inherit;
 }
 
-/* Hide Leaflet default zoom borders */
+/* Styled Leaflet zoom controls in parchment/sepia */
 .leaflet-bar {
   border: 1px solid var(--color-border-leaflet) !important;
-  box-shadow: none !important;
+  box-shadow: 0 4px 12px rgba(43, 29, 18, 0.18) !important;
   border-radius: 8px !important;
   overflow: hidden;
 }
@@ -146,8 +145,13 @@ body,
   backdrop-filter: blur(8px);
 }
 
+.leaflet-bar a:last-child {
+  border-bottom: none !important;
+}
+
 .leaflet-bar a:hover {
   background-color: var(--color-bg-leaflet-hover) !important;
+  color: var(--color-accent) !important;
 }
 
 .leaflet-bottom.leaflet-right {

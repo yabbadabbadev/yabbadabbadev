@@ -3,10 +3,13 @@ import { Header } from '../ExplorerPage/components/Header/Header'
 import { expect, describe, it } from 'vitest'
 
 describe('Header Component', () => {
-  it('renders only the Jump Around heading without upload link or photo count', () => {
+  it('renders the Indiana Jones styled Jump Around heading without upload link or photo count', () => {
     render(<Header />)
 
-    expect(screen.getByRole('heading', { name: 'Jump Around', level: 1 })).toBeInTheDocument()
+    const heading = screen.getByRole('heading', { name: 'Jump Around', level: 1 })
+    expect(heading).toBeInTheDocument()
+    expect(heading).toHaveClass('explorer-logo-title')
+    expect(heading).toHaveAttribute('data-text', 'Jump Around')
     expect(screen.queryByRole('link', { name: 'Cargar Foto' })).not.toBeInTheDocument()
     expect(screen.queryByText(/fotos capturadas/i)).not.toBeInTheDocument()
   })

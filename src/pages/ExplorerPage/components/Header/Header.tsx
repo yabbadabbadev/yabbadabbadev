@@ -1,10 +1,13 @@
 import type React from 'react'
 import './Header.css'
 
+// DEC-003: /upload permanece accesible por URL directa sin enlace visible en Header.
 export const Header: React.FC = () => {
   return (
     <header className="explorer-header">
-      <h1>Jump Around</h1>
+      <h1 className="explorer-logo-title" data-text="Jump Around">
+        Jump Around
+      </h1>
     </header>
   )
 }
