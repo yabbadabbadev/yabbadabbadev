@@ -1,3 +1,4 @@
+import type L from 'leaflet'
 import {
   createContext,
   useCallback,
@@ -8,9 +9,14 @@ import {
   type FC,
   type ReactNode,
 } from 'react'
-import type L from 'leaflet'
+
 import type { PhotoMetadata } from '../../../../types'
-import type { ExplorerActions, ExplorerContextValue, ExplorerMeta, ExplorerState } from './types'
+import type {
+  ExplorerActions,
+  ExplorerContextValue,
+  ExplorerMeta,
+  ExplorerState,
+} from './types'
 
 const ExplorerContext = createContext<ExplorerContextValue | null>(null)
 
@@ -19,10 +25,14 @@ export const ExplorerProvider: FC<{ children: ReactNode }> = ({ children }) => {
   const mapInstance = useRef<L.Map | null>(null)
   const markersRef = useRef<{ [key: string]: L.Marker }>({})
   const boundsRef = useRef<L.LatLngBounds | null>(null)
-  const lastMapStateRef = useRef<{ center: L.LatLng; zoom: number } | null>(null)
+  const lastMapStateRef = useRef<{ center: L.LatLng; zoom: number } | null>(
+    null,
+  )
   const dialogRef = useRef<HTMLDialogElement>(null)
 
-  const [selectedPhoto, setSelectedPhotoState] = useState<PhotoMetadata | null>(null)
+  const [selectedPhoto, setSelectedPhotoState] = useState<PhotoMetadata | null>(
+    null,
+  )
   const [flightModeOpen, setFlightModeOpen] = useState<boolean>(false)
   const [isPlaying, setIsPlayingState] = useState<boolean>(false)
   const [activeLegIndex, setActiveLegIndex] = useState<number>(0)
@@ -69,8 +79,14 @@ export const ExplorerProvider: FC<{ children: ReactNode }> = ({ children }) => {
     setLegPlayRequestId((n) => n + 1)
   }, [])
 
-  const nextLeg = useCallback((): void => goToLeg(activeLegRef.current + 1), [goToLeg])
-  const prevLeg = useCallback((): void => goToLeg(activeLegRef.current - 1), [goToLeg])
+  const nextLeg = useCallback(
+    (): void => goToLeg(activeLegRef.current + 1),
+    [goToLeg],
+  )
+  const prevLeg = useCallback(
+    (): void => goToLeg(activeLegRef.current - 1),
+    [goToLeg],
+  )
 
   const togglePlay = useCallback((): void => {
     if (isPlayingRef.current) {
@@ -106,7 +122,15 @@ export const ExplorerProvider: FC<{ children: ReactNode }> = ({ children }) => {
       totalLegs,
       currentLegLabel,
     }),
-    [selectedPhoto, flightModeOpen, isPlaying, activeLegIndex, legPlayRequestId, totalLegs, currentLegLabel]
+    [
+      selectedPhoto,
+      flightModeOpen,
+      isPlaying,
+      activeLegIndex,
+      legPlayRequestId,
+      totalLegs,
+      currentLegLabel,
+    ],
   )
 
   const actions: ExplorerActions = useMemo(
@@ -122,20 +146,44 @@ export const ExplorerProvider: FC<{ children: ReactNode }> = ({ children }) => {
       setTotalLegs,
       setCurrentLegLabel,
     }),
-    [setSelectedPhoto, openFlightMode, closeFlightMode, togglePlay, setIsPlaying, goToLeg, nextLeg, prevLeg, setTotalLegs]
+    [
+      setSelectedPhoto,
+      openFlightMode,
+      closeFlightMode,
+      togglePlay,
+      setIsPlaying,
+      goToLeg,
+      nextLeg,
+      prevLeg,
+      setTotalLegs,
+    ],
   )
 
   const meta: ExplorerMeta = useMemo(
-    () => ({ mapInstance, markersRef, boundsRef, lastMapStateRef, dialogRef, mapRef }),
-    []
+    () => ({
+      mapInstance,
+      markersRef,
+      boundsRef,
+      lastMapStateRef,
+      dialogRef,
+      mapRef,
+    }),
+    [],
   )
 
-  const contextValue = useMemo<ExplorerContextValue>(() => ({ state, actions, meta }), [state, actions, meta])
+  const contextValue = useMemo<ExplorerContextValue>(
+    () => ({ state, actions, meta }),
+    [state, actions, meta],
+  )
 
-  return <ExplorerContext.Provider value={contextValue}>{children}</ExplorerContext.Provider>
+  return (
+    <ExplorerContext.Provider value={contextValue}>
+      {children}
+    </ExplorerContext.Provider>
+  )
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
+// oxlint-disable-next-line react/only-export-components
 export const useExplorer = (): ExplorerContextValue => {
   const context = useContext(ExplorerContext)
   if (!context) {

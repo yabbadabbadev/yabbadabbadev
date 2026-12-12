@@ -1,6 +1,7 @@
-import type React from 'react'
-import type { PhotoMetadata } from '../../../../types'
 import type L from 'leaflet'
+import type React from 'react'
+
+import type { PhotoMetadata } from '../../../../types'
 
 export interface ExplorerState {
   selectedPhoto: PhotoMetadata | null
@@ -29,7 +30,10 @@ export interface ExplorerMeta {
   mapInstance: React.MutableRefObject<L.Map | null>
   markersRef: React.MutableRefObject<{ [key: string]: L.Marker }>
   boundsRef: React.MutableRefObject<L.LatLngBounds | null>
-  lastMapStateRef: React.MutableRefObject<{ center: L.LatLng; zoom: number } | null>
+  lastMapStateRef: React.MutableRefObject<{
+    center: L.LatLng
+    zoom: number
+  } | null>
   dialogRef: React.RefObject<HTMLDialogElement | null>
   mapRef: React.RefObject<HTMLDivElement | null>
 }

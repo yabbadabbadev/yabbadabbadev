@@ -4,7 +4,7 @@
 
 **Goal:** Create a distributable IntelliJ Platform plugin for WebStorm that runs the `agy` command in a native terminal tab.
 
-**Architecture:** 
+**Architecture:**
 The plugin defines an action (`OpenAntigravityAction`) registered in the WebStorm Tools menu. When invoked, it uses `TerminalToolWindowManager` to open a new tab in the terminal tool window, focus it, and execute the `agy` shell command. It is built using Kotlin and JVM 21, and utilizes the modern IntelliJ Platform Gradle plugin (`org.jetbrains.intellij.platform`).
 
 **Architecture Diagram:**
@@ -20,7 +20,8 @@ graph TD
     end
 ```
 
-**Tech Stack:** 
+**Tech Stack:**
+
 - **Language:** Kotlin
 - **JDK:** OpenJDK 21
 - **Build Tool:** Gradle with IntelliJ Platform Gradle Plugin (v2.x)
@@ -31,15 +32,16 @@ graph TD
 ### Task 1: Environment Setup & Project Initialization
 
 **Files:**
+
 - Create Directory: `/Users/alex/Dev/yabbadabbadev/antigravity-webstorm-plugin`
 - Create wrapper: `/Users/alex/Dev/yabbadabbadev/antigravity-webstorm-plugin/gradlew`
 
 - [x] **Step 1: Install Gradle via Homebrew**
-  Run: `brew install gradle`
-  Expected: Gradle is installed and output contains a successful install message.
+      Run: `brew install gradle`
+      Expected: Gradle is installed and output contains a successful install message.
 
 - [x] **Step 2: Create project directory and generate Gradle wrapper**
-  Run:
+      Run:
   ```bash
   mkdir -p /Users/alex/Dev/yabbadabbadev/antigravity-webstorm-plugin
   cd /Users/alex/Dev/yabbadabbadev/antigravity-webstorm-plugin
@@ -52,24 +54,27 @@ graph TD
 ### Task 2: Build and Project Configurations
 
 **Files:**
+
 - Create: `/Users/alex/Dev/yabbadabbadev/antigravity-webstorm-plugin/settings.gradle.kts`
 - Create: `/Users/alex/Dev/yabbadabbadev/antigravity-webstorm-plugin/build.gradle.kts`
 - Create: `/Users/alex/Dev/yabbadabbadev/antigravity-webstorm-plugin/gradle.properties`
 
 - [x] **Step 1: Create `settings.gradle.kts`**
-  Write file contents to `/Users/alex/Dev/yabbadabbadev/antigravity-webstorm-plugin/settings.gradle.kts`:
+      Write file contents to `/Users/alex/Dev/yabbadabbadev/antigravity-webstorm-plugin/settings.gradle.kts`:
+
   ```kotlin
   rootProject.name = "antigravity-webstorm-plugin"
   ```
 
 - [x] **Step 2: Create `gradle.properties`**
-  Write file contents to `/Users/alex/Dev/yabbadabbadev/antigravity-webstorm-plugin/gradle.properties`:
+      Write file contents to `/Users/alex/Dev/yabbadabbadev/antigravity-webstorm-plugin/gradle.properties`:
+
   ```properties
   kotlin.code.style=official
   ```
 
 - [x] **Step 3: Create `build.gradle.kts`**
-  Write file contents to `/Users/alex/Dev/yabbadabbadev/antigravity-webstorm-plugin/build.gradle.kts`:
+      Write file contents to `/Users/alex/Dev/yabbadabbadev/antigravity-webstorm-plugin/build.gradle.kts`:
   ```kotlin
   plugins {
       id("org.jetbrains.kotlin.jvm") version "1.9.22"
@@ -106,18 +111,21 @@ graph TD
 ### Task 3: Implement Plugin Descriptor and Code
 
 **Files:**
+
 - Create: `/Users/alex/Dev/yabbadabbadev/antigravity-webstorm-plugin/src/main/resources/META-INF/plugin.xml`
 - Create: `/Users/alex/Dev/yabbadabbadev/antigravity-webstorm-plugin/src/main/kotlin/com/antigravity/plugin/OpenAntigravityAction.kt`
 
 - [x] **Step 1: Create directory tree for source code**
-  Run:
+      Run:
+
   ```bash
   mkdir -p /Users/alex/Dev/yabbadabbadev/antigravity-webstorm-plugin/src/main/resources/META-INF
   mkdir -p /Users/alex/Dev/yabbadabbadev/antigravity-webstorm-plugin/src/main/kotlin/com/antigravity/plugin
   ```
 
 - [x] **Step 2: Write `plugin.xml`**
-  Write file contents to `/Users/alex/Dev/yabbadabbadev/antigravity-webstorm-plugin/src/main/resources/META-INF/plugin.xml`:
+      Write file contents to `/Users/alex/Dev/yabbadabbadev/antigravity-webstorm-plugin/src/main/resources/META-INF/plugin.xml`:
+
   ```xml
   <idea-plugin>
       <id>com.antigravity.plugin</id>
@@ -144,7 +152,7 @@ graph TD
   ```
 
 - [x] **Step 3: Write Action Implementation in Kotlin**
-  Write file contents to `/Users/alex/Dev/yabbadabbadev/antigravity-webstorm-plugin/src/main/kotlin/com/antigravity/plugin/OpenAntigravityAction.kt`:
+      Write file contents to `/Users/alex/Dev/yabbadabbadev/antigravity-webstorm-plugin/src/main/kotlin/com/antigravity/plugin/OpenAntigravityAction.kt`:
   ```kotlin
   package com.antigravity.plugin
 
@@ -157,7 +165,7 @@ graph TD
   class OpenAntigravityAction : AnAction() {
       override fun actionPerformed(e: AnActionEvent) {
           val project = e.project ?: return
-          
+
           try {
               // Try using modern 2024.1+ API
               val manager = TerminalToolWindowManager.getInstance(project)
@@ -193,18 +201,21 @@ graph TD
 ### Task 4: Compile & Packaging
 
 **Files:**
+
 - Output ZIP: `/Users/alex/Dev/yabbadabbadev/antigravity-webstorm-plugin/build/distributions/antigravity-webstorm-plugin-1.0.0.zip`
 
 - [x] **Step 1: Compile and build the plugin**
-  Run:
+      Run:
+
   ```bash
   cd /Users/alex/Dev/yabbadabbadev/antigravity-webstorm-plugin
   ./gradlew buildPlugin
   ```
+
   Expected: Gradle build is successful.
 
 - [x] **Step 2: Verify package existence**
-  Run:
+      Run:
   ```bash
   ls -l /Users/alex/Dev/yabbadabbadev/antigravity-webstorm-plugin/build/distributions/
   ```

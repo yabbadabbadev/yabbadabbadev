@@ -1,17 +1,22 @@
 # Design Document: Antigravity WebStorm Plugin
 
 ## Goal
+
 Create an IntelliJ Platform plugin (targeting WebStorm and other IntelliJ IDEs) that adds an action to open the Terminal tool window and execute the `agy` command automatically in the current project context.
 
 ## Approaches
 
 ### Option A: Open Native Terminal Tab and Execute `agy` (Recommended)
-This approach leverages the IDE's built-in Terminal. It opens a new terminal tab and runs `agy`. 
+
+This approach leverages the IDE's built-in Terminal. It opens a new terminal tab and runs `agy`.
+
 - **Pros**: It behaves exactly as the user requested ("del mismo modo que cuando abrimos un terminal y escribimos 'agy'"). Supports fully interactive shell features, CLI coloring, and input handling.
 - **Cons**: Depends on the Terminal plugin APIs, which can change between platform versions.
 
 ### Option B: Custom Tool Window Running the `agy` Process
+
 This approach spins up a custom tool window and manages the process output stream manually using the `Execution` API.
+
 - **Pros**: Independent of JetBrains' terminal plugin implementation.
 - **Cons**: Harder to implement, lacks full shell capabilities (history, autocomplete, shell aliases), and doesn't feel exactly like a native terminal tab.
 
@@ -22,12 +27,15 @@ This approach spins up a custom tool window and manages the process output strea
 ## Technical Architecture & Implementation
 
 ### Target Platform
+
 - **IntelliJ Platform Version**: Target 2025.2+ (since the user runs modern WebStorm versions).
 - **Language**: Kotlin.
 - **Build Tool**: Gradle with the modern `intellij-platform-gradle-plugin`.
 
 ### Project Structure
+
 We will create a subdirectory named `antigravity-webstorm-plugin/` with the following layout:
+
 ```text
 antigravity-webstorm-plugin/
 ├── settings.gradle.kts
@@ -52,6 +60,7 @@ antigravity-webstorm-plugin/
 ### Core Code
 
 #### 1. Action Implementation (`OpenAntigravityAction.kt`)
+
 The action will extend `AnAction` and use `TerminalToolWindowManager` (available in modern platform versions) to start a terminal tab and run `agy`.
 
 ```kotlin
@@ -64,7 +73,7 @@ import org.jetbrains.plugins.terminal.TerminalToolWindowManager
 class OpenAntigravityAction : AnAction() {
     override fun actionPerformed(e: AnActionEvent) {
         val project = e.project ?: return
-        
+
         try {
             val manager = TerminalToolWindowManager.getInstance(project)
             val widget = manager.createShellWidget(
@@ -93,6 +102,7 @@ class OpenAntigravityAction : AnAction() {
 ```
 
 #### 2. Configuration (`plugin.xml`)
+
 Declares the plugin details, dependencies, and registers the action under the Tools menu and as a toolbar item.
 
 ```xml
@@ -121,6 +131,7 @@ Declares the plugin details, dependencies, and registers the action under the To
 ```
 
 #### 3. Build File (`build.gradle.kts`)
+
 Uses the modern Kotlin DSL with `org.jetbrains.intellij.platform` plugin.
 
 ```kotlin
@@ -155,6 +166,8 @@ intellijPlatform {
 ```
 
 ---
+
 ## Deliverables
+
 - Fully generated project files under `/Users/alex/Dev/yabbadabbadev/antigravity-webstorm-plugin`.
 - Compiled plugin ZIP located in `/Users/alex/Dev/yabbadabbadev/antigravity-webstorm-plugin/build/distributions/`.

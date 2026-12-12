@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
 import { http, HttpResponse } from 'msw'
+import { describe, expect, it } from 'vitest'
+
 import { server } from '../../mocks/server'
 import {
   OPENFREEMAP_BASE_STYLE_URL,
@@ -70,7 +71,9 @@ describe('vintageMapStyle', () => {
     expect(sampleRawStyle).toEqual(originalSnapshot)
     expect(themed).not.toBe(sampleRawStyle)
 
-    const byId = Object.fromEntries(themed.layers.map((layer) => [layer.id, layer]))
+    const byId = Object.fromEntries(
+      themed.layers.map((layer) => [layer.id, layer]),
+    )
 
     expect(byId.background.paint?.['background-color']).toBe('#e6cfa0')
     expect(byId.water.paint?.['fill-color']).toBe('#8db6b2')
@@ -81,7 +84,9 @@ describe('vintageMapStyle', () => {
     expect(byId.boundary_country.paint?.['line-opacity']).toBe(0.72)
     expect(byId.highway_major.paint?.['line-color']).toBe('#b38e5d')
     expect(byId.place_city.paint?.['text-color']).toBe('#362211')
-    expect(byId.place_city.paint?.['text-halo-color']).toBe('rgba(244, 232, 204, 0.85)')
+    expect(byId.place_city.paint?.['text-halo-color']).toBe(
+      'rgba(244, 232, 204, 0.85)',
+    )
     expect(byId.place_city.paint?.['text-halo-width']).toBe(1.2)
   })
 
@@ -89,7 +94,7 @@ describe('vintageMapStyle', () => {
     server.use(
       http.get(OPENFREEMAP_BASE_STYLE_URL, () => {
         return HttpResponse.json(sampleRawStyle)
-      })
+      }),
     )
 
     const result = await loadVintageMapStyle()
@@ -105,7 +110,7 @@ describe('vintageMapStyle', () => {
     server.use(
       http.get(OPENFREEMAP_BASE_STYLE_URL, () => {
         return new HttpResponse(null, { status: 503 })
-      })
+      }),
     )
 
     const resultStatusError = await loadVintageMapStyle()
@@ -114,7 +119,7 @@ describe('vintageMapStyle', () => {
     server.use(
       http.get(OPENFREEMAP_BASE_STYLE_URL, () => {
         return HttpResponse.error()
-      })
+      }),
     )
 
     const resultNetworkError = await loadVintageMapStyle()

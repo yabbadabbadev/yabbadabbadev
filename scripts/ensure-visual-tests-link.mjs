@@ -40,7 +40,9 @@ async function migrateDirectoryContents(srcDir, destDir) {
 
 export async function ensureVisualTestsLink(cwd = process.cwd(), options = {}) {
   const resolvedCwd = path.resolve(cwd)
-  const mainRepoRoot = path.resolve(options.mainRepoRoot ?? resolveMainRepoRoot(resolvedCwd))
+  const mainRepoRoot = path.resolve(
+    options.mainRepoRoot ?? resolveMainRepoRoot(resolvedCwd),
+  )
   const sharedDir = path.join(mainRepoRoot, 'visual-tests')
 
   await fs.mkdir(sharedDir, { recursive: true })

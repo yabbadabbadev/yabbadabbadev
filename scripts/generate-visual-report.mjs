@@ -8,6 +8,7 @@
  */
 import fs from 'node:fs/promises'
 import path from 'node:path'
+
 import { ensureVisualTestsLink } from './ensure-visual-tests-link.mjs'
 
 function parseArgs(argv) {
@@ -111,7 +112,10 @@ function renderVideoSection(video, index) {
 
 export function buildVisualReportHtml(config) {
   const badgesHtml = (config.badges || [])
-    .map((badge) => `<span class="badge"><span class="dot"></span>${escapeHtml(badge)}</span>`)
+    .map(
+      (badge) =>
+        `<span class="badge"><span class="dot"></span>${escapeHtml(badge)}</span>`,
+    )
     .join('\n          ')
 
   const comparisonsHtml = (config.comparisons || [])
@@ -505,7 +509,7 @@ export async function updateVisualTestsIndex(visualTestsDir) {
       (r) => `        <li>
           <a href="./${escapeHtml(r.slug)}/index.html">${escapeHtml(r.title)}</a>
           <div class="meta">${escapeHtml(r.slug)}</div>
-        </li>`
+        </li>`,
     )
     .join('\n')
 
@@ -593,7 +597,9 @@ ${itemsHtml}
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = parseArgs(process.argv)
   if (!args.config || !args.out) {
-    console.error('Usage: node scripts/generate-visual-report.mjs --config <report.json> --out <index.html>')
+    console.error(
+      'Usage: node scripts/generate-visual-report.mjs --config <report.json> --out <index.html>',
+    )
     process.exit(1)
   }
   const { sharedDir } = await ensureVisualTestsLink(process.cwd())

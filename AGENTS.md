@@ -5,15 +5,18 @@ Directrices esenciales para agentes de IA en este repositorio. Concisas, determi
 ---
 
 ## 1. Verificación Determinista
+
 Antes de dar una tarea por completada, ejecuta siempre los scripts del proyecto:
+
 - **Tests:** `npm test -- --run`
-- **Lint & Build:** `npm run lint && npm run build`
+- **Lint, Format & Build:** `npm run lint && npm run format:check && npm run build` (ejecuta `npm run format` en local antes de commitear si hay cambios de formato).
 - **Pipeline de fotos:** `node scripts/process-images.js` (automático en `dev` y `build`). Al añadir nuevas fotos a `src/originals/` de forma agéntica, pregunta siempre al usuario por `place` (lugar) y un `comment` opcional de una frase para registrarlos en `src/photos-annotations.json` antes de cerrar la tarea.
 - **QA en navegador real e informe visual:** Obligatorio para cualquier cambio que influya en la visual de la aplicación (nuevas fotos/pines, modales, CSS, RWD, mapa `Map.tsx`, `vite.config.ts` o capas WebGL/Canvas; los mocks de Vitest no detectan fallos de Web Workers ni renderizado real). Verifica en navegador real con el MCP de Chrome DevTools (`chrome-devtools`, o Chrome headless vía CDP como respaldo), comprobando desktop e iPhone (`390x844` / `375x667`), 0 errores de consola y teselas visibles. Genera el **informe de QA en HTML** usando siempre el generador determinista `node scripts/generate-visual-report.mjs --config <report.json> --out visual-tests/<YYYY-MM-DD>-<feature-o-slice>/index.html` (autosuficiente, compatible con `file://`, con toggle interactivo **Deslizador vs Lado a lado**, vídeos sincronizados antes/después e índice automático `visual-tests/index.html`). La carpeta `visual-tests` vive en el repo principal (`git rev-parse --git-common-dir`/..) y se enlaza automáticamente vía symlink en cada worktree (`scripts/ensure-visual-tests-link.mjs`, ejecutado explícitamente en `npm run dev`, `npm run qa:link` y al generar informes — sin usar `postinstall`), de modo que sigue gitignorada y **sobrevive al borrado de cualquier worktree**. Incluye siempre un enlace clicable `file:///.../visual-tests/<YYYY-MM-DD>-<feature-o-slice>/index.html` para abrirlo directamente en Chrome o en el navegador de Orca.
 
 ---
 
 ## 2. Decision Guards (`DECISIONS.md`)
+
 - Si ves `// DEC-XXX` en el código, lee su entrada en `DECISIONS.md` antes de editar o refactorizar.
 - Si introduces un trade-off no convencional, añade una entrada en `DECISIONS.md` y su comentario `// DEC-XXX`.
 
@@ -30,11 +33,12 @@ Antes de dar una tarea por completada, ejecuta siempre los scripts del proyecto:
   - Archivos: `[ComponentName].tsx`, `[ComponentName].css`, `types.ts` (si aplica) e `index.ts` (`export * from './[ComponentName]'`).
   - Estilos en el `.css` local; prohíbese usar estilos inline complejos.
   - Estado interactivo complejo desacoplado vía Context Provider con interfaz `{ state, actions, meta }`.
-- **Diseño y UI:** Uso obligatorio de las skills `impeccable` y `design-taste-frontend` para auditorías de diseño, contraste, tipografía, RWD móvil y evitar estética genérica (*AI slop*).
+- **Diseño y UI:** Uso obligatorio de las skills `impeccable` y `design-taste-frontend` para auditorías de diseño, contraste, tipografía, RWD móvil y evitar estética genérica (_AI slop_).
 
 ---
 
 ## 4. Composición de Conocimiento
+
 - Consulta `README.md` para setup, scripts y pipeline de imágenes.
 - Usa `docs/superpowers/specs/` para especificaciones y `docs/superpowers/plans/` para planes paso a paso en tareas complejas. Cualquier plan referenciado en issues de GitHub debe estar mergeado en `master` antes de despachar subworktrees.
 - Extrae aprendizajes duraderos en `docs/` cuando aporten valor a futuras sesiones.
@@ -42,6 +46,7 @@ Antes de dar una tarea por completada, ejecuta siempre los scripts del proyecto:
 ---
 
 ## 5. Flujo de Trabajo Estándar (Modus Operandi) y Orquestación en Orca
+
 1. **Diseño y Planificación:** `brainstorming` -> `writing-plans` (especificación y plan en `master` antes de despachar subworktrees).
    - **Umbral obligatorio multi-slice:** Toda petición con **2 o más bloques funcionales** o que toque varios módulos/componentes se considera **multi-slice** y **DEBE** dividirse en slices (`1 slice = 1 subissue = 1 subworktree = 1 PR`). Solo hotfixes o cambios triviales de 1 única slice pueden implementarse directamente en el worktree actual.
    - **Precedencia sobre skills globales:** Tras `writing-plans`, la ejecución en este repositorio se realiza mediante **orquestación en Orca** (`orca orchestration`) y **NO** mediante edición directa en el worktree madre ni `subagent-driven-development` local, salvo autorización expresa del usuario.

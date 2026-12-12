@@ -14,14 +14,16 @@ graph TD
     Script --> Thumbnails[public/images/thumbnails/*.jpeg]
     Script --> Display[public/images/display/*.jpeg]
     Script --> JSONData[src/photos-metadata.json]
-    
+
     JSONData --> ReactApp[src/App.tsx]
     Thumbnails --> ReactApp
     Display --> ReactApp
 ```
 
 ### 1.1. Script de Procesamiento de Imágenes (`scripts/process-images.js`)
+
 Un script de Node.js se ejecutará automáticamente antes de iniciar el servidor de desarrollo (`npm run dev`) y antes del compilado (`npm run build`). Este script realizará lo siguiente:
+
 - Leerá todos los archivos `.jpeg`/`.jpg` en `src/originals/`.
 - Usará `exifreader` para extraer:
   - Latitud y Longitud GPS (convertidas a formato decimal grados).
@@ -32,20 +34,22 @@ Un script de Node.js se ejecutará automáticamente antes de iniciar el servidor
 - Generará un archivo `src/photos-metadata.json` con la siguiente estructura:
   ```typescript
   interface PhotoMetadata {
-    id: string;
-    filename: string;
-    lat: number;
-    lon: number;
-    date: string; // Formato YYYY-MM-DD
-    year: number;
-    month: number;
-    thumbnail: string; // Ruta pública /images/thumbnails/...
-    display: string;   // Ruta pública /images/display/...
+    id: string
+    filename: string
+    lat: number
+    lon: number
+    date: string // Formato YYYY-MM-DD
+    year: number
+    month: number
+    thumbnail: string // Ruta pública /images/thumbnails/...
+    display: string // Ruta pública /images/display/...
   }
   ```
 
 ### 1.2. Interfaz de Usuario (Frontend)
+
 El diseño web adoptará un tema oscuro futurista con glassmorphism:
+
 1. **Mapa del Mundo**:
    - Motor: Vanilla Leaflet inicializado a través de un hook de React en un contenedor `div`.
    - Estilo: Tiles oscuros **CartoDB Dark Matter** (`https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png`).

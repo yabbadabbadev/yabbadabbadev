@@ -25,6 +25,7 @@ graph TD
 ### Slice 1: Identidad "Jump Around" y Favicon SVG
 
 **Files:**
+
 - Modify: [index.html](file:///Users/alex/orca/workspaces/yabbadabbadev/cormorant/index.html)
 - Create: `public/favicon.svg`
 - Delete: `public/vite.svg`
@@ -35,26 +36,35 @@ graph TD
 - [ ] **Step 1: Actualizar tests (TDD Red)**
 
 En `src/pages/__tests__/Header.test.tsx`:
+
 ```tsx
 import { render, screen } from '@testing-library/react'
-import { Header } from '../ExplorerPage/components/Header/Header'
 import { expect, describe, it } from 'vitest'
+
+import { Header } from '../ExplorerPage/components/Header/Header'
 
 describe('Header Component', () => {
   it('renders only the Jump Around heading without upload link or photo count', () => {
     render(<Header />)
 
-    expect(screen.getByRole('heading', { name: 'Jump Around', level: 1 })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Cargar Foto' })).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Jump Around', level: 1 }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('link', { name: 'Cargar Foto' }),
+    ).not.toBeInTheDocument()
     expect(screen.queryByText(/fotos capturadas/i)).not.toBeInTheDocument()
   })
 })
 ```
 
 En `src/pages/__tests__/ExplorerPage.test.tsx`, actualizar la aserción del heading:
+
 ```tsx
-    // Check Header rendering
-    expect(screen.getByRole('heading', { name: 'Jump Around', level: 1 })).toBeInTheDocument()
+// Check Header rendering
+expect(
+  screen.getByRole('heading', { name: 'Jump Around', level: 1 }),
+).toBeInTheDocument()
 ```
 
 - [ ] **Step 2: Ejecutar tests y confirmar fallo**
@@ -65,8 +75,10 @@ Expected: FAIL porque `Header` aún renderiza `Alex Fuentes`.
 - [ ] **Step 3: Actualizar `Header.tsx`, `index.html` y crear `public/favicon.svg`**
 
 `src/pages/ExplorerPage/components/Header/Header.tsx`:
+
 ```tsx
 import type React from 'react'
+
 import './Header.css'
 
 export const Header: React.FC = () => {
@@ -79,13 +91,17 @@ export const Header: React.FC = () => {
 ```
 
 `index.html`:
+
 ```html
 <!doctype html>
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
     <title>Jump Around</title>
   </head>
   <body>
@@ -96,6 +112,7 @@ export const Header: React.FC = () => {
 ```
 
 `public/favicon.svg`:
+
 ```svg
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <rect width="64" height="64" rx="16" fill="#0c0d10" />
@@ -125,6 +142,7 @@ git commit -m "feat: rebrand to Jump Around and add custom SVG favicon"
 ### Slice 2: Cerrar Modal al hacer clic en el Overlay (`::backdrop`)
 
 **Files:**
+
 - Create: `src/pages/__tests__/Lightbox.test.tsx`
 - Modify: [Lightbox.tsx](file:///Users/alex/orca/workspaces/yabbadabbadev/cormorant/src/pages/ExplorerPage/components/Lightbox/Lightbox.tsx)
 
@@ -133,9 +151,10 @@ git commit -m "feat: rebrand to Jump Around and add custom SVG favicon"
 ```tsx
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { Lightbox } from '../ExplorerPage/components/Lightbox/Lightbox'
-import { useExplorer } from '../ExplorerPage/components/ExplorerProvider'
+
 import type { PhotoMetadata } from '../../types'
+import { useExplorer } from '../ExplorerPage/components/ExplorerProvider'
+import { Lightbox } from '../ExplorerPage/components/Lightbox/Lightbox'
 
 vi.mock('../ExplorerPage/components/ExplorerProvider', () => ({
   useExplorer: vi.fn(),
@@ -212,14 +231,19 @@ Expected: FAIL porque `fireEvent.click(dialog)` no llama a `closeMock`.
 - [ ] **Step 3: Implementar `handleDialogClick` en `Lightbox.tsx`**
 
 En `src/pages/ExplorerPage/components/Lightbox/Lightbox.tsx`:
+
 ```tsx
-  const handleDialogClick = (event: React.MouseEvent<HTMLDialogElement>): void => {
-    if (event.target === meta.dialogRef.current) {
-      handleCloseDialog()
-    }
+const handleDialogClick = (
+  event: React.MouseEvent<HTMLDialogElement>,
+): void => {
+  if (event.target === meta.dialogRef.current) {
+    handleCloseDialog()
   }
+}
 ```
+
 Y añadir `onClick={handleDialogClick}` al `<dialog>`:
+
 ```tsx
   return (
     <dialog
@@ -247,6 +271,7 @@ git commit -m "feat: close lightbox modal when clicking outside on backdrop"
 ### Slice 3: Corrección RWD para iPhone / Móvil
 
 **Files:**
+
 - Modify: [src/index.css](file:///Users/alex/orca/workspaces/yabbadabbadev/cormorant/src/index.css)
 - Modify: [Header.css](file:///Users/alex/orca/workspaces/yabbadabbadev/cormorant/src/pages/ExplorerPage/components/Header/Header.css)
 - Modify: [Lightbox.css](file:///Users/alex/orca/workspaces/yabbadabbadev/cormorant/src/pages/ExplorerPage/components/Lightbox/Lightbox.css)
@@ -255,7 +280,9 @@ git commit -m "feat: close lightbox modal when clicking outside on backdrop"
 - [ ] **Step 1: Ajustar `src/index.css` (atribución oscura, `100dvh`, `width: 100%`, safe-area en controles)**
 
 En `src/index.css`:
+
 - Cambiar `body`:
+
 ```css
 html,
 body,
@@ -268,7 +295,9 @@ body,
   overflow: hidden;
 }
 ```
+
 - Añadir estilos oscuros y responsivos para `.leaflet-control-attribution` y safe areas en `.leaflet-bottom`:
+
 ```css
 .leaflet-bottom.leaflet-right {
   bottom: env(safe-area-inset-bottom, 0px);
@@ -308,6 +337,7 @@ body,
 - [ ] **Step 2: Ajustar `Header.css` y `ExplorerPage.css` para safe areas en iOS**
 
 En `Header.css`:
+
 ```css
 @media (max-width: 640px) {
   .explorer-header {
@@ -317,7 +347,9 @@ En `Header.css`:
   }
 }
 ```
+
 En `ExplorerPage.css`:
+
 ```css
 .explorer-page-layout {
   width: 100%;
@@ -331,13 +363,18 @@ En `ExplorerPage.css`:
 - [ ] **Step 3: Ajustar `Lightbox.css` para pantallas pequeñas, landscape iPhone y área táctil**
 
 En `Lightbox.css`:
+
 - `.lightbox-dialog`: añadir `max-height: min(90dvh, 760px); overflow-y: auto; overscroll-behavior: contain;` y en `@media (max-width: 640px)`:
+
 ```css
 @media (max-width: 640px) {
   .lightbox-dialog {
     width: calc(100vw - 24px);
     max-width: calc(100vw - 24px);
-    max-height: calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    max-height: calc(
+      100dvh - 32px - env(safe-area-inset-top, 0px) -
+        env(safe-area-inset-bottom, 0px)
+    );
     border-radius: 14px;
   }
 
@@ -393,11 +430,13 @@ git commit -m "fix: improve iPhone RWD, dark Leaflet attribution, safe areas, an
 ### Slice 4: Documentar Skills de Diseño y Modus Operandi en `AGENTS.md`
 
 **Files:**
+
 - Modify: [AGENTS.md](file:///Users/alex/orca/workspaces/yabbadabbadev/cormorant/AGENTS.md)
 
 - [ ] **Step 1: Actualizar `AGENTS.md`**
 
 Añadir a `AGENTS.md`:
+
 1. En **Diseño y UI**: uso obligatorio de las skills `impeccable` y `design-taste-frontend` para auditorías visuales, contraste, tipografía, RWD móvil y evitar estética genérica (AI slop).
 2. En **Verificación Determinista (QA en navegador real)**: ampliar la regla para que cualquier cambio visual/CSS/RWD o de mapa se verifique en navegador real usando el MCP de Chrome DevTools (`chrome-devtools`), o Chrome headless vía CDP como respaldo, comprobando desktop e iPhone (`390x844` / `375x667`), 0 errores de consola y capturas reales.
 3. En **Flujo de Trabajo Estándar (Modus Operandi)** y **Orquestación en Orca**:

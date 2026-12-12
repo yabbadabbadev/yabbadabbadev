@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react'
-import { ExplorerPage } from '../ExplorerPage'
 import { MemoryRouter } from 'react-router-dom'
 import { expect, vi, describe, it, beforeAll } from 'vitest'
+
+import { ExplorerPage } from '../ExplorerPage'
 
 vi.mock('@maplibre/maplibre-gl-leaflet', () => ({}))
 
@@ -22,25 +23,25 @@ vi.mock('leaflet', (): Record<string, unknown> => {
       latLngBounds: vi.fn((sw: unknown, ne: unknown) => ({ sw, ne })),
       control: {
         zoom: (): Record<string, unknown> => ({
-          addTo: vi.fn()
-        })
+          addTo: vi.fn(),
+        }),
       },
       maplibreGL: (): Record<string, unknown> => ({
-        addTo: vi.fn()
+        addTo: vi.fn(),
       }),
       tileLayer: (): Record<string, unknown> => ({
-        addTo: vi.fn()
+        addTo: vi.fn(),
       }),
       featureGroup: (): Record<string, unknown> => ({
         addLayer: vi.fn(),
-        getBounds: vi.fn()
+        getBounds: vi.fn(),
       }),
       divIcon: vi.fn(),
       marker: (): Record<string, unknown> => ({
         on: vi.fn().mockReturnThis(),
-        addTo: vi.fn()
-      })
-    }
+        addTo: vi.fn(),
+      }),
+    },
   }
 })
 
@@ -55,7 +56,7 @@ describe('ExplorerPage', () => {
     const { container } = render(
       <MemoryRouter>
         <ExplorerPage />
-      </MemoryRouter>
+      </MemoryRouter>,
     )
 
     // Check that layout container is rendered
@@ -63,12 +64,19 @@ describe('ExplorerPage', () => {
     expect(layout).toBeInTheDocument()
 
     // Check Header rendering
-    expect(screen.getByRole('heading', { name: 'Jump Around', level: 1 })).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Jump Around', level: 1 }),
+    ).toBeInTheDocument()
 
     // Check RouteControls rendering
     expect(screen.getByTestId('route-open-btn')).toHaveTextContent('Modo vuelo')
 
     // Check Timeline is NOT rendered
-    expect(screen.queryByRole('heading', { name: 'Línea Temporal de Capturas', level: 3 })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('heading', {
+        name: 'Línea Temporal de Capturas',
+        level: 3,
+      }),
+    ).not.toBeInTheDocument()
   })
 })

@@ -35,11 +35,7 @@
   flex-direction: column;
   padding: 16px 16px 22px;
   max-height: 90dvh;
-  background: linear-gradient(
-    180deg,
-    var(--polaroid-paper) 0%,
-    #f5eee0 100%
-  );
+  background: linear-gradient(180deg, var(--polaroid-paper) 0%, #f5eee0 100%);
 }
 
 .polaroid-photo-frame {
@@ -78,7 +74,10 @@
   justify-content: center;
   padding: 0;
   z-index: 10;
-  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.15s ease;
 }
 
 .lightbox-close-btn:hover {
@@ -195,7 +194,10 @@
   letter-spacing: 0.02em;
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    transform 0.15s ease,
+    box-shadow 0.2s ease;
   box-shadow: 0 2px 6px rgba(159, 22, 22, 0.24);
 }
 
@@ -232,7 +234,8 @@
     width: calc(100vw - 24px);
     max-width: calc(100vw - 24px);
     max-height: calc(
-      100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
+      100dvh - 32px - env(safe-area-inset-top, 0px) -
+        env(safe-area-inset-bottom, 0px)
     );
     transform: none;
     border-radius: 4px;
@@ -241,7 +244,8 @@
   .lightbox-wrapper.polaroid-frame {
     padding: 12px 12px 18px;
     max-height: calc(
-      100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
+      100dvh - 32px - env(safe-area-inset-top, 0px) -
+        env(safe-area-inset-bottom, 0px)
     );
   }
 

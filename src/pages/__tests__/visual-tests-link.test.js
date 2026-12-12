@@ -1,7 +1,9 @@
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
+
 import { describe, expect, it, afterEach } from 'vitest'
+
 import { ensureVisualTestsLink } from '../../../scripts/ensure-visual-tests-link.mjs'
 import { updateVisualTestsIndex } from '../../../scripts/generate-visual-report.mjs'
 
@@ -24,14 +26,18 @@ describe('ensureVisualTestsLink', () => {
     const mainRepo = path.join(base, 'main-repo')
     const worktree = path.join(base, 'worktree-a')
     await fs.mkdir(mainRepo, { recursive: true })
-    await fs.mkdir(path.join(worktree, 'visual-tests', '2026-12-12-demo'), { recursive: true })
+    await fs.mkdir(path.join(worktree, 'visual-tests', '2026-12-12-demo'), {
+      recursive: true,
+    })
     await fs.writeFile(
       path.join(worktree, 'visual-tests', '2026-12-12-demo', 'index.html'),
       '<title>Demo Report</title>',
-      'utf8'
+      'utf8',
     )
 
-    const result = await ensureVisualTestsLink(worktree, { mainRepoRoot: mainRepo })
+    const result = await ensureVisualTestsLink(worktree, {
+      mainRepoRoot: mainRepo,
+    })
 
     expect(result.linked).toBe(true)
     expect(result.sharedDir).toBe(path.join(mainRepo, 'visual-tests'))
@@ -41,7 +47,7 @@ describe('ensureVisualTestsLink', () => {
 
     const migrated = await fs.readFile(
       path.join(mainRepo, 'visual-tests', '2026-12-12-demo', 'index.html'),
-      'utf8'
+      'utf8',
     )
     expect(migrated).toContain('Demo Report')
   })
@@ -68,13 +74,13 @@ describe('updateVisualTestsIndex', () => {
     await fs.writeFile(
       path.join(base, '2026-12-10-first', 'index.html'),
       '<html><head><title>First QA</title></head></html>',
-      'utf8'
+      'utf8',
     )
     await fs.mkdir(path.join(base, '2026-12-12-second'), { recursive: true })
     await fs.writeFile(
       path.join(base, '2026-12-12-second', 'index.html'),
       '<html><head><title>Second QA</title></head></html>',
-      'utf8'
+      'utf8',
     )
 
     const indexPath = await updateVisualTestsIndex(base)
@@ -84,6 +90,8 @@ describe('updateVisualTestsIndex', () => {
     expect(html).toContain('Second QA')
     expect(html).toContain('./2026-12-10-first/index.html')
     expect(html).toContain('First QA')
-    expect(html.indexOf('2026-12-12-second')).toBeLessThan(html.indexOf('2026-12-10-first'))
+    expect(html.indexOf('2026-12-12-second')).toBeLessThan(
+      html.indexOf('2026-12-10-first'),
+    )
   })
 })

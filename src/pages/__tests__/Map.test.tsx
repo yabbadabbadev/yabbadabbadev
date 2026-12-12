@@ -1,5 +1,6 @@
 import { render, waitFor } from '@testing-library/react'
 import { expect, vi, describe, it, beforeAll, beforeEach } from 'vitest'
+
 import { ExplorerProvider } from '../ExplorerPage/components/ExplorerProvider/ExplorerProvider'
 import { Map } from '../ExplorerPage/components/Map/Map'
 
@@ -100,7 +101,7 @@ describe('Map Component', () => {
     const { container } = render(
       <ExplorerProvider>
         <Map />
-      </ExplorerProvider>
+      </ExplorerProvider>,
     )
 
     const mapShell = container.querySelector('.explorer-map-shell')
@@ -121,7 +122,7 @@ describe('Map Component', () => {
         worldCopyJump: true,
         minZoom: expect.any(Number),
         maxBounds: expect.anything(),
-      })
+      }),
     )
     expect(mockZoom).toHaveBeenCalledWith({ position: 'bottomright' })
 
@@ -132,25 +133,34 @@ describe('Map Component', () => {
             layers: expect.arrayContaining([
               expect.objectContaining({
                 id: 'background',
-                paint: expect.objectContaining({ 'background-color': '#e6cfa0' }),
+                paint: expect.objectContaining({
+                  'background-color': '#e6cfa0',
+                }),
               }),
             ]),
           }),
-        })
+        }),
       )
     })
 
     expect(mockDivIcon).toHaveBeenCalled()
-    const firstPinCall = mockDivIcon.mock.calls[0]?.[0] as { html: string; className: string }
+    const firstPinCall = mockDivIcon.mock.calls[0]?.[0] as {
+      html: string
+      className: string
+    }
     expect(firstPinCall.className).toBe('custom-photo-pin')
-    expect(firstPinCall.html).toContain('pin-wrapper pin-polaroid pin-tilt-left')
+    expect(firstPinCall.html).toContain(
+      'pin-wrapper pin-polaroid pin-tilt-left',
+    )
     expect(firstPinCall.html).toContain('pin-pushpin')
     expect(firstPinCall.html).toContain('pin-polaroid-frame')
     expect(firstPinCall.html).toMatch(/id="pin-[^"]+"/)
 
     if (mockDivIcon.mock.calls.length > 1) {
       const secondPinCall = mockDivIcon.mock.calls[1]?.[0] as { html: string }
-      expect(secondPinCall.html).toContain('pin-wrapper pin-polaroid pin-tilt-right')
+      expect(secondPinCall.html).toContain(
+        'pin-wrapper pin-polaroid pin-tilt-right',
+      )
     }
   })
 })

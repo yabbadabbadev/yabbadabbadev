@@ -1,26 +1,33 @@
 import { render, screen, fireEvent } from '@testing-library/react'
-import { UploadPage } from '../UploadPage'
 import { MemoryRouter } from 'react-router-dom'
 import { expect, vi, describe, it } from 'vitest'
+
+import { UploadPage } from '../UploadPage'
 
 describe('UploadPage', () => {
   it('renders correctly and has all key elements', () => {
     render(
       <MemoryRouter>
         <UploadPage />
-      </MemoryRouter>
+      </MemoryRouter>,
     )
 
     // Check title
-    expect(screen.getByRole('heading', { name: 'Cargar Foto a Vercel', level: 2 })).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Cargar Foto a Vercel', level: 2 }),
+    ).toBeInTheDocument()
 
     // Check description
     expect(
-      screen.getByText(/Esta pantalla es un placeholder de la opción de carga/i)
+      screen.getByText(
+        /Esta pantalla es un placeholder de la opción de carga/i,
+      ),
     ).toBeInTheDocument()
 
     // Check simulated button
-    const button = screen.getByRole('button', { name: 'Subir Imagen (Simulado)' })
+    const button = screen.getByRole('button', {
+      name: 'Subir Imagen (Simulado)',
+    })
     expect(button).toBeInTheDocument()
 
     // Check back link
@@ -35,10 +42,12 @@ describe('UploadPage', () => {
     render(
       <MemoryRouter>
         <UploadPage />
-      </MemoryRouter>
+      </MemoryRouter>,
     )
 
-    const button = screen.getByRole('button', { name: 'Subir Imagen (Simulado)' })
+    const button = screen.getByRole('button', {
+      name: 'Subir Imagen (Simulado)',
+    })
     fireEvent.click(button)
 
     expect(alertMock).toHaveBeenCalledWith('¡Pronto disponible!')

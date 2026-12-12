@@ -1,5 +1,7 @@
 import type React from 'react'
+
 import { useExplorer } from '../ExplorerProvider'
+
 import './Lightbox.css'
 
 export const Lightbox: React.FC = () => {
@@ -7,7 +9,11 @@ export const Lightbox: React.FC = () => {
 
   const formatDate = (dateStr: string): string => {
     const d = new Date(dateStr)
-    return d.toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' })
+    return d.toLocaleDateString('es-ES', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    })
   }
 
   const handleCloseDialog = (): void => {
@@ -17,13 +23,15 @@ export const Lightbox: React.FC = () => {
       meta.mapInstance.current.setView(
         meta.lastMapStateRef.current.center,
         meta.lastMapStateRef.current.zoom,
-        { animate: true }
+        { animate: true },
       )
       meta.lastMapStateRef.current = null
     }
   }
 
-  const handleDialogClick = (event: React.MouseEvent<HTMLDialogElement>): void => {
+  const handleDialogClick = (
+    event: React.MouseEvent<HTMLDialogElement>,
+  ): void => {
     if (event.target === meta.dialogRef.current) {
       handleCloseDialog()
     }
@@ -84,14 +92,18 @@ export const Lightbox: React.FC = () => {
               <div className="polaroid-coords">
                 <span className="polaroid-coord-item">
                   <span className="polaroid-label">Lat</span>
-                  <span className="polaroid-value">{state.selectedPhoto.lat.toFixed(6)}</span>
+                  <span className="polaroid-value">
+                    {state.selectedPhoto.lat.toFixed(6)}
+                  </span>
                 </span>
                 <span className="polaroid-coord-sep" aria-hidden="true">
                   ·
                 </span>
                 <span className="polaroid-coord-item">
                   <span className="polaroid-label">Lon</span>
-                  <span className="polaroid-value">{state.selectedPhoto.lon.toFixed(6)}</span>
+                  <span className="polaroid-value">
+                    {state.selectedPhoto.lon.toFixed(6)}
+                  </span>
                 </span>
               </div>
             </div>

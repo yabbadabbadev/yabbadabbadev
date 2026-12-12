@@ -1,21 +1,41 @@
 import type { ChangeEvent, FC } from 'react'
+
 import { useExplorer } from '../ExplorerProvider'
+
 import './RouteControls.css'
 
 const PlaneIcon: FC = () => (
-  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+  <svg
+    viewBox="0 0 24 24"
+    width="16"
+    height="16"
+    fill="currentColor"
+    aria-hidden="true"
+  >
     <path d="M12 2L13.8 8.6L21 11.4V13.6L13.6 12.2L13.2 18.2L16.5 20.1V21.8L12 20.7L7.5 21.8V20.1L10.8 18.2L10.4 12.2L3 13.6V11.4L10.2 8.6L12 2Z" />
   </svg>
 )
 
 const PlayIcon: FC = () => (
-  <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+  <svg
+    viewBox="0 0 24 24"
+    width="15"
+    height="15"
+    fill="currentColor"
+    aria-hidden="true"
+  >
     <path d="M7 5.2v13.6c0 .9 1 1.4 1.7.9l10.2-6.8c.7-.4.7-1.4 0-1.8L8.7 4.3C8 3.8 7 4.3 7 5.2z" />
   </svg>
 )
 
 const PauseIcon: FC = () => (
-  <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+  <svg
+    viewBox="0 0 24 24"
+    width="15"
+    height="15"
+    fill="currentColor"
+    aria-hidden="true"
+  >
     <rect x="6" y="5" width="4.5" height="14" rx="1.2" />
     <rect x="13.5" y="5" width="4.5" height="14" rx="1.2" />
   </svg>
@@ -54,7 +74,13 @@ const CloseIcon: FC = () => (
 
 export const RouteControls: FC = () => {
   const { state, actions } = useExplorer()
-  const { flightModeOpen, isPlaying, activeLegIndex, totalLegs, currentLegLabel } = state
+  const {
+    flightModeOpen,
+    isPlaying,
+    activeLegIndex,
+    totalLegs,
+    currentLegLabel,
+  } = state
 
   const maxLegIndex = Math.max(0, totalLegs - 1)
   const isFirstLeg = activeLegIndex <= 0
@@ -65,7 +91,11 @@ export const RouteControls: FC = () => {
   }
 
   return (
-    <div className="route-controls" role="region" aria-label="Control de modo vuelo">
+    <div
+      className="route-controls"
+      role="region"
+      aria-label="Control de modo vuelo"
+    >
       {!flightModeOpen ? (
         <button
           type="button"
@@ -79,12 +109,21 @@ export const RouteControls: FC = () => {
       ) : (
         <div className="flight-dock" data-testid="flight-dock">
           <div className="flight-dock-header">
-            <div className="route-leg-badge" role="status" aria-live="polite" data-testid="route-leg-badge">
+            <div
+              className="route-leg-badge"
+              role="status"
+              aria-live="polite"
+              data-testid="route-leg-badge"
+            >
               <span className="route-leg-dot" aria-hidden="true" />
               <span className="route-leg-counter">
-                {totalLegs > 0 ? `${activeLegIndex + 1} / ${totalLegs}` : '0 / 0'}
+                {totalLegs > 0
+                  ? `${activeLegIndex + 1} / ${totalLegs}`
+                  : '0 / 0'}
               </span>
-              {currentLegLabel && <span className="route-leg-text">{currentLegLabel}</span>}
+              {currentLegLabel && (
+                <span className="route-leg-text">{currentLegLabel}</span>
+              )}
             </div>
             <button
               type="button"
@@ -112,7 +151,9 @@ export const RouteControls: FC = () => {
               <button
                 type="button"
                 className={`flight-play-btn ${isPlaying ? 'is-playing' : ''}`}
-                aria-label={isPlaying ? 'Pausar película' : 'Reproducir película'}
+                aria-label={
+                  isPlaying ? 'Pausar película' : 'Reproducir película'
+                }
                 data-testid="route-play-btn"
                 onClick={actions.togglePlay}
               >

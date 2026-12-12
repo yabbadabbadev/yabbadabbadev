@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import { computeMinCoverZoom } from '../../utils/mapViewport'
 
 describe('computeMinCoverZoom', () => {

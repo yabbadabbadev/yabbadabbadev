@@ -20,16 +20,10 @@ updates:
         patterns:
           - 'vite'
           - '@vitejs/*'
-      eslint:
+      oxc:
         patterns:
-          - 'eslint'
-          - '@eslint/*'
-          - 'eslint-plugin-*'
-          - 'typescript-eslint'
-          - 'globals'
-      prettier:
-        patterns:
-          - 'prettier'
+          - 'oxlint'
+          - 'oxfmt'
       maps:
         patterns:
           - 'leaflet'

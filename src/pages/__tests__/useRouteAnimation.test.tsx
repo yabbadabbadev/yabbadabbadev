@@ -1,9 +1,10 @@
 import { act, render } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FC } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { useRouteAnimation } from '../../hooks/useRouteAnimation'
 import type { PhotoMetadata } from '../../types'
 import type { ExplorerContextValue } from '../ExplorerPage/components/ExplorerProvider/types'
-import { useRouteAnimation } from '../../hooks/useRouteAnimation'
 
 const {
   mockLayerGroupRemove,
@@ -36,9 +37,15 @@ const {
 }))
 
 vi.mock('leaflet', () => {
-  const layerGroupInstance = { addTo: mockLayerGroupAddTo, remove: mockLayerGroupRemove }
+  const layerGroupInstance = {
+    addTo: mockLayerGroupAddTo,
+    remove: mockLayerGroupRemove,
+  }
   mockLayerGroupAddTo.mockReturnValue(layerGroupInstance)
-  const polylineInstance = { addTo: mockPolylineAddTo, setLatLngs: mockPolylineSetLatLngs }
+  const polylineInstance = {
+    addTo: mockPolylineAddTo,
+    setLatLngs: mockPolylineSetLatLngs,
+  }
   mockPolylineAddTo.mockReturnValue(polylineInstance)
   const circleMarkerInstance = { addTo: mockCircleMarkerAddTo }
   mockCircleMarkerAddTo.mockReturnValue(circleMarkerInstance)
@@ -66,9 +73,13 @@ const mockSetCurrentLegLabel = vi.fn()
 const mockGoToLeg = vi.fn()
 const mockSetIsPlaying = vi.fn()
 
-const mockBounds = { isMockBounds: true } as unknown as ExplorerContextValue['meta']['boundsRef']['current']
+const mockBounds = {
+  isMockBounds: true,
+} as unknown as ExplorerContextValue['meta']['boundsRef']['current']
 
-const createContext = (overrides?: Partial<ExplorerContextValue['state']>): ExplorerContextValue => ({
+const createContext = (
+  overrides?: Partial<ExplorerContextValue['state']>,
+): ExplorerContextValue => ({
   state: {
     selectedPhoto: null,
     flightModeOpen: false,
@@ -194,34 +205,52 @@ describe('useRouteAnimation', () => {
 
   it('draws only active single leg immediately and centers on B when prefers-reduced-motion is enabled', () => {
     mockMatchMedia(true)
-    currentContext = createContext({ flightModeOpen: true, isPlaying: false, activeLegIndex: 0, legPlayRequestId: 1 })
+    currentContext = createContext({
+      flightModeOpen: true,
+      isPlaying: false,
+      activeLegIndex: 0,
+      legPlayRequestId: 1,
+    })
 
     render(<TestHarness photos={samplePhotos} />)
 
     expect(mockLayerGroupAddTo).toHaveBeenCalledTimes(1)
     expect(mockPolylineAddTo).toHaveBeenCalledTimes(1)
     expect(mockCircleMarkerAddTo).toHaveBeenCalledTimes(2)
-    expect(mockSetCurrentLegLabel).toHaveBeenCalledWith('2024 · Extremadura → Colombia')
-    expect(mockSetView).toHaveBeenCalledWith(
-      [10.18313, -75.74721],
-      5.25,
-      { animate: false }
+    expect(mockSetCurrentLegLabel).toHaveBeenCalledWith(
+      '2024 · Extremadura → Colombia',
     )
+    expect(mockSetView).toHaveBeenCalledWith([10.18313, -75.74721], 5.25, {
+      animate: false,
+    })
   })
 
   it('follows the plane at close zoom, advances to next leg when playing, and cleans up on close', () => {
     const rafQueue: FrameRequestCallback[] = []
-    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb: FrameRequestCallback) => {
-      rafQueue.push(cb)
-      return rafQueue.length
-    })
-    const cancelSpy = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => undefined)
+    const rafSpy = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation((cb: FrameRequestCallback) => {
+        rafQueue.push(cb)
+        return rafQueue.length
+      })
+    const cancelSpy = vi
+      .spyOn(window, 'cancelAnimationFrame')
+      .mockImplementation(() => undefined)
 
-    currentContext = createContext({ flightModeOpen: true, isPlaying: true, activeLegIndex: 0, legPlayRequestId: 1 })
+    currentContext = createContext({
+      flightModeOpen: true,
+      isPlaying: true,
+      activeLegIndex: 0,
+      legPlayRequestId: 1,
+    })
     const { rerender } = render(<TestHarness photos={samplePhotos} />)
 
-    expect(mockSetCurrentLegLabel).toHaveBeenCalledWith('2024 · Extremadura → Colombia')
-    expect(mockSetView).toHaveBeenCalledWith([39.97586, -6.05179], 5.25, { animate: false })
+    expect(mockSetCurrentLegLabel).toHaveBeenCalledWith(
+      '2024 · Extremadura → Colombia',
+    )
+    expect(mockSetView).toHaveBeenCalledWith([39.97586, -6.05179], 5.25, {
+      animate: false,
+    })
 
     // Run RAF to completion of leg 0
     act(() => {
@@ -239,10 +268,17 @@ describe('useRouteAnimation', () => {
     expect(mockGoToLeg).toHaveBeenCalledWith(1)
 
     // Closing flight mode removes layers and restores overview bounds
-    currentContext = createContext({ flightModeOpen: false, isPlaying: false, activeLegIndex: 0, legPlayRequestId: 1 })
+    currentContext = createContext({
+      flightModeOpen: false,
+      isPlaying: false,
+      activeLegIndex: 0,
+      legPlayRequestId: 1,
+    })
     rerender(<TestHarness photos={samplePhotos} />)
     expect(mockLayerGroupRemove).toHaveBeenCalled()
-    expect(mockFitBounds).toHaveBeenCalledWith(mockBounds, { padding: [50, 50] })
+    expect(mockFitBounds).toHaveBeenCalledWith(mockBounds, {
+      padding: [50, 50],
+    })
 
     rafSpy.mockRestore()
     cancelSpy.mockRestore()
@@ -250,16 +286,27 @@ describe('useRouteAnimation', () => {
 
   it('stops at destination B without advancing when stepping manually while paused', () => {
     const rafQueue: FrameRequestCallback[] = []
-    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb: FrameRequestCallback) => {
-      rafQueue.push(cb)
-      return rafQueue.length
-    })
-    const cancelSpy = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => undefined)
+    const rafSpy = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation((cb: FrameRequestCallback) => {
+        rafQueue.push(cb)
+        return rafQueue.length
+      })
+    const cancelSpy = vi
+      .spyOn(window, 'cancelAnimationFrame')
+      .mockImplementation(() => undefined)
 
-    currentContext = createContext({ flightModeOpen: true, isPlaying: false, activeLegIndex: 1, legPlayRequestId: 2 })
+    currentContext = createContext({
+      flightModeOpen: true,
+      isPlaying: false,
+      activeLegIndex: 1,
+      legPlayRequestId: 2,
+    })
     render(<TestHarness photos={samplePhotos} />)
 
-    expect(mockSetCurrentLegLabel).toHaveBeenCalledWith('2025 · Colombia → China')
+    expect(mockSetCurrentLegLabel).toHaveBeenCalledWith(
+      '2025 · Colombia → China',
+    )
 
     act(() => {
       const first = rafQueue.shift()
