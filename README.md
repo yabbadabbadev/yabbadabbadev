@@ -5,7 +5,7 @@ Interactive travel photography map for **Alex Fuentes** (`/`), featuring a hidde
 ## Tech Stack
 
 - **UI & Routing:** React 19, TypeScript, React Router DOM
-- **Build & Test:** Vite 8, Vitest, Testing Library, MSW, ESLint
+- **Build & Test:** Vite 8, Vitest, Testing Library, MSW, Oxlint, Oxfmt
 - **Map:** Leaflet + MapLibre GL (`@maplibre/maplibre-gl-leaflet`) with keyless OpenFreeMap Dark vector tiles
 - **Image Pipeline:** Sharp, ExifReader
 
@@ -20,13 +20,15 @@ npm ci
 
 ## Scripts
 
-| Command | Description |
-| --- | --- |
-| `npm run dev` | Runs `scripts/process-images.js` and starts the Vite dev server |
-| `npm run build` | Processes images, type-checks (`tsc -b`), and builds for production |
-| `npm test` | Runs the Vitest test suite (`npm test -- --run` for a single pass) |
-| `npm run lint` | Runs ESLint across the repository |
-| `npm run preview` | Previews the production build locally |
+| Command                | Description                                                         |
+| ---------------------- | ------------------------------------------------------------------- |
+| `npm run dev`          | Runs `scripts/process-images.js` and starts the Vite dev server     |
+| `npm run build`        | Processes images, type-checks (`tsc -b`), and builds for production |
+| `npm test`             | Runs the Vitest test suite (`npm test -- --run` for a single pass)  |
+| `npm run lint`         | Runs Oxlint across the repository                                   |
+| `npm run format`       | Formats files and sorts imports with Oxfmt                          |
+| `npm run format:check` | Checks formatting with Oxfmt without modifying files                |
+| `npm run preview`      | Previews the production build locally                               |
 
 ## Photo Pipeline
 

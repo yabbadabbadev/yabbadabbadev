@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { RouteControls } from '../ExplorerPage/components/RouteControls'
+
 import type { ExplorerContextValue } from '../ExplorerPage/components/ExplorerProvider/types'
+import { RouteControls } from '../ExplorerPage/components/RouteControls'
 
 const mockOpenFlightMode = vi.fn()
 const mockCloseFlightMode = vi.fn()
@@ -10,7 +11,9 @@ const mockGoToLeg = vi.fn()
 const mockNextLeg = vi.fn()
 const mockPrevLeg = vi.fn()
 
-const buildContext = (overrides?: Partial<ExplorerContextValue['state']>): ExplorerContextValue => ({
+const buildContext = (
+  overrides?: Partial<ExplorerContextValue['state']>,
+): ExplorerContextValue => ({
   state: {
     selectedPhoto: null,
     flightModeOpen: false,
@@ -79,7 +82,9 @@ describe('RouteControls Component', () => {
 
     expect(screen.queryByTestId('route-open-btn')).not.toBeInTheDocument()
     expect(screen.getByTestId('route-leg-badge')).toHaveTextContent('3 / 5')
-    expect(screen.getByTestId('route-leg-badge')).toHaveTextContent('2025 · Tenerife → China')
+    expect(screen.getByTestId('route-leg-badge')).toHaveTextContent(
+      '2025 · Tenerife → China',
+    )
 
     const playBtn = screen.getByTestId('route-play-btn')
     expect(playBtn).toHaveAttribute('aria-label', 'Pausar película')
@@ -114,7 +119,10 @@ describe('RouteControls Component', () => {
 
     expect(screen.getByTestId('route-prev-btn')).toBeDisabled()
     expect(screen.getByTestId('route-next-btn')).not.toBeDisabled()
-    expect(screen.getByTestId('route-play-btn')).toHaveAttribute('aria-label', 'Reproducir película')
+    expect(screen.getByTestId('route-play-btn')).toHaveAttribute(
+      'aria-label',
+      'Reproducir película',
+    )
 
     mockContextValue = buildContext({
       flightModeOpen: true,

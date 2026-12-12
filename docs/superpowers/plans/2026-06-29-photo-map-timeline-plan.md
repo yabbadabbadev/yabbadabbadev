@@ -8,6 +8,7 @@
 A Node.js pre-processing script runs before build/dev to parse EXIF metadata (GPS and capture date) of images in `src/originals/` using `exifreader`, generate resized thumbnails and display-optimized versions using `sharp`, and write a static JSON metadata registry (`src/photos-metadata.json`). The React frontend loads the JSON to render Leaflet map markers and a bespoke SVG area chart, with a modal lightbox for detailed view.
 
 **Architecture Diagram:**
+
 ```mermaid
 graph TD
     Originals[src/originals/*.jpeg] --> Script[scripts/process-images.js]
@@ -26,78 +27,86 @@ graph TD
 ### Task 1: Script de Preprocesamiento de Imágenes
 
 **Files:**
+
 - Create: `[process-images.js](file:///Users/alex/Dev/yabbadabbadev/scripts/process-images.js)`
 - Modify: `[package.json](file:///Users/alex/Dev/yabbadabbadev/package.json)`
 
 - [ ] **Step 1: Create the process-images.js script**
-  Create the folder `scripts/` if not exists, and write `scripts/process-images.js` to read files from `src/originals/`, extract EXIF coordinates and capture dates, crop/resize thumbnails to 120x120px in `public/images/thumbnails/`, resize display-optimized images to max 1200px in `public/images/display/`, and write the JSON database to `src/photos-metadata.json`:
-  ```javascript
-  const fs = require('fs');
-  const path = require('path');
-  const ExifReader = require('exifreader');
-  const sharp = require('sharp');
+      Create the folder `scripts/` if not exists, and write `scripts/process-images.js` to read files from `src/originals/`, extract EXIF coordinates and capture dates, crop/resize thumbnails to 120x120px in `public/images/thumbnails/`, resize display-optimized images to max 1200px in `public/images/display/`, and write the JSON database to `src/photos-metadata.json`:
 
-  const ORIGINALS_DIR = path.join(__dirname, '../src/originals');
-  const OUTPUT_DIR = path.join(__dirname, '../public/images');
-  const METADATA_FILE = path.join(__dirname, '../src/photos-metadata.json');
+  ```javascript
+  const fs = require('fs')
+  const path = require('path')
+  const ExifReader = require('exifreader')
+  const sharp = require('sharp')
+
+  const ORIGINALS_DIR = path.join(__dirname, '../src/originals')
+  const OUTPUT_DIR = path.join(__dirname, '../public/images')
+  const METADATA_FILE = path.join(__dirname, '../src/photos-metadata.json')
 
   async function main() {
-    console.log('Starting image processing...');
+    console.log('Starting image processing...')
     if (!fs.existsSync(ORIGINALS_DIR)) {
-      console.error(`Originals directory not found: ${ORIGINALS_DIR}`);
-      process.exit(1);
+      console.error(`Originals directory not found: ${ORIGINALS_DIR}`)
+      process.exit(1)
     }
-    
-    // Ensure output directories exist
-    fs.mkdirSync(path.join(OUTPUT_DIR, 'thumbnails'), { recursive: true });
-    fs.mkdirSync(path.join(OUTPUT_DIR, 'display'), { recursive: true });
 
-    const files = fs.readdirSync(ORIGINALS_DIR).filter(f => /\.(jpe?g|png)$/i.test(f));
-    const metadata = [];
+    // Ensure output directories exist
+    fs.mkdirSync(path.join(OUTPUT_DIR, 'thumbnails'), { recursive: true })
+    fs.mkdirSync(path.join(OUTPUT_DIR, 'display'), { recursive: true })
+
+    const files = fs
+      .readdirSync(ORIGINALS_DIR)
+      .filter((f) => /\.(jpe?g|png)$/i.test(f))
+    const metadata = []
 
     for (const file of files) {
-      const inputPath = path.join(ORIGINALS_DIR, file);
-      const name = path.parse(file).name;
-      
-      const fileBuffer = fs.readFileSync(inputPath);
-      const tags = ExifReader.load(fileBuffer);
-      
-      const lat = tags.GPSLatitude ? tags.GPSLatitude.description : null;
-      const lon = tags.GPSLongitude ? tags.GPSLongitude.description : null;
-      const dateTag = tags.DateTimeOriginal ? tags.DateTimeOriginal.description : (tags.DateTime ? tags.DateTime.description : null);
-      
+      const inputPath = path.join(ORIGINALS_DIR, file)
+      const name = path.parse(file).name
+
+      const fileBuffer = fs.readFileSync(inputPath)
+      const tags = ExifReader.load(fileBuffer)
+
+      const lat = tags.GPSLatitude ? tags.GPSLatitude.description : null
+      const lon = tags.GPSLongitude ? tags.GPSLongitude.description : null
+      const dateTag = tags.DateTimeOriginal
+        ? tags.DateTimeOriginal.description
+        : tags.DateTime
+          ? tags.DateTime.description
+          : null
+
       if (lat === null || lon === null) {
-        console.warn(`Skipping ${file}: Missing GPS metadata`);
-        continue;
+        console.warn(`Skipping ${file}: Missing GPS metadata`)
+        continue
       }
-      
+
       // Parse Date (EXIF date format: "YYYY:MM:DD HH:MM:SS" -> "YYYY-MM-DD")
-      let dateStr = '2025-01-01';
+      let dateStr = '2025-01-01'
       if (dateTag) {
-        const parts = dateTag.split(' ');
+        const parts = dateTag.split(' ')
         if (parts[0]) {
-          dateStr = parts[0].replace(/:/g, '-');
+          dateStr = parts[0].replace(/:/g, '-')
         }
       }
-      
-      const parsedDate = new Date(dateStr);
-      const year = parsedDate.getFullYear() || 2025;
-      const month = parsedDate.getMonth() + 1 || 1;
 
-      const thumbFilename = `${name}.jpeg`;
-      const displayFilename = `${name}.jpeg`;
+      const parsedDate = new Date(dateStr)
+      const year = parsedDate.getFullYear() || 2025
+      const month = parsedDate.getMonth() + 1 || 1
+
+      const thumbFilename = `${name}.jpeg`
+      const displayFilename = `${name}.jpeg`
 
       // Generate thumbnail: 120x120px square cropped
       await sharp(fileBuffer)
         .resize(120, 120, { fit: 'cover' })
         .toFormat('jpeg', { quality: 80 })
-        .toFile(path.join(OUTPUT_DIR, 'thumbnails', thumbFilename));
+        .toFile(path.join(OUTPUT_DIR, 'thumbnails', thumbFilename))
 
       // Generate display version: max 1200px inside
       await sharp(fileBuffer)
         .resize(1200, 1200, { fit: 'inside', withoutEnlargement: true })
         .toFormat('jpeg', { quality: 85 })
-        .toFile(path.join(OUTPUT_DIR, 'display', displayFilename));
+        .toFile(path.join(OUTPUT_DIR, 'display', displayFilename))
 
       metadata.push({
         id: name,
@@ -108,23 +117,24 @@ graph TD
         year,
         month,
         thumbnail: `/images/thumbnails/${thumbFilename}`,
-        display: `/images/display/${displayFilename}`
-      });
-      console.log(`Processed ${file}: Lat=${lat}, Lon=${lon}, Date=${dateStr}`);
+        display: `/images/display/${displayFilename}`,
+      })
+      console.log(`Processed ${file}: Lat=${lat}, Lon=${lon}, Date=${dateStr}`)
     }
 
-    fs.writeFileSync(METADATA_FILE, JSON.stringify(metadata, null, 2));
-    console.log(`Wrote metadata database of ${metadata.length} photos.`);
+    fs.writeFileSync(METADATA_FILE, JSON.stringify(metadata, null, 2))
+    console.log(`Wrote metadata database of ${metadata.length} photos.`)
   }
 
-  main().catch(err => {
-    console.error('Error processing images:', err);
-    process.exit(1);
-  });
+  main().catch((err) => {
+    console.error('Error processing images:', err)
+    process.exit(1)
+  })
   ```
 
 - [ ] **Step 2: Update package.json scripts**
-  Integrate the image processing script in `package.json` to execute before Vite runs in dev or build:
+      Integrate the image processing script in `package.json` to execute before Vite runs in dev or build:
+
   ```diff
      "scripts": {
   -    "dev": "vite",
@@ -136,11 +146,11 @@ graph TD
   ```
 
 - [ ] **Step 3: Run the script to verify generation**
-  Run: `node scripts/process-images.js`
-  Expected: Success output showing processed files, metadata file `src/photos-metadata.json` created, and processed images present in `public/images/`.
+      Run: `node scripts/process-images.js`
+      Expected: Success output showing processed files, metadata file `src/photos-metadata.json` created, and processed images present in `public/images/`.
 
 - [ ] **Step 4: Commit**
-  Run:
+      Run:
   ```bash
   git add scripts/process-images.js package.json
   git commit -m "feat: add build-time image processing script and automate package scripts"
@@ -151,10 +161,12 @@ graph TD
 ### Task 2: Configuración de Estilos Globales (index.css)
 
 **Files:**
+
 - Modify: `[index.css](file:///Users/alex/Dev/yabbadabbadev/src/index.css)`
 
 - [ ] **Step 1: Add Leaflet and modern UI dashboard styles**
-  Apply the following styles to `[index.css](file:///Users/alex/Dev/yabbadabbadev/src/index.css)`:
+      Apply the following styles to `[index.css](file:///Users/alex/Dev/yabbadabbadev/src/index.css)`:
+
   ```css
   /* Import Leaflet CSS */
   @import 'leaflet/dist/leaflet.css';
@@ -209,7 +221,9 @@ graph TD
     box-shadow: 0 0 10px rgba(168, 85, 247, 0.6);
     overflow: hidden;
     background: #0f172a;
-    transition: border-color 0.2s, box-shadow 0.2s;
+    transition:
+      border-color 0.2s,
+      box-shadow 0.2s;
   }
 
   .pin-wrapper.active .pin-image-container {
@@ -276,7 +290,7 @@ graph TD
   ```
 
 - [ ] **Step 2: Commit**
-  Run:
+      Run:
   ```bash
   git add src/index.css
   git commit -m "style: add leaflet and dashboard custom styles with glassmorphism"
@@ -287,11 +301,13 @@ graph TD
 ### Task 3: Implementación del Dashboard Frontend (App.tsx)
 
 **Files:**
+
 - Modify: `[App.tsx](file:///Users/alex/Dev/yabbadabbadev/src/App.tsx)`
 - Create: `[App.test.tsx](file:///Users/alex/Dev/yabbadabbadev/src/__tests__/App.test.tsx)`
 
 - [ ] **Step 1: Write the App.tsx component**
-  Write the React dashboard with the Leaflet map container, custom HTML marker generation, interactive custom SVG area timeline chart, photo filters by timeline node, and HTML dialog lightbox.
+      Write the React dashboard with the Leaflet map container, custom HTML marker generation, interactive custom SVG area timeline chart, photo filters by timeline node, and HTML dialog lightbox.
+
   ```typescript
   import { useEffect, useRef, useState, useMemo } from 'react'
   import L from 'leaflet'
@@ -329,7 +345,7 @@ graph TD
     // Group photos by Year-Month for the timeline chart
     const timelineData = useMemo(() => {
       const counts: { [key: string]: { count: number; label: string; year: number; month: number; photos: PhotoMetadata[] } } = {}
-      
+
       photos.forEach(photo => {
         const key = `${photo.year}-${photo.month.toString().padStart(2, '0')}`
         if (!counts[key]) {
@@ -380,7 +396,7 @@ graph TD
 
       // Add Markers
       const markerGroup = L.featureGroup()
-      
+
       photos.forEach(photo => {
         const pinHtml = `
           <div class="pin-wrapper" id="pin-${photo.id}">
@@ -566,7 +582,7 @@ graph TD
                 const isSelected = selectedTimeNode === p.key
                 const radius = isSelected ? 6 : isHovered ? 5 : 4
                 const color = isSelected ? '#06b6d4' : isHovered ? '#c084fc' : '#a855f7'
-                
+
                 return (
                   <g key={p.key}>
                     <circle
@@ -711,14 +727,14 @@ graph TD
   ```
 
 - [ ] **Step 2: Rewrite App.test.tsx using Leaflet mocks**
-  Mock Leaflet inside `src/__tests__/App.test.tsx` and verify that the header elements and dashboard mount successfully.
+      Mock Leaflet inside `src/__tests__/App.test.tsx` and verify that the header elements and dashboard mount successfully.
 
 - [ ] **Step 3: Run the test suite**
-  Run: `npm test -- --run`
-  Expected: PASS
+      Run: `npm test -- --run`
+      Expected: PASS
 
 - [ ] **Step 4: Commit**
-  Run:
+      Run:
   ```bash
   git add src/App.tsx src/__tests__/App.test.tsx
   git commit -m "feat: implement interactive dashboard with Leaflet map, custom SVG timeline, and detail modal"
@@ -729,14 +745,15 @@ graph TD
 ### Task 4: Compilación y Verificación Final
 
 **Files:**
+
 - Modify: None.
 
 - [ ] **Step 1: Run linter and full build**
-  Run: `npm run lint && npm run build`
-  Expected: SUCCESS
+      Run: `npm run lint && npm run build`
+      Expected: SUCCESS
 
 - [ ] **Step 2: Commit final build artifacts (if any changes were tracked)**
-  Run:
+      Run:
   ```bash
   git commit -am "chore: finalize photo map and timeline integration"
   ```

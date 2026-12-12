@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import type { PhotoMetadata } from '../../types'
 import {
   haversineKm,
@@ -132,7 +133,10 @@ describe('routeGeometry', () => {
       const [midLat, midLon] = arc[steps / 2]
 
       // Midpoint should curve away from the straight chord
-      const deviation = Math.hypot(midLat - straightMidLat, midLon - straightMidLon)
+      const deviation = Math.hypot(
+        midLat - straightMidLat,
+        midLon - straightMidLon,
+      )
       expect(deviation).toBeGreaterThan(0.5)
     })
   })
@@ -151,9 +155,30 @@ describe('routeGeometry', () => {
   describe('buildRouteLegs', () => {
     it('builds consecutive A->B legs with distance, arc, and formatted label', () => {
       const stops = buildChronologicalStops([
-        makePhoto({ id: 'a', date: '2024-03-29', year: 2024, lat: 39.97, lon: -6.05, place: 'Extremadura' }),
-        makePhoto({ id: 'b', date: '2024-08-18', year: 2024, lat: 10.18, lon: -75.74, place: 'Colombia' }),
-        makePhoto({ id: 'c', date: '2025-09-13', year: 2025, lat: 40.35, lon: 116.0, place: 'China' }),
+        makePhoto({
+          id: 'a',
+          date: '2024-03-29',
+          year: 2024,
+          lat: 39.97,
+          lon: -6.05,
+          place: 'Extremadura',
+        }),
+        makePhoto({
+          id: 'b',
+          date: '2024-08-18',
+          year: 2024,
+          lat: 10.18,
+          lon: -75.74,
+          place: 'Colombia',
+        }),
+        makePhoto({
+          id: 'c',
+          date: '2025-09-13',
+          year: 2025,
+          lat: 40.35,
+          lon: 116.0,
+          place: 'China',
+        }),
       ])
 
       const legs = buildRouteLegs(stops, 20)
@@ -174,7 +199,9 @@ describe('routeGeometry', () => {
 
     it('returns empty array when fewer than 2 stops exist', () => {
       expect(buildRouteLegs([])).toEqual([])
-      const single = buildChronologicalStops([makePhoto({ id: 'only', place: 'Madrid' })])
+      const single = buildChronologicalStops([
+        makePhoto({ id: 'only', place: 'Madrid' }),
+      ])
       expect(buildRouteLegs(single)).toEqual([])
     })
   })
@@ -197,8 +224,12 @@ describe('routeGeometry', () => {
       expect(computeLegDurationMs(20)).toBeGreaterThanOrEqual(1600)
       expect(computeLegDurationMs(20)).toBeLessThanOrEqual(1800)
       expect(computeLegDurationMs(12000)).toBe(2600)
-      expect(computeLegDurationMs(2000)).toBeGreaterThan(computeLegDurationMs(100))
-      expect(computeLegDurationMs(2000)).toBeLessThan(computeLegDurationMs(10000))
+      expect(computeLegDurationMs(2000)).toBeGreaterThan(
+        computeLegDurationMs(100),
+      )
+      expect(computeLegDurationMs(2000)).toBeLessThan(
+        computeLegDurationMs(10000),
+      )
     })
   })
 })

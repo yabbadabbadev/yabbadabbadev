@@ -41,7 +41,9 @@ export const haversineKm = (a: RoutePoint, b: RoutePoint): number => {
   return EARTH_RADIUS_KM * c
 }
 
-export const buildChronologicalStops = (photos: PhotoMetadata[]): RouteStop[] => {
+export const buildChronologicalStops = (
+  photos: PhotoMetadata[],
+): RouteStop[] => {
   const sorted = [...photos].sort((a, b) => {
     const byDate = a.date.localeCompare(b.date)
     return byDate !== 0 ? byDate : a.id.localeCompare(b.id)
@@ -60,7 +62,10 @@ export const buildChronologicalStops = (photos: PhotoMetadata[]): RouteStop[] =>
     }
 
     const previous = stops[stops.length - 1]
-    if (previous && haversineKm(previous, candidate) < DEDUPLICATION_DISTANCE_KM) {
+    if (
+      previous &&
+      haversineKm(previous, candidate) < DEDUPLICATION_DISTANCE_KM
+    ) {
       continue
     }
 
@@ -73,7 +78,7 @@ export const buildChronologicalStops = (photos: PhotoMetadata[]): RouteStop[] =>
 export const interpolateRouteArc = (
   from: RoutePoint,
   to: RoutePoint,
-  steps: number
+  steps: number,
 ): [number, number][] => {
   const safeSteps = Math.max(1, Math.floor(steps))
   const dLat = to.lat - from.lat
@@ -131,7 +136,10 @@ export const calculateBearing = (from: RoutePoint, to: RoutePoint): number => {
   return (toDegrees(theta) + 360) % 360
 }
 
-export const buildRouteLegs = (stops: RouteStop[], arcSteps: number = 56): RouteLeg[] => {
+export const buildRouteLegs = (
+  stops: RouteStop[],
+  arcSteps: number = 56,
+): RouteLeg[] => {
   if (stops.length < 2) return []
 
   return stops.slice(0, -1).map((from, index) => {

@@ -1,7 +1,11 @@
-import type React from 'react'
 import { render, screen, fireEvent } from '@testing-library/react'
+import type React from 'react'
 import { expect, vi, describe, it, beforeAll } from 'vitest'
-import { ExplorerProvider, useExplorer } from '../ExplorerPage/components/ExplorerProvider/ExplorerProvider'
+
+import {
+  ExplorerProvider,
+  useExplorer,
+} from '../ExplorerPage/components/ExplorerProvider/ExplorerProvider'
 
 vi.mock('@maplibre/maplibre-gl-leaflet', () => ({}))
 
@@ -65,7 +69,9 @@ describe('ExplorerProvider', () => {
         </button>
         <button
           data-testid="set-leg-label"
-          onClick={() => actions.setCurrentLegLabel('2024 · Extremadura → Colombia')}
+          onClick={() =>
+            actions.setCurrentLegLabel('2024 · Extremadura → Colombia')
+          }
         >
           Set Label
         </button>
@@ -77,19 +83,21 @@ describe('ExplorerProvider', () => {
     render(
       <ExplorerProvider>
         <TestComponent />
-      </ExplorerProvider>
+      </ExplorerProvider>,
     )
 
     expect(screen.getByTestId('selected-photo').textContent).toBe('None')
     fireEvent.click(screen.getByTestId('set-photo'))
-    expect(screen.getByTestId('selected-photo').textContent).toBe('test-filename.jpg')
+    expect(screen.getByTestId('selected-photo').textContent).toBe(
+      'test-filename.jpg',
+    )
   })
 
   it('manages flight session lifecycle: open, step, togglePlay, restart on last leg, and close', () => {
     render(
       <ExplorerProvider>
         <TestComponent />
-      </ExplorerProvider>
+      </ExplorerProvider>,
     )
 
     fireEvent.click(screen.getByTestId('set-total'))
@@ -117,7 +125,9 @@ describe('ExplorerProvider', () => {
     expect(screen.getByTestId('active-leg').textContent).toBe('0')
 
     fireEvent.click(screen.getByTestId('set-leg-label'))
-    expect(screen.getByTestId('leg-label').textContent).toBe('2024 · Extremadura → Colombia')
+    expect(screen.getByTestId('leg-label').textContent).toBe(
+      '2024 · Extremadura → Colombia',
+    )
 
     fireEvent.click(screen.getByTestId('close-flight'))
     expect(screen.getByTestId('flight-open').textContent).toBe('false')
@@ -129,7 +139,7 @@ describe('ExplorerProvider', () => {
     render(
       <ExplorerProvider>
         <TestComponent />
-      </ExplorerProvider>
+      </ExplorerProvider>,
     )
 
     fireEvent.click(screen.getByTestId('set-total'))
@@ -137,7 +147,9 @@ describe('ExplorerProvider', () => {
     expect(screen.getByTestId('is-playing').textContent).toBe('true')
 
     fireEvent.click(screen.getByTestId('set-photo'))
-    expect(screen.getByTestId('selected-photo').textContent).toBe('test-filename.jpg')
+    expect(screen.getByTestId('selected-photo').textContent).toBe(
+      'test-filename.jpg',
+    )
     expect(screen.getByTestId('flight-open').textContent).toBe('true')
     expect(screen.getByTestId('is-playing').textContent).toBe('false')
   })

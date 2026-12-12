@@ -1,8 +1,9 @@
 import { render, fireEvent, screen } from '@testing-library/react'
 import { expect, vi, describe, it, beforeAll, beforeEach } from 'vitest'
-import { Lightbox } from '../ExplorerPage/components/Lightbox'
+
 import type { PhotoMetadata } from '../../types'
 import type { ExplorerContextValue } from '../ExplorerPage/components/ExplorerProvider/types'
+import { Lightbox } from '../ExplorerPage/components/Lightbox'
 
 const mockSetSelectedPhoto = vi.fn()
 
@@ -15,7 +16,7 @@ const samplePhoto: PhotoMetadata = {
   year: 2026,
   month: 6,
   thumbnail: '/thumb/playa.jpg',
-  display: '/display/playa.jpg'
+  display: '/display/playa.jpg',
 }
 
 const mockDialogRef: { current: HTMLDialogElement | null } = { current: null }
@@ -28,7 +29,7 @@ const mockContextValue: ExplorerContextValue = {
     activeLegIndex: 0,
     legPlayRequestId: 0,
     totalLegs: 0,
-    currentLegLabel: null
+    currentLegLabel: null,
   },
   actions: {
     setSelectedPhoto: mockSetSelectedPhoto,
@@ -40,7 +41,7 @@ const mockContextValue: ExplorerContextValue = {
     nextLeg: vi.fn(),
     prevLeg: vi.fn(),
     setTotalLegs: vi.fn(),
-    setCurrentLegLabel: vi.fn()
+    setCurrentLegLabel: vi.fn(),
   },
   meta: {
     mapInstance: { current: null },
@@ -48,13 +49,16 @@ const mockContextValue: ExplorerContextValue = {
     boundsRef: { current: null },
     lastMapStateRef: { current: null },
     dialogRef: mockDialogRef,
-    mapRef: { current: null }
-  }
+    mapRef: { current: null },
+  },
 }
 
-vi.mock('../ExplorerPage/components/ExplorerProvider', (): { useExplorer: () => ExplorerContextValue } => ({
-  useExplorer: (): ExplorerContextValue => mockContextValue
-}))
+vi.mock(
+  '../ExplorerPage/components/ExplorerProvider',
+  (): { useExplorer: () => ExplorerContextValue } => ({
+    useExplorer: (): ExplorerContextValue => mockContextValue,
+  }),
+)
 
 beforeAll((): void => {
   HTMLDialogElement.prototype.showModal = vi.fn()
@@ -71,7 +75,7 @@ describe('Lightbox Component', () => {
     mockContextValue.state.selectedPhoto = {
       ...samplePhoto,
       place: 'Colombia',
-      comment: 'Islas del Rosario'
+      comment: 'Islas del Rosario',
     }
 
     const { container } = render(<Lightbox />)
@@ -87,7 +91,10 @@ describe('Lightbox Component', () => {
     expect(stamp).toBeInTheDocument()
 
     // Close button uses clean SVG icon and accessible label
-    const closeButton = screen.getByRole('button', { name: 'Cerrar', hidden: true })
+    const closeButton = screen.getByRole('button', {
+      name: 'Cerrar',
+      hidden: true,
+    })
     expect(closeButton).toBeInTheDocument()
     expect(closeButton.querySelector('svg')).toBeInTheDocument()
 
@@ -100,10 +107,13 @@ describe('Lightbox Component', () => {
     expect(stamp).toHaveTextContent('36.721274')
     expect(stamp).toHaveTextContent('-4.421399')
 
-    const mapsLink = screen.getByRole('link', { name: 'Ver en Google Maps', hidden: true })
+    const mapsLink = screen.getByRole('link', {
+      name: 'Ver en Google Maps',
+      hidden: true,
+    })
     expect(mapsLink).toHaveAttribute(
       'href',
-      'https://www.google.com/maps/search/?api=1&query=36.721274,-4.421399'
+      'https://www.google.com/maps/search/?api=1&query=36.721274,-4.421399',
     )
     expect(stamp).toContainElement(mapsLink)
   })
@@ -141,20 +151,36 @@ describe('Lightbox Component', () => {
     mockContextValue.state.selectedPhoto = {
       ...samplePhoto,
       place: 'Colombia',
-      comment: 'Islas del Rosario'
+      comment: 'Islas del Rosario',
     }
 
     render(<Lightbox />)
 
-    expect(screen.getByRole('heading', { name: 'Colombia', level: 2, hidden: true })).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Colombia', level: 2, hidden: true }),
+    ).toBeInTheDocument()
     expect(screen.getByText('Islas del Rosario')).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'playa.jpg', level: 2, hidden: true })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('heading', {
+        name: 'playa.jpg',
+        level: 2,
+        hidden: true,
+      }),
+    ).not.toBeInTheDocument()
   })
 
   it('falls back to filename when place is omitted and hides comment paragraph', () => {
     const { container } = render(<Lightbox />)
 
-    expect(screen.getByRole('heading', { name: 'playa.jpg', level: 2, hidden: true })).toBeInTheDocument()
-    expect(container.querySelector('.polaroid-caption p')).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', {
+        name: 'playa.jpg',
+        level: 2,
+        hidden: true,
+      }),
+    ).toBeInTheDocument()
+    expect(
+      container.querySelector('.polaroid-caption p'),
+    ).not.toBeInTheDocument()
   })
 })

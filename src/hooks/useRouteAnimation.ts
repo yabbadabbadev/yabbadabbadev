@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react'
 import L from 'leaflet'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
+
 import { useExplorer } from '../pages/ExplorerPage/components/ExplorerProvider'
 import type { PhotoMetadata } from '../types'
 import {
@@ -33,7 +34,10 @@ export const useRouteAnimation = (photos: PhotoMetadata[]): void => {
 
   isPlayingRef.current = state.isPlaying
 
-  const legs = useMemo(() => buildRouteLegs(buildChronologicalStops(photos), ARC_STEPS), [photos])
+  const legs = useMemo(
+    () => buildRouteLegs(buildChronologicalStops(photos), ARC_STEPS),
+    [photos],
+  )
 
   useEffect(() => {
     actions.setTotalLegs(legs.length)
@@ -80,7 +84,8 @@ export const useRouteAnimation = (photos: PhotoMetadata[]): void => {
     const routeGroup = L.layerGroup().addTo(map)
     layerGroupRef.current = routeGroup
 
-    const minZoom = typeof map.getMinZoom === 'function' ? map.getMinZoom() : 1.75
+    const minZoom =
+      typeof map.getMinZoom === 'function' ? map.getMinZoom() : 1.75
     const legZoom = computeLegZoom(leg.distanceKm, minZoom)
 
     const prefersReducedMotion =
@@ -97,7 +102,10 @@ export const useRouteAnimation = (photos: PhotoMetadata[]): void => {
       return
     }
 
-    const polyline = L.polyline([[leg.from.lat, leg.from.lon]], ROUTE_POLYLINE_OPTIONS).addTo(routeGroup)
+    const polyline = L.polyline(
+      [[leg.from.lat, leg.from.lon]],
+      ROUTE_POLYLINE_OPTIONS,
+    ).addTo(routeGroup)
     createStopDot(leg.from).addTo(routeGroup)
 
     const initialBearing = calculateBearing(leg.from, leg.to)
@@ -124,7 +132,10 @@ export const useRouteAnimation = (photos: PhotoMetadata[]): void => {
       planeMarker.setLatLng(currPt)
       updatePlaneRotation(
         planeMarker,
-        calculateBearing({ lat: prevPt[0], lon: prevPt[1] }, { lat: currPt[0], lon: currPt[1] })
+        calculateBearing(
+          { lat: prevPt[0], lon: prevPt[1] },
+          { lat: currPt[0], lon: currPt[1] },
+        ),
       )
       map.setView(currPt, legZoom, { animate: false })
 
@@ -149,5 +160,13 @@ export const useRouteAnimation = (photos: PhotoMetadata[]): void => {
     }
 
     rafIdRef.current = window.requestAnimationFrame(step)
-  }, [state.flightModeOpen, state.activeLegIndex, state.legPlayRequestId, legs, actions, meta, cleanupAnimation])
+  }, [
+    state.flightModeOpen,
+    state.activeLegIndex,
+    state.legPlayRequestId,
+    legs,
+    actions,
+    meta,
+    cleanupAnimation,
+  ])
 }

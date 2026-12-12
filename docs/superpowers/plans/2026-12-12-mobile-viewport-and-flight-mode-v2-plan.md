@@ -5,6 +5,7 @@
 **Goal:** Eliminate horizontal letterbox bars on portrait mobile viewports and redesign Flight Mode into a close-up A→B single-leg follow-cam experience with a collapsible jump-slider dock.
 
 **Architecture:**
+
 - Add pure viewport math (`src/utils/mapViewport.ts`) to compute the minimum Web Mercator zoom needed to cover any container height, and apply `minZoom`, `zoomSnap: 0.25`, vertical `maxBounds`, and `ResizeObserver` in `Map.tsx`.
 - Extend `src/utils/routeGeometry.ts` with `buildRouteLegs`, `computeLegZoom`, and `computeLegDurationMs` so every hop has deterministic arc geometry, close-up follow-cam zoom, and distance-scaled duration.
 - Replace the binary `routeStatus` in `ExplorerProvider` with a flight session model (`flightModeOpen`, `isPlaying`, `activeLegIndex`, `legPlayRequestId`, `totalLegs`, `currentLegLabel`) consumed by `useRouteAnimation` (single active crimson arc + follow-cam + landing pin highlight) and `RouteControls` (collapsible vintage dock with Prev/Play-Pause/Next and discrete leg slider).
@@ -32,6 +33,7 @@ graph TD
 ### Task 1: Dynamic Viewport Cover Zoom Utility (`mapViewport.ts`)
 
 **Files:**
+
 - Create: `src/utils/mapViewport.ts`
 - Test: `src/pages/__tests__/mapViewport.test.ts`
 
@@ -49,6 +51,7 @@ graph TD
 ### Task 2: Full-Viewport Map Configuration in `Map.tsx`
 
 **Files:**
+
 - Modify: `src/pages/ExplorerPage/components/Map/Map.tsx`
 - Test: `src/pages/__tests__/Map.test.tsx`
 - Test: `src/pages/__tests__/ExplorerPage.test.tsx` (update Leaflet mock methods `setMinZoom`, `getMinZoom`, `setZoom`, `latLng`, `latLngBounds` if needed)
@@ -63,6 +66,7 @@ graph TD
 ### Task 3: Route Legs & Follow-Cam Math (`routeGeometry.ts`)
 
 **Files:**
+
 - Modify: `src/utils/routeGeometry.ts`
 - Test: `src/pages/__tests__/routeGeometry.test.ts`
 
@@ -76,6 +80,7 @@ graph TD
 ### Task 4: Flight Session State in `ExplorerProvider`
 
 **Files:**
+
 - Modify: `src/pages/ExplorerPage/components/ExplorerProvider/types.ts`
 - Modify: `src/pages/ExplorerPage/components/ExplorerProvider/ExplorerProvider.tsx`
 - Test: `src/pages/__tests__/ExplorerProvider.test.tsx`
@@ -90,6 +95,7 @@ graph TD
 ### Task 5: Single-Leg A→B Follow-Cam Animation (`useRouteAnimation.ts` + `routeLayers.ts`)
 
 **Files:**
+
 - Modify: `src/hooks/routeLayers.ts`
 - Modify: `src/hooks/useRouteAnimation.ts`
 - Test: `src/pages/__tests__/useRouteAnimation.test.tsx`
@@ -110,6 +116,7 @@ graph TD
 ### Task 6: Collapsible Flight Dock with Jump Slider (`RouteControls.tsx` & `RouteControls.css`)
 
 **Files:**
+
 - Modify: `src/pages/ExplorerPage/components/RouteControls/RouteControls.tsx`
 - Modify: `src/pages/ExplorerPage/components/RouteControls/RouteControls.css`
 - Test: `src/pages/__tests__/RouteControls.test.tsx`

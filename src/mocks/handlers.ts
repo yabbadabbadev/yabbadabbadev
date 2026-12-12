@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw'
+
 import { emilyJohnson, johnMaverick, meryJaneSmith } from './responses'
 
 export const handlers = [
@@ -7,8 +8,17 @@ export const handlers = [
       version: 8,
       sources: {},
       layers: [
-        { id: 'background', type: 'background', paint: { 'background-color': '#f8f4f0' } },
-        { id: 'water', type: 'fill', 'source-layer': 'water', paint: { 'fill-color': '#a0c8f0' } },
+        {
+          id: 'background',
+          type: 'background',
+          paint: { 'background-color': '#f8f4f0' },
+        },
+        {
+          id: 'water',
+          type: 'fill',
+          'source-layer': 'water',
+          paint: { 'fill-color': '#a0c8f0' },
+        },
       ],
     })
   }),

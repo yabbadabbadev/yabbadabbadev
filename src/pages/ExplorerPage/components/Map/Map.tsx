@@ -1,14 +1,16 @@
-import { useEffect, type FC } from 'react'
 import L from 'leaflet'
 import { setWorkerUrl, type StyleSpecification } from 'maplibre-gl'
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
+import { useEffect, type FC } from 'react'
 import '@maplibre/maplibre-gl-leaflet'
-import { useExplorer } from '../ExplorerProvider'
+
 import { useRouteAnimation } from '../../../../hooks/useRouteAnimation'
-import { computeMinCoverZoom } from '../../../../utils/mapViewport'
 import rawMetadata from '../../../../photos-metadata.json'
 import type { PhotoMetadata } from '../../../../types'
+import { computeMinCoverZoom } from '../../../../utils/mapViewport'
+import { useExplorer } from '../ExplorerProvider'
 import { loadVintageMapStyle } from './vintageMapStyle'
+
 import './Map.css'
 
 // DEC-004: Explicit worker URL required for Vite 8 dev/prod bundling
@@ -33,7 +35,7 @@ export const Map: FC = () => {
     const initialMinZoom = computeMinCoverZoom(initialHeight)
     const verticalWorldBounds = L.latLngBounds(
       L.latLng(-85, -Infinity),
-      L.latLng(85, Infinity)
+      L.latLng(85, Infinity),
     )
 
     const map = L.map(container, {
@@ -125,9 +127,13 @@ export const Map: FC = () => {
         center: meta.mapInstance.current.getCenter(),
         zoom: meta.mapInstance.current.getZoom(),
       }
-      meta.mapInstance.current.setView([state.selectedPhoto.lat, state.selectedPhoto.lon], 10, {
-        animate: true,
-      })
+      meta.mapInstance.current.setView(
+        [state.selectedPhoto.lat, state.selectedPhoto.lon],
+        10,
+        {
+          animate: true,
+        },
+      )
       meta.dialogRef.current?.showModal()
     }
   }, [state.selectedPhoto, meta])

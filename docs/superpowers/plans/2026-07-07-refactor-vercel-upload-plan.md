@@ -8,6 +8,7 @@
 El estado de la aplicación se encapsulará en un `ExplorerProvider` que expone `{ state, actions, meta }`. Los componentes visuales consumen este contexto directamente en lugar de recibir props. La raíz de la aplicación (`src/App.tsx`) actuará como el Router, sirviendo `ExplorerPage` en la ruta `/` y `UploadPage` en `/upload`.
 
 **Architecture Diagram:**
+
 ```mermaid
 graph TD
     App[src/App.tsx - Router] -->|Route /| ExplorerPage[src/pages/ExplorerPage/ExplorerPage.tsx]
@@ -29,15 +30,17 @@ graph TD
 ### Task 1: Instalar dependencias y crear archivo de tipos globales
 
 **Files:**
+
 - Modify: `package.json`
 - Create: `src/types.ts`
 
 - [ ] **Step 1: Instalar `react-router-dom`**
-  Run: `npm install react-router-dom`
-  Expected: Installation finishes successfully and is added to `package.json`.
+      Run: `npm install react-router-dom`
+      Expected: Installation finishes successfully and is added to `package.json`.
 
 - [ ] **Step 2: Crear el archivo de tipos globales `src/types.ts`**
-  Escribe el archivo `src/types.ts` para compartir las interfaces básicas de fotos y línea temporal:
+      Escribe el archivo `src/types.ts` para compartir las interfaces básicas de fotos y línea temporal:
+
   ```typescript
   import L from 'leaflet'
 
@@ -69,25 +72,33 @@ graph TD
 
   export type CountEntry = [
     string,
-    { count: number; label: string; year: number; month: number; photos: PhotoMetadata[] }
+    {
+      count: number
+      label: string
+      year: number
+      month: number
+      photos: PhotoMetadata[]
+    },
   ]
   ```
 
 - [ ] **Step 3: Ejecutar build para comprobar tipos**
-  Run: `npm run build`
-  Expected: PASS
+      Run: `npm run build`
+      Expected: PASS
 
 ---
 
 ### Task 2: Actualizar `AGENTS.md` con reglas mandatorias
 
 **Files:**
+
 - Modify: `AGENTS.md`
 
 - [ ] **Step 1: Editar `AGENTS.md` para incluir directrices de estructura de componentes**
-  Añade una sección obligatoria `3.5. Buenas Prácticas de Estructura y Estilado (Mandatory)` al final del bloque de normas:
+      Añade una sección obligatoria `3.5. Buenas Prácticas de Estructura y Estilado (Mandatory)` al final del bloque de normas:
   ```markdown
   ### 3.5. Estructura de Componentes y Estilos (MANDATORY)
+
   - **Ubicación de Componentes**: Cada componente debe residir en su propia carpeta en `src/pages/[PageName]/components/[ComponentName]/` (para componentes específicos de página) o en `src/app/components/[ComponentName]/` (para componentes comunes).
   - **Archivos Requeridos por Componente**: Cada carpeta de componente DEBE incluir:
     1. El archivo del componente principal: `[ComponentName].tsx`
@@ -103,14 +114,17 @@ graph TD
 ### Task 3: Crear el `ExplorerProvider` y Contexto
 
 **Files:**
+
 - Create: `src/pages/ExplorerPage/components/ExplorerProvider/types.ts`
 - Create: `src/pages/ExplorerPage/components/ExplorerProvider/ExplorerProvider.tsx`
 - Create: `src/pages/ExplorerPage/components/ExplorerProvider/index.ts`
 
 - [ ] **Step 1: Crear tipos de contexto `src/pages/ExplorerPage/components/ExplorerProvider/types.ts`**
+
   ```typescript
-  import { PhotoMetadata, TimelineDataNode } from '../../../../types'
   import L from 'leaflet'
+
+  import { PhotoMetadata, TimelineDataNode } from '../../../../types'
 
   export interface ExplorerState {
     selectedPhoto: PhotoMetadata | null
@@ -131,7 +145,10 @@ graph TD
     mapInstance: React.MutableRefObject<L.Map | null>
     markersRef: React.MutableRefObject<{ [key: string]: L.Marker }>
     boundsRef: React.MutableRefObject<L.LatLngBounds | null>
-    lastMapStateRef: React.MutableRefObject<{ center: L.LatLng; zoom: number } | null>
+    lastMapStateRef: React.MutableRefObject<{
+      center: L.LatLng
+      zoom: number
+    } | null>
     dialogRef: React.RefObject<HTMLDialogElement | null>
     mapRef: React.RefObject<HTMLDivElement | null>
   }
@@ -144,44 +161,80 @@ graph TD
   ```
 
 - [ ] **Step 2: Implementar el Provider `src/pages/ExplorerPage/components/ExplorerProvider/ExplorerProvider.tsx`**
-  Este archivo contendrá la lógica de estado de `App.tsx` original (como `timelineData` y `highlightedPhotoIds` agrupados usando `useMemo`, y las referencias de Leaflet):
+      Este archivo contendrá la lógica de estado de `App.tsx` original (como `timelineData` y `highlightedPhotoIds` agrupados usando `useMemo`, y las referencias de Leaflet):
+
   ```tsx
-  import React, { createContext, useContext, useState, useMemo, useRef } from 'react'
-  import rawMetadata from '../../../../photos-metadata.json'
-  import { PhotoMetadata, TimelineDataNode, CountEntry } from '../../../../types'
-  import { ExplorerContextValue, ExplorerState, ExplorerActions, ExplorerMeta } from './types'
   import L from 'leaflet'
+  import React, {
+    createContext,
+    useContext,
+    useState,
+    useMemo,
+    useRef,
+  } from 'react'
+
+  import rawMetadata from '../../../../photos-metadata.json'
+  import {
+    PhotoMetadata,
+    TimelineDataNode,
+    CountEntry,
+  } from '../../../../types'
+  import {
+    ExplorerContextValue,
+    ExplorerState,
+    ExplorerActions,
+    ExplorerMeta,
+  } from './types'
 
   const ExplorerContext = createContext<ExplorerContextValue | null>(null)
 
   const photos: PhotoMetadata[] = rawMetadata as PhotoMetadata[]
 
-  export const ExplorerProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  export const ExplorerProvider: React.FC<{ children: React.ReactNode }> = ({
+    children,
+  }) => {
     const mapRef = useRef<HTMLDivElement>(null)
     const mapInstance = useRef<L.Map | null>(null)
     const markersRef = useRef<{ [key: string]: L.Marker }>({})
     const boundsRef = useRef<L.LatLngBounds | null>(null)
-    const lastMapStateRef = useRef<{ center: L.LatLng; zoom: number } | null>(null)
+    const lastMapStateRef = useRef<{ center: L.LatLng; zoom: number } | null>(
+      null,
+    )
     const dialogRef = useRef<HTMLDialogElement>(null)
 
-    const [selectedPhoto, setSelectedPhoto] = useState<PhotoMetadata | null>(null)
+    const [selectedPhoto, setSelectedPhoto] = useState<PhotoMetadata | null>(
+      null,
+    )
     const [hoveredTimeNode, setHoveredTimeNode] = useState<string | null>(null)
-    const [selectedTimeNode, setSelectedTimeNode] = useState<string | null>(null)
+    const [selectedTimeNode, setSelectedTimeNode] = useState<string | null>(
+      null,
+    )
 
     // Agrupación por año/mes para el gráfico temporal
     const timelineData = useMemo<TimelineDataNode[]>(() => {
-      const counts: { [key: string]: { count: number; label: string; year: number; month: number; photos: PhotoMetadata[] } } = {}
-      
+      const counts: {
+        [key: string]: {
+          count: number
+          label: string
+          year: number
+          month: number
+          photos: PhotoMetadata[]
+        }
+      } = {}
+
       photos.forEach((photo) => {
         const key = `${photo.year}-${photo.month.toString().padStart(2, '0')}`
         if (!counts[key]) {
-          const monthLabel = new Date(photo.year, photo.month - 1).toLocaleDateString('es-ES', { month: 'short' })
+          const monthLabel = new Date(
+            photo.year,
+            photo.month - 1,
+          ).toLocaleDateString('es-ES', { month: 'short' })
           counts[key] = {
             count: 0,
             label: `${monthLabel} ${photo.year}`,
             year: photo.year,
             month: photo.month,
-            photos: []
+            photos: [],
           }
         }
         counts[key].count++
@@ -206,14 +259,14 @@ graph TD
       hoveredTimeNode,
       selectedTimeNode,
       highlightedPhotoIds,
-      timelineData
+      timelineData,
     }
 
     const actions: ExplorerActions = {
       setSelectedPhoto,
       setHoveredTimeNode,
       setSelectedTimeNode,
-      clearTimeFilter: () => setSelectedTimeNode(null)
+      clearTimeFilter: () => setSelectedTimeNode(null),
     }
 
     const meta: ExplorerMeta = {
@@ -222,7 +275,7 @@ graph TD
       boundsRef,
       lastMapStateRef,
       dialogRef,
-      mapRef
+      mapRef,
     }
 
     return (
@@ -252,11 +305,13 @@ graph TD
 ### Task 4: Extraer el componente `Header`
 
 **Files:**
+
 - Create: `src/pages/ExplorerPage/components/Header/Header.tsx`
 - Create: `src/pages/ExplorerPage/components/Header/Header.css`
 - Create: `src/pages/ExplorerPage/components/Header/index.ts`
 
 - [ ] **Step 1: Crear estilos en `src/pages/ExplorerPage/components/Header/Header.css`**
+
   ```css
   .explorer-header {
     position: absolute;
@@ -287,9 +342,12 @@ graph TD
   ```
 
 - [ ] **Step 2: Crear `src/pages/ExplorerPage/components/Header/Header.tsx`**
+
   ```tsx
   import React from 'react'
+
   import rawMetadata from '../../../../photos-metadata.json'
+
   import './Header.css'
 
   export const Header: React.FC = () => {
@@ -314,11 +372,13 @@ graph TD
 ### Task 5: Extraer el componente `Map`
 
 **Files:**
+
 - Create: `src/pages/ExplorerPage/components/Map/Map.tsx`
 - Create: `src/pages/ExplorerPage/components/Map/Map.css`
 - Create: `src/pages/ExplorerPage/components/Map/index.ts`
 
 - [ ] **Step 1: Crear estilos en `src/pages/ExplorerPage/components/Map/Map.css`**
+
   ```css
   .explorer-map-container {
     width: 100%;
@@ -327,13 +387,16 @@ graph TD
   ```
 
 - [ ] **Step 2: Crear `src/pages/ExplorerPage/components/Map/Map.tsx`**
-  Implementa la sincronización Leaflet y marcadores utilizando el contexto inyectado:
+      Implementa la sincronización Leaflet y marcadores utilizando el contexto inyectado:
+
   ```tsx
-  import React, { useEffect } from 'react'
   import L from 'leaflet'
-  import { useExplorer } from '../ExplorerProvider'
+  import React, { useEffect } from 'react'
+
   import rawMetadata from '../../../../photos-metadata.json'
   import { PhotoMetadata } from '../../../../types'
+  import { useExplorer } from '../ExplorerProvider'
+
   import './Map.css'
 
   const photos: PhotoMetadata[] = rawMetadata as PhotoMetadata[]
@@ -346,16 +409,20 @@ graph TD
       if (!meta.mapRef.current || meta.mapInstance.current) return
 
       const map = L.map(meta.mapRef.current, {
-        zoomControl: false
+        zoomControl: false,
       }).setView([25, 10], 2)
       meta.mapInstance.current = map
 
       L.control.zoom({ position: 'topright' }).addTo(map)
 
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-        maxZoom: 20
-      }).addTo(map)
+      L.tileLayer(
+        'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+        {
+          attribution:
+            '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+          maxZoom: 20,
+        },
+      ).addTo(map)
 
       const markerGroup = L.featureGroup()
 
@@ -373,7 +440,7 @@ graph TD
           html: pinHtml,
           className: 'custom-photo-pin',
           iconSize: [44, 44],
-          iconAnchor: [22, 44]
+          iconAnchor: [22, 44],
         })
 
         const marker = L.marker([photo.lat, photo.lon], { icon: markerIcon })
@@ -417,11 +484,15 @@ graph TD
       if (state.selectedPhoto && meta.mapInstance.current) {
         meta.lastMapStateRef.current = {
           center: meta.mapInstance.current.getCenter(),
-          zoom: meta.mapInstance.current.getZoom()
+          zoom: meta.mapInstance.current.getZoom(),
         }
-        meta.mapInstance.current.setView([state.selectedPhoto.lat, state.selectedPhoto.lon], 10, {
-          animate: true
-        })
+        meta.mapInstance.current.setView(
+          [state.selectedPhoto.lat, state.selectedPhoto.lon],
+          10,
+          {
+            animate: true,
+          },
+        )
         meta.dialogRef.current?.showModal()
       }
     }, [state.selectedPhoto, meta])
@@ -440,11 +511,13 @@ graph TD
 ### Task 6: Extraer el componente `Timeline`
 
 **Files:**
+
 - Create: `src/pages/ExplorerPage/components/Timeline/Timeline.tsx`
 - Create: `src/pages/ExplorerPage/components/Timeline/Timeline.css`
 - Create: `src/pages/ExplorerPage/components/Timeline/index.ts`
 
 - [ ] **Step 1: Crear estilos en `src/pages/ExplorerPage/components/Timeline/Timeline.css`**
+
   ```css
   .timeline-panel {
     position: absolute;
@@ -497,7 +570,9 @@ graph TD
 
   .timeline-node-circle {
     cursor: pointer;
-    transition: r 0.2s, fill 0.2s;
+    transition:
+      r 0.2s,
+      fill 0.2s;
   }
 
   .timeline-tick-label {
@@ -507,10 +582,13 @@ graph TD
   ```
 
 - [ ] **Step 2: Crear `src/pages/ExplorerPage/components/Timeline/Timeline.tsx`**
+
   ```tsx
   import React, { useMemo } from 'react'
-  import { useExplorer } from '../ExplorerProvider'
+
   import { TimelinePoint } from '../../../../types'
+  import { useExplorer } from '../ExplorerProvider'
+
   import './Timeline.css'
 
   export const Timeline: React.FC = () => {
@@ -523,13 +601,14 @@ graph TD
     const points = useMemo<TimelinePoint[]>(() => {
       if (state.timelineData.length === 0) return []
       const maxCount = Math.max(...state.timelineData.map((d) => d.count))
-      const xScale = (chartWidth - padding * 2) / Math.max(1, state.timelineData.length - 1)
+      const xScale =
+        (chartWidth - padding * 2) / Math.max(1, state.timelineData.length - 1)
       const yScale = (chartHeight - padding * 2) / Math.max(1, maxCount)
 
       return state.timelineData.map((d, index) => ({
         x: padding + index * xScale,
         y: chartHeight - padding - d.count * yScale,
-        ...d
+        ...d,
       }))
     }, [state.timelineData])
 
@@ -552,14 +631,22 @@ graph TD
         <div className="timeline-header-row">
           <h3>Línea Temporal de Capturas</h3>
           {state.selectedTimeNode && (
-            <button className="timeline-clear-btn" onClick={actions.clearTimeFilter}>
+            <button
+              className="timeline-clear-btn"
+              onClick={actions.clearTimeFilter}
+            >
               Limpiar filtro
             </button>
           )}
         </div>
 
         <div className="timeline-chart-container">
-          <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} width="100%" height="100%" className="timeline-svg">
+          <svg
+            viewBox={`0 0 ${chartWidth} ${chartHeight}`}
+            width="100%"
+            height="100%"
+            className="timeline-svg"
+          >
             <defs>
               <linearGradient id="timeline-grad" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#a855f7" stopOpacity="0.4" />
@@ -567,16 +654,34 @@ graph TD
               </linearGradient>
             </defs>
 
-            <line x1={padding} y1={chartHeight - padding} x2={chartWidth - padding} y2={chartHeight - padding} stroke="rgba(255,255,255,0.1)" strokeWidth="1" />
+            <line
+              x1={padding}
+              y1={chartHeight - padding}
+              x2={chartWidth - padding}
+              y2={chartHeight - padding}
+              stroke="rgba(255,255,255,0.1)"
+              strokeWidth="1"
+            />
             {areaPath && <path d={areaPath} fill="url(#timeline-grad)" />}
-            {linePath && <path d={linePath} fill="none" stroke="#a855f7" strokeWidth="2.5" />}
+            {linePath && (
+              <path
+                d={linePath}
+                fill="none"
+                stroke="#a855f7"
+                strokeWidth="2.5"
+              />
+            )}
 
             {points.map((p) => {
               const isHovered = state.hoveredTimeNode === p.key
               const isSelected = state.selectedTimeNode === p.key
               const radius = isSelected ? 6 : isHovered ? 5 : 4
-              const color = isSelected ? '#06b6d4' : isHovered ? '#c084fc' : '#a855f7'
-              
+              const color = isSelected
+                ? '#06b6d4'
+                : isHovered
+                  ? '#c084fc'
+                  : '#a855f7'
+
               return (
                 <g key={p.key}>
                   <circle
@@ -589,12 +694,16 @@ graph TD
                     className="timeline-node-circle"
                     onMouseEnter={() => actions.setHoveredTimeNode(p.key)}
                     onMouseLeave={() => actions.setHoveredTimeNode(null)}
-                    onClick={() => actions.setSelectedTimeNode(isSelected ? null : p.key)}
+                    onClick={() =>
+                      actions.setSelectedTimeNode(isSelected ? null : p.key)
+                    }
                   />
                   <text
                     x={p.x}
                     y={chartHeight - 4}
-                    fill={isSelected ? '#06b6d4' : isHovered ? '#e2e8f0' : '#64748b'}
+                    fill={
+                      isSelected ? '#06b6d4' : isHovered ? '#e2e8f0' : '#64748b'
+                    }
                     fontSize="9"
                     textAnchor="middle"
                     className="timeline-tick-label"
@@ -621,11 +730,13 @@ graph TD
 ### Task 7: Extraer el componente `Lightbox`
 
 **Files:**
+
 - Create: `src/pages/ExplorerPage/components/Lightbox/Lightbox.tsx`
 - Create: `src/pages/ExplorerPage/components/Lightbox/Lightbox.css`
 - Create: `src/pages/ExplorerPage/components/Lightbox/index.ts`
 
 - [ ] **Step 1: Crear estilos en `src/pages/ExplorerPage/components/Lightbox/Lightbox.css`**
+
   ```css
   .lightbox-dialog {
     border: 1px solid rgba(255, 255, 255, 0.1);
@@ -674,7 +785,7 @@ graph TD
     cursor: pointer;
     display: flex;
     align-items: center;
-    justifyContent: center;
+    justifycontent: center;
     font-size: 18px;
     font-weight: 300;
     line-height: 1;
@@ -751,9 +862,12 @@ graph TD
   ```
 
 - [ ] **Step 2: Crear `src/pages/ExplorerPage/components/Lightbox/Lightbox.tsx`**
+
   ```tsx
   import React from 'react'
+
   import { useExplorer } from '../ExplorerProvider'
+
   import './Lightbox.css'
 
   export const Lightbox: React.FC = () => {
@@ -761,7 +875,11 @@ graph TD
 
     const formatDate = (dateStr: string): string => {
       const d = new Date(dateStr)
-      return d.toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' })
+      return d.toLocaleDateString('es-ES', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      })
     }
 
     const handleCloseDialog = (): void => {
@@ -771,7 +889,7 @@ graph TD
         meta.mapInstance.current.setView(
           meta.lastMapStateRef.current.center,
           meta.lastMapStateRef.current.zoom,
-          { animate: true }
+          { animate: true },
         )
         meta.lastMapStateRef.current = null
       }
@@ -779,7 +897,11 @@ graph TD
 
     return (
       <>
-        <dialog ref={meta.dialogRef} onClose={handleCloseDialog} className="glass-panel lightbox-dialog">
+        <dialog
+          ref={meta.dialogRef}
+          onClose={handleCloseDialog}
+          className="glass-panel lightbox-dialog"
+        >
           {state.selectedPhoto && (
             <div className="lightbox-wrapper">
               <div className="lightbox-image-container">
@@ -788,7 +910,10 @@ graph TD
                   alt={state.selectedPhoto.filename}
                   className="lightbox-img"
                 />
-                <button onClick={handleCloseDialog} className="lightbox-close-btn">
+                <button
+                  onClick={handleCloseDialog}
+                  className="lightbox-close-btn"
+                >
                   &times;
                 </button>
               </div>
@@ -796,17 +921,23 @@ graph TD
               <div className="lightbox-details">
                 <div className="lightbox-title-section">
                   <h2>{state.selectedPhoto.filename}</h2>
-                  <span>Capturada el {formatDate(state.selectedPhoto.date)}</span>
+                  <span>
+                    Capturada el {formatDate(state.selectedPhoto.date)}
+                  </span>
                 </div>
 
                 <div className="lightbox-grid-section">
                   <div className="lightbox-data-col">
                     <span className="lightbox-label">Latitud</span>
-                    <span className="lightbox-value">{state.selectedPhoto.lat.toFixed(6)}</span>
+                    <span className="lightbox-value">
+                      {state.selectedPhoto.lat.toFixed(6)}
+                    </span>
                   </div>
                   <div className="lightbox-data-col">
                     <span className="lightbox-label">Longitud</span>
-                    <span className="lightbox-value">{state.selectedPhoto.lon.toFixed(6)}</span>
+                    <span className="lightbox-value">
+                      {state.selectedPhoto.lon.toFixed(6)}
+                    </span>
                   </div>
                   <div className="lightbox-action-col">
                     <a
@@ -825,13 +956,17 @@ graph TD
         </dialog>
 
         {/* Dialog backdrop overlay global rule */}
-        <style dangerouslySetInnerHTML={{__html: `
+        <style
+          dangerouslySetInnerHTML={{
+            __html: `
           dialog::backdrop {
             background: rgba(8, 10, 18, 0.6);
             backdrop-filter: blur(8px);
             -webkit-backdrop-filter: blur(8px);
           }
-        `}} />
+        `,
+          }}
+        />
       </>
     )
   }
@@ -847,11 +982,13 @@ graph TD
 ### Task 8: Crear la Página `ExplorerPage`
 
 **Files:**
+
 - Create: `src/pages/ExplorerPage/ExplorerPage.tsx`
 - Create: `src/pages/ExplorerPage/ExplorerPage.css`
 - Create: `src/pages/ExplorerPage/index.ts`
 
 - [ ] **Step 1: Crear `src/pages/ExplorerPage/ExplorerPage.css`**
+
   ```css
   .explorer-page-layout {
     width: 100vw;
@@ -861,14 +998,17 @@ graph TD
   ```
 
 - [ ] **Step 2: Crear `src/pages/ExplorerPage/ExplorerPage.tsx`**
-  Compone los subcomponentes del explorador bajo el proveedor:
+      Compone los subcomponentes del explorador bajo el proveedor:
+
   ```tsx
   import React from 'react'
+
   import { ExplorerProvider } from './components/ExplorerProvider'
-  import { Map } from './components/Map'
   import { Header } from './components/Header'
-  import { Timeline } from './components/Timeline'
   import { Lightbox } from './components/Lightbox'
+  import { Map } from './components/Map'
+  import { Timeline } from './components/Timeline'
+
   import './ExplorerPage.css'
 
   export const ExplorerPage: React.FC = () => {
@@ -895,11 +1035,13 @@ graph TD
 ### Task 9: Crear la Página Placeholder `UploadPage` y Navegación
 
 **Files:**
+
 - Create: `src/pages/UploadPage/UploadPage.tsx`
 - Create: `src/pages/UploadPage/UploadPage.css`
 - Create: `src/pages/UploadPage/index.ts`
 
 - [ ] **Step 1: Crear `src/pages/UploadPage/UploadPage.css`**
+
   ```css
   .upload-page-layout {
     width: 100vw;
@@ -955,23 +1097,38 @@ graph TD
   ```
 
 - [ ] **Step 2: Crear `src/pages/UploadPage/UploadPage.tsx`**
+
   ```tsx
   import React from 'react'
   import { Link } from 'react-router-dom'
+
   import './UploadPage.css'
 
   export const UploadPage: React.FC = () => {
     return (
       <div className="upload-page-layout">
         <div className="glass-panel upload-card">
-          <h2 style={{ margin: 0, fontSize: '24px', fontWeight: 700, background: 'linear-gradient(135deg, #c084fc, #67e8f9)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+          <h2
+            style={{
+              margin: 0,
+              fontSize: '24px',
+              fontWeight: 700,
+              background: 'linear-gradient(135deg, #c084fc, #67e8f9)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+            }}
+          >
             Cargar Foto a Vercel
           </h2>
           <p style={{ fontSize: '14px', color: '#94a3b8', margin: 0 }}>
-            Esta pantalla es un placeholder de la opción de carga. En el futuro podrás subir tus fotos con GPS extraído directamente en el cliente.
+            Esta pantalla es un placeholder de la opción de carga. En el futuro
+            podrás subir tus fotos con GPS extraído directamente en el cliente.
           </p>
           <div style={{ marginTop: '12px' }}>
-            <button className="upload-btn-placeholder" onClick={() => alert('¡Pronto disponible!')}>
+            <button
+              className="upload-btn-placeholder"
+              onClick={() => alert('¡Pronto disponible!')}
+            >
               Subir Imagen (Simulado)
             </button>
           </div>
@@ -985,16 +1142,19 @@ graph TD
   ```
 
 - [ ] **Step 3: Crear el barrel `src/pages/UploadPage/index.ts`**
+
   ```typescript
   export * from './UploadPage'
   ```
 
 - [ ] **Step 4: Añadir enlace al UploadPage en `Header.tsx`**
-  Modifica `Header.tsx` para incluir un link al flujo de carga:
+      Modifica `Header.tsx` para incluir un link al flujo de carga:
   ```tsx
   import React from 'react'
   import { Link } from 'react-router-dom'
+
   import rawMetadata from '../../../../photos-metadata.json'
+
   import './Header.css'
 
   export const Header: React.FC = () => {
@@ -1002,22 +1162,33 @@ graph TD
 
     return (
       <header className="glass-panel explorer-header">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', gap: '40px' }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            width: '100%',
+            gap: '40px',
+          }}
+        >
           <div>
             <h1>Explorador de Viajes</h1>
             <span>{photoCount} fotos capturadas con metadatos GPS</span>
           </div>
-          <Link to="/upload" style={{
-            padding: '8px 14px',
-            background: 'rgba(255,255,255,0.06)',
-            border: '1px solid rgba(255,255,255,0.1)',
-            borderRadius: '10px',
-            color: '#e2e8f0',
-            fontSize: '11px',
-            fontWeight: 600,
-            textDecoration: 'none',
-            whiteSpace: 'nowrap'
-          }}>
+          <Link
+            to="/upload"
+            style={{
+              padding: '8px 14px',
+              background: 'rgba(255,255,255,0.06)',
+              border: '1px solid rgba(255,255,255,0.1)',
+              borderRadius: '10px',
+              color: '#e2e8f0',
+              fontSize: '11px',
+              fontWeight: 600,
+              textDecoration: 'none',
+              whiteSpace: 'nowrap',
+            }}
+          >
             Cargar Foto
           </Link>
         </div>
@@ -1031,12 +1202,14 @@ graph TD
 ### Task 10: Configurar el Router en `App.tsx`
 
 **Files:**
+
 - Modify: `src/App.tsx`
 
 - [ ] **Step 1: Reemplazar el contenido de `src/App.tsx` con la configuración de rutas**
   ```tsx
   import React from 'react'
   import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
+
   import { ExplorerPage } from './pages/ExplorerPage'
   import { UploadPage } from './pages/UploadPage'
 
@@ -1059,16 +1232,19 @@ graph TD
 ### Task 11: Mover y adaptar tests unitarios
 
 **Files:**
+
 - Create: `src/pages/__tests__/ExplorerPage.test.tsx`
 - Delete: `src/__tests__/App.test.tsx`
 
 - [ ] **Step 1: Crear `src/pages/__tests__/ExplorerPage.test.tsx` adaptando el test de App**
-  Mapea el test de App para que se renderice dentro de un enrutador y use `ExplorerPage`:
+      Mapea el test de App para que se renderice dentro de un enrutador y use `ExplorerPage`:
+
   ```tsx
   import { render, screen } from '@testing-library/react'
-  import { ExplorerPage } from '../ExplorerPage'
   import { MemoryRouter } from 'react-router-dom'
   import { expect, vi } from 'vitest'
+
+  import { ExplorerPage } from '../ExplorerPage'
 
   // Mock Leaflet
   vi.mock('leaflet', (): Record<string, unknown> => {
@@ -1081,22 +1257,22 @@ graph TD
         }),
         control: {
           zoom: (): Record<string, unknown> => ({
-            addTo: vi.fn()
-          })
+            addTo: vi.fn(),
+          }),
         },
         tileLayer: (): Record<string, unknown> => ({
-          addTo: vi.fn()
+          addTo: vi.fn(),
         }),
         featureGroup: (): Record<string, unknown> => ({
           addLayer: vi.fn(),
-          getBounds: vi.fn()
+          getBounds: vi.fn(),
         }),
         divIcon: vi.fn(),
         marker: (): Record<string, unknown> => ({
           on: vi.fn().mockReturnThis(),
-          addTo: vi.fn()
-        })
-      }
+          addTo: vi.fn(),
+        }),
+      },
     }
   })
 
@@ -1111,28 +1287,35 @@ graph TD
       render(
         <MemoryRouter>
           <ExplorerPage />
-        </MemoryRouter>
+        </MemoryRouter>,
       )
 
       // Verify Header Title exists
-      expect(screen.getByRole('heading', { name: 'Explorador de Viajes', level: 1 })).toBeInTheDocument()
-      
+      expect(
+        screen.getByRole('heading', { name: 'Explorador de Viajes', level: 1 }),
+      ).toBeInTheDocument()
+
       // Verify Timeline header exists
-      expect(screen.getByRole('heading', { name: 'Línea Temporal de Capturas', level: 3 })).toBeInTheDocument()
+      expect(
+        screen.getByRole('heading', {
+          name: 'Línea Temporal de Capturas',
+          level: 3,
+        }),
+      ).toBeInTheDocument()
     })
   })
   ```
 
 - [ ] **Step 2: Eliminar el antiguo test `src/__tests__/App.test.tsx`**
-  Elimina el archivo `src/__tests__/App.test.tsx` para evitar ejecuciones duplicadas de tests rotos.
+      Elimina el archivo `src/__tests__/App.test.tsx` para evitar ejecuciones duplicadas de tests rotos.
 
 - [ ] **Step 3: Ejecutar unit tests**
-  Run: `npm test -- --run`
-  Expected: All tests pass.
+      Run: `npm test -- --run`
+      Expected: All tests pass.
 
 - [ ] **Step 4: Ejecutar linter y verificación de compilación**
-  Run: `npm run lint && npm run build`
-  Expected: No linting or type errors.
+      Run: `npm run lint && npm run build`
+      Expected: No linting or type errors.
 
 - [ ] **Step 5: Guardar cambios en Git**
-  Run: `git add . && git commit -m "refactor: restructure App.tsx to page-based modules using ExplorerProvider context and React Router"`
+      Run: `git add . && git commit -m "refactor: restructure App.tsx to page-based modules using ExplorerProvider context and React Router"`

@@ -6,9 +6,13 @@ const FALLBACK_COVER_ZOOM = 2
 export const computeMinCoverZoom = (
   viewportHeight: number,
   tileSize: number = DEFAULT_TILE_SIZE,
-  snapStep: number = DEFAULT_ZOOM_SNAP
+  snapStep: number = DEFAULT_ZOOM_SNAP,
 ): number => {
-  if (!Number.isFinite(viewportHeight) || viewportHeight <= 0 || tileSize <= 0) {
+  if (
+    !Number.isFinite(viewportHeight) ||
+    viewportHeight <= 0 ||
+    tileSize <= 0
+  ) {
     return FALLBACK_COVER_ZOOM
   }
 

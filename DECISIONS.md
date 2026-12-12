@@ -3,31 +3,37 @@
 Este documento registra decisiones de diseño deliberadas en este repositorio que pueden parecer subóptimas o erróneas a primera vista, pero que tienen una justificación técnica o de negocio importante.
 
 **Regla para Agentes de IA:**
+
 - Si encuentras un comentario con el prefijo `// DEC-XXX` en el código, DEBES buscar su entrada correspondiente en este archivo y respetar la lógica descrita antes de sugerir o realizar cualquier modificación.
 
 ---
 
 ## DEC-001
+
 - **Ubicación**: `src/pages/ExplorerPage/components/Map/Map.tsx`
 - **Tema**: Tiles vectoriales oscuros de OpenFreeMap sin API key mediante `@maplibre/maplibre-gl-leaflet`.
 - **Justificación**: Sustituye a los tiles de CARTO, que ahora requieren API key. OpenFreeMap ofrece estilo oscuro gratuito y sin credenciales, manteniendo Leaflet como capa de marcadores e interacción.
 
 ## DEC-002
+
 - **Ubicación**: `scripts/process-images.js`, `src/photos-metadata.json`, `.gitignore`
 - **Tema**: Extracción de metadatos EXIF y redimensionado de imágenes en tiempo de build.
 - **Justificación**: Procesar `src/originals/` en build (`node scripts/process-images.js`) genera `src/photos-metadata.json` y los derivados en `public/images/` (ignorados en Git), evitando subir binarios redimensionados al repositorio y eliminando parseo EXIF en el cliente.
 
 ## DEC-003
+
 - **Ubicación**: `src/App.tsx`, `src/pages/ExplorerPage/components/Header/Header.tsx`
 - **Tema**: Ruta `/upload` preservada en el router sin enlace visible en `Header`.
 - **Justificación**: La herramienta EXIF de `/upload` sigue accesible por URL directa para uso del autor, pero se oculta de la navegación principal en `Header` para mantener limpia la interfaz pública del mapa.
 
 ## DEC-004
+
 - **Ubicación**: `src/pages/ExplorerPage/components/Map/Map.tsx`
 - **Tema**: Configuración explícita de `setWorkerUrl(maplibreWorkerUrl)` importando `maplibre-gl/dist/maplibre-gl-worker.mjs?url`.
 - **Justificación**: Bajo Vite 8, el pre-bundling de dependencias (`optimizeDeps`) y el build de producción rompen la resolución automática del Web Worker de `maplibre-gl` (`Error: Worker failed to load`), dejando el mapa en negro aunque los tests unitarios con mocks pasen. Importar el worker con `?url` y pasarlo a `setWorkerUrl()` garantiza su carga en dev y en producción.
 
 ## DEC-005
+
 - **Ubicación**: `src/pages/ExplorerPage/components/Map/vintageMapStyle.ts`, `src/pages/ExplorerPage/components/Map/Map.tsx`
 - **Tema**: Re-coloración en memoria del estilo vectorial `positron` de OpenFreeMap para obtener estética de mapa antiguo sin API key.
 - **Justificación**: Los estilos cartográficos vintage de terceros (Stadia/MapTiler/Mapbox) exigen API key o cuotas. Descargar `https://tiles.openfreemap.org/styles/positron` y clonar/re-colorear sus capas en cliente (`background`, `water`, `landcover`, `park`, `boundary`, `transportation`, `symbol`) produce un mapa pergamino con océanos azul-verdoso envejecido y etiquetas vectoriales nítidas con cero credenciales, manteniendo un fallback seguro a la URL base si el `fetch` falla.

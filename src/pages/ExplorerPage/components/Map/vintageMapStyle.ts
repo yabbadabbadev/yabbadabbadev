@@ -1,6 +1,7 @@
 // DEC-005: Client-side recoloring of OpenFreeMap Positron vector style (no API key)
 
-export const OPENFREEMAP_BASE_STYLE_URL = 'https://tiles.openfreemap.org/styles/positron'
+export const OPENFREEMAP_BASE_STYLE_URL =
+  'https://tiles.openfreemap.org/styles/positron'
 
 export interface MapLibreLayerLike {
   id: string
@@ -32,13 +33,22 @@ const VINTAGE_COLORS = {
 function isWaterLayer(layer: MapLibreLayerLike): boolean {
   const sourceLayer = layer['source-layer'] ?? ''
   const id = layer.id.toLowerCase()
-  return sourceLayer === 'water' || sourceLayer === 'waterway' || id.includes('water')
+  return (
+    sourceLayer === 'water' ||
+    sourceLayer === 'waterway' ||
+    id.includes('water')
+  )
 }
 
 function isParkLayer(layer: MapLibreLayerLike): boolean {
   const sourceLayer = layer['source-layer'] ?? ''
   const id = layer.id.toLowerCase()
-  return sourceLayer === 'park' || id.includes('park') || id.includes('wood') || id.includes('forest')
+  return (
+    sourceLayer === 'park' ||
+    id.includes('park') ||
+    id.includes('wood') ||
+    id.includes('forest')
+  )
 }
 
 function isLandLayer(layer: MapLibreLayerLike): boolean {
@@ -71,7 +81,9 @@ function isTransportationLayer(layer: MapLibreLayerLike): boolean {
 }
 
 function recolorLayer(layer: MapLibreLayerLike): MapLibreLayerLike {
-  const nextPaint: Record<string, unknown> = layer.paint ? { ...layer.paint } : {}
+  const nextPaint: Record<string, unknown> = layer.paint
+    ? { ...layer.paint }
+    : {}
 
   if (layer.type === 'background') {
     nextPaint['background-color'] = VINTAGE_COLORS.background
@@ -124,14 +136,18 @@ function isMapLibreStyleLike(value: unknown): value is MapLibreStyleLike {
   return Array.isArray(candidate.layers)
 }
 
-export function applyVintageThemeToStyle(rawStyle: MapLibreStyleLike): MapLibreStyleLike {
+export function applyVintageThemeToStyle(
+  rawStyle: MapLibreStyleLike,
+): MapLibreStyleLike {
   return {
     ...rawStyle,
     layers: rawStyle.layers.map(recolorLayer),
   }
 }
 
-export async function loadVintageMapStyle(): Promise<MapLibreStyleLike | string> {
+export async function loadVintageMapStyle(): Promise<
+  MapLibreStyleLike | string
+> {
   try {
     const response = await fetch(OPENFREEMAP_BASE_STYLE_URL)
     if (!response.ok) {

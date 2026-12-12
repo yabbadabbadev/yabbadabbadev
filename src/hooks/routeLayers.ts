@@ -1,4 +1,5 @@
 import L from 'leaflet'
+
 import type { RouteStop } from '../utils/routeGeometry'
 
 export const ROUTE_COLOR = '#c81e1e'
@@ -34,8 +35,13 @@ export const createPlaneIcon = (bearing: number): L.DivIcon =>
     </div>`,
   })
 
-export const updatePlaneRotation = (marker: L.Marker, bearing: number): void => {
-  const rotator = marker.getElement()?.querySelector<HTMLElement>('.route-plane-rotator')
+export const updatePlaneRotation = (
+  marker: L.Marker,
+  bearing: number,
+): void => {
+  const rotator = marker
+    .getElement()
+    ?.querySelector<HTMLElement>('.route-plane-rotator')
   if (rotator) {
     rotator.style.transform = `rotate(${bearing.toFixed(1)}deg)`
   }
