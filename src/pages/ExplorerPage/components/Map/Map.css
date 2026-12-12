@@ -113,6 +113,25 @@
   background-color: #dcc089;
 }
 
+/* Vintage propeller plane marker for animated flight route */
+.route-plane-icon {
+  background: none;
+  border: none;
+}
+
+.route-plane-rotator {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: center center;
+}
+
+.route-plane-svg {
+  filter: drop-shadow(0 2px 4px rgba(28, 16, 8, 0.55));
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pin-wrapper.pin-polaroid,
   .pin-polaroid-frame {

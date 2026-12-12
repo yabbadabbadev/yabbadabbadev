@@ -2,12 +2,21 @@ import type React from 'react'
 import type { PhotoMetadata } from '../../../../types'
 import type L from 'leaflet'
 
+export type RouteStatus = 'idle' | 'playing' | 'completed'
+
 export interface ExplorerState {
   selectedPhoto: PhotoMetadata | null
+  routeStatus: RouteStatus
+  currentLegLabel: string | null
 }
 
 export interface ExplorerActions {
   setSelectedPhoto: (photo: PhotoMetadata | null) => void
+  startRoute: () => void
+  stopRoute: () => void
+  clearRoute: () => void
+  setRouteStatus: (status: RouteStatus) => void
+  setCurrentLegLabel: (label: string | null) => void
 }
 
 export interface ExplorerMeta {
