@@ -59,6 +59,9 @@ describe('ExplorerPage', () => {
     // Check Header rendering
     expect(screen.getByRole('heading', { name: 'Jump Around', level: 1 })).toBeInTheDocument()
 
+    // Check RouteControls rendering
+    expect(screen.getByTestId('route-toggle-btn')).toHaveTextContent('Iniciar ruta')
+
     // Check Timeline is NOT rendered
     expect(screen.queryByRole('heading', { name: 'Línea Temporal de Capturas', level: 3 })).not.toBeInTheDocument()
   })

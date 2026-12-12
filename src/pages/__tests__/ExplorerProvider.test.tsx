@@ -70,6 +70,29 @@ describe('ExplorerProvider', () => {
         <div data-testid="selected-photo">
           {state.selectedPhoto ? state.selectedPhoto.filename : 'None'}
         </div>
+        <div data-testid="route-status">{state.routeStatus}</div>
+        <div data-testid="leg-label">{state.currentLegLabel ?? 'None'}</div>
+        <button data-testid="start-route" onClick={actions.startRoute}>
+          Start
+        </button>
+        <button data-testid="stop-route" onClick={actions.stopRoute}>
+          Stop
+        </button>
+        <button data-testid="clear-route" onClick={actions.clearRoute}>
+          Clear
+        </button>
+        <button
+          data-testid="complete-route"
+          onClick={() => actions.setRouteStatus('completed')}
+        >
+          Complete
+        </button>
+        <button
+          data-testid="set-leg"
+          onClick={() => actions.setCurrentLegLabel('2024 · Extremadura → Colombia')}
+        >
+          Set Leg
+        </button>
       </div>
     )
   }
@@ -86,5 +109,49 @@ describe('ExplorerProvider', () => {
     const setPhotoButton = screen.getByTestId('set-photo')
     fireEvent.click(setPhotoButton)
     expect(screen.getByTestId('selected-photo').textContent).toBe('test-filename.jpg')
+  })
+
+  it('manages routeStatus and currentLegLabel transitions cleanly', () => {
+    render(
+      <ExplorerProvider>
+        <TestComponent />
+      </ExplorerProvider>
+    )
+
+    expect(screen.getByTestId('route-status').textContent).toBe('idle')
+    expect(screen.getByTestId('leg-label').textContent).toBe('None')
+
+    fireEvent.click(screen.getByTestId('start-route'))
+    expect(screen.getByTestId('route-status').textContent).toBe('playing')
+
+    fireEvent.click(screen.getByTestId('set-leg'))
+    expect(screen.getByTestId('leg-label').textContent).toBe('2024 · Extremadura → Colombia')
+
+    fireEvent.click(screen.getByTestId('stop-route'))
+    expect(screen.getByTestId('route-status').textContent).toBe('idle')
+    expect(screen.getByTestId('leg-label').textContent).toBe('None')
+
+    fireEvent.click(screen.getByTestId('complete-route'))
+    expect(screen.getByTestId('route-status').textContent).toBe('completed')
+
+    fireEvent.click(screen.getByTestId('clear-route'))
+    expect(screen.getByTestId('route-status').textContent).toBe('idle')
+  })
+
+  it('stops playing route when a photo is selected', () => {
+    render(
+      <ExplorerProvider>
+        <TestComponent />
+      </ExplorerProvider>
+    )
+
+    fireEvent.click(screen.getByTestId('start-route'))
+    fireEvent.click(screen.getByTestId('set-leg'))
+    expect(screen.getByTestId('route-status').textContent).toBe('playing')
+
+    fireEvent.click(screen.getByTestId('set-photo'))
+    expect(screen.getByTestId('selected-photo').textContent).toBe('test-filename.jpg')
+    expect(screen.getByTestId('route-status').textContent).toBe('idle')
+    expect(screen.getByTestId('leg-label').textContent).toBe('None')
   })
 })

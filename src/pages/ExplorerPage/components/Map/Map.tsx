@@ -4,6 +4,7 @@ import { setWorkerUrl, type StyleSpecification } from 'maplibre-gl'
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import '@maplibre/maplibre-gl-leaflet'
 import { useExplorer } from '../ExplorerProvider'
+import { useRouteAnimation } from '../../../../hooks/useRouteAnimation'
 import rawMetadata from '../../../../photos-metadata.json'
 import type { PhotoMetadata } from '../../../../types'
 import { loadVintageMapStyle } from './vintageMapStyle'
@@ -18,6 +19,7 @@ const MAP_ATTRIBUTION =
 
 export const Map: FC = () => {
   const { state, actions, meta } = useExplorer()
+  useRouteAnimation(photos)
 
   // Setup Leaflet Map
   useEffect(() => {

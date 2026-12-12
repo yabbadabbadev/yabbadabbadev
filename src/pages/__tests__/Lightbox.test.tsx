@@ -22,10 +22,17 @@ const mockDialogRef: { current: HTMLDialogElement | null } = { current: null }
 
 const mockContextValue: ExplorerContextValue = {
   state: {
-    selectedPhoto: samplePhoto
+    selectedPhoto: samplePhoto,
+    routeStatus: 'idle',
+    currentLegLabel: null
   },
   actions: {
-    setSelectedPhoto: mockSetSelectedPhoto
+    setSelectedPhoto: mockSetSelectedPhoto,
+    startRoute: vi.fn(),
+    stopRoute: vi.fn(),
+    clearRoute: vi.fn(),
+    setRouteStatus: vi.fn(),
+    setCurrentLegLabel: vi.fn()
   },
   meta: {
     mapInstance: { current: null },

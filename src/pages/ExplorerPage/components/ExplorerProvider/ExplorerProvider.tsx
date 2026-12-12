@@ -1,6 +1,21 @@
-import { createContext, useContext, useState, useMemo, useRef, type FC, type ReactNode } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useState,
+  useMemo,
+  useRef,
+  type FC,
+  type ReactNode,
+} from 'react'
 import type { PhotoMetadata } from '../../../../types'
-import type { ExplorerContextValue, ExplorerState, ExplorerActions, ExplorerMeta } from './types'
+import type {
+  ExplorerContextValue,
+  ExplorerState,
+  ExplorerActions,
+  ExplorerMeta,
+  RouteStatus,
+} from './types'
 import type L from 'leaflet'
 
 const ExplorerContext = createContext<ExplorerContextValue | null>(null)
@@ -12,16 +27,68 @@ export const ExplorerProvider: FC<{ children: ReactNode }> = ({ children }) => {
   const boundsRef = useRef<L.LatLngBounds | null>(null)
   const lastMapStateRef = useRef<{ center: L.LatLng; zoom: number } | null>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const routeStatusRef = useRef<RouteStatus>('idle')
 
-  const [selectedPhoto, setSelectedPhoto] = useState<PhotoMetadata | null>(null)
+  const [selectedPhoto, setSelectedPhotoState] = useState<PhotoMetadata | null>(null)
+  const [routeStatus, setRouteStatusState] = useState<RouteStatus>('idle')
+  const [currentLegLabel, setCurrentLegLabelState] = useState<string | null>(null)
 
-  const state: ExplorerState = useMemo(() => ({
-    selectedPhoto
-  }), [selectedPhoto])
+  const setRouteStatus = useCallback((status: RouteStatus): void => {
+    routeStatusRef.current = status
+    setRouteStatusState(status)
+  }, [])
 
-  const actions: ExplorerActions = useMemo(() => ({
-    setSelectedPhoto
-  }), [])
+  const setCurrentLegLabel = useCallback((label: string | null): void => {
+    setCurrentLegLabelState(label)
+  }, [])
+
+  const startRoute = useCallback((): void => {
+    routeStatusRef.current = 'playing'
+    setRouteStatusState('playing')
+    setCurrentLegLabelState(null)
+  }, [])
+
+  const stopRoute = useCallback((): void => {
+    routeStatusRef.current = 'idle'
+    setRouteStatusState('idle')
+    setCurrentLegLabelState(null)
+  }, [])
+
+  const clearRoute = useCallback((): void => {
+    routeStatusRef.current = 'idle'
+    setRouteStatusState('idle')
+    setCurrentLegLabelState(null)
+  }, [])
+
+  const setSelectedPhoto = useCallback((photo: PhotoMetadata | null): void => {
+    setSelectedPhotoState(photo)
+    if (photo !== null && routeStatusRef.current === 'playing') {
+      routeStatusRef.current = 'idle'
+      setRouteStatusState('idle')
+      setCurrentLegLabelState(null)
+    }
+  }, [])
+
+  const state: ExplorerState = useMemo(
+    () => ({
+      selectedPhoto,
+      routeStatus,
+      currentLegLabel,
+    }),
+    [selectedPhoto, routeStatus, currentLegLabel]
+  )
+
+  const actions: ExplorerActions = useMemo(
+    () => ({
+      setSelectedPhoto,
+      startRoute,
+      stopRoute,
+      clearRoute,
+      setRouteStatus,
+      setCurrentLegLabel,
+    }),
+    [setSelectedPhoto, startRoute, stopRoute, clearRoute, setRouteStatus, setCurrentLegLabel]
+  )
 
   const meta: ExplorerMeta = useMemo(() => ({
     mapInstance,
