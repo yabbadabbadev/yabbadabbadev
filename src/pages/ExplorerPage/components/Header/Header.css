@@ -15,34 +15,34 @@
   margin: 0;
   padding: 0 0.08em;
   font-family: 'Bangers', Impact, 'Arial Black', sans-serif;
-  font-size: clamp(2rem, 5vw, 3.4rem);
+  font-size: clamp(2.1rem, 5vw, 3.5rem);
   font-weight: 400;
   letter-spacing: 0.06em;
   line-height: 1.05;
   text-transform: uppercase;
   transform: skewX(-10deg) rotate(-3deg);
   transform-origin: left center;
-  background: linear-gradient(180deg, #ffe047 0%, #f59e0b 52%, #c81e1e 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-  isolation: isolate;
-}
-
-.explorer-logo-title::before {
-  content: attr(data-text);
-  position: absolute;
-  inset: 0;
-  padding: 0 0.08em;
-  z-index: -1;
-  -webkit-text-fill-color: #1c1008;
   color: #1c1008;
-  -webkit-text-stroke: 6px #1c1008;
+  -webkit-text-stroke: 8px #1c1008;
   paint-order: stroke fill;
   text-shadow:
     4px 5px 0 #1c1008,
     0 8px 18px rgba(28, 16, 8, 0.45);
+}
+
+.explorer-logo-title::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  padding: 0 0.08em;
+  z-index: 1;
+  background: linear-gradient(180deg, #fff25c 0%, #fbbf24 38%, #ea580c 72%, #c81e1e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
   pointer-events: none;
 }
 
@@ -55,11 +55,8 @@
   }
 
   .explorer-logo-title {
-    font-size: clamp(1.65rem, 7vw, 2.3rem);
-  }
-
-  .explorer-logo-title::before {
-    -webkit-text-stroke: 4.5px #1c1008;
+    font-size: clamp(1.75rem, 7vw, 2.35rem);
+    -webkit-text-stroke: 6px #1c1008;
     text-shadow:
       3px 4px 0 #1c1008,
       0 6px 14px rgba(28, 16, 8, 0.42);
