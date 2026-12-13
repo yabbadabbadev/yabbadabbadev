@@ -1,8 +1,15 @@
 import { mount } from '@yabbadabbadev/pepito/react'
+import { http, HttpResponse } from 'msw'
 import { describe, expect, test } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 
 import { App } from '../../App'
+import { FEATURE_FLAGS } from '../../featureFlags'
+import {
+  CONFIGCAT_CDN_URL_PATTERN,
+  TEST_CONFIGCAT_SDK_KEY,
+  createConfigCatPayload,
+} from '../../mocks/configcat'
 import rawMetadata from '../../photos-metadata.json'
 import type { PhotoMetadata } from '../../types'
 import {
@@ -150,5 +157,329 @@ describe('Flight mode flow', () => {
     await expect
       .poll(() => document.querySelector('.route-plane-stage'))
       .toBeNull()
+  })
+
+  test('opens Polaroid modal with countdown bar on landing when flag is enabled, pauses on hover, and advances on early close', async () => {
+    await page.viewport(1280, 800)
+    const screen = await mount(
+      <App
+        featureFlagsSdkKey={TEST_CONFIGCAT_SDK_KEY}
+        enableLocalFlagOverrides={false}
+      />,
+      {
+        path: '/',
+        network: [
+          http.get(CONFIGCAT_CDN_URL_PATTERN, () =>
+            HttpResponse.json(
+              createConfigCatPayload({
+                [FEATURE_FLAGS.FLIGHT_MODE_AUTO_MODAL_ENABLED]: true,
+              }),
+            ),
+          ),
+        ],
+      },
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'Modo vuelo' }))
+
+    // Wait for leg 1 landing + arrival delay to auto-open modal
+    const dialog = screen.getByRole('dialog', { includeHidden: true })
+    await expect.element(dialog, { timeout: 10000 }).toBeVisible()
+
+    const timerBar = screen.getByRole('progressbar', {
+      name: 'Tiempo restante antes del siguiente destino',
+    })
+    await expect.element(timerBar).toBeVisible()
+
+    // Hover over the Polaroid pauses the countdown
+    await userEvent.hover(dialog.getByRole('heading'))
+    await expect
+      .poll(() =>
+        document
+          .querySelector('[data-testid="flight-modal-timer"]')
+          ?.classList.contains('is-paused'),
+      )
+      .toBe(true)
+
+    const pausedValue = Number(
+      document
+        .querySelector('[data-testid="flight-modal-timer"]')
+        ?.getAttribute('aria-valuenow'),
+    )
+    await new Promise((resolve) => window.setTimeout(resolve, 350))
+    const stillPausedValue = Number(
+      document
+        .querySelector('[data-testid="flight-modal-timer"]')
+        ?.getAttribute('aria-valuenow'),
+    )
+    expect(Math.abs(stillPausedValue - pausedValue)).toBeLessThanOrEqual(2)
+
+    // Closing early skips immediately to leg 2 while keeping playback active
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }))
+    await expect.element(dialog).not.toBeVisible()
+
+    const status = screen.getByRole('status')
+    await expect
+      .element(status.getByText(`2 / ${totalLegs}`, { exact: true }))
+      .toBeVisible()
+    await expect
+      .element(screen.getByRole('button', { name: 'Pausar película' }))
+      .toBeVisible()
+  }, 20000)
+
+  test('auto-closes modal when countdown finishes and stops playback on the last leg', async () => {
+    await page.viewport(1280, 800)
+    const screen = await mount(
+      <App
+        featureFlagsSdkKey={TEST_CONFIGCAT_SDK_KEY}
+        enableLocalFlagOverrides={false}
+      />,
+      {
+        path: '/',
+        network: [
+          http.get(CONFIGCAT_CDN_URL_PATTERN, () =>
+            HttpResponse.json(
+              createConfigCatPayload({
+                [FEATURE_FLAGS.FLIGHT_MODE_AUTO_MODAL_ENABLED]: true,
+              }),
+            ),
+          ),
+        ],
+      },
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'Modo vuelo' }))
+
+    // Jump directly to the last leg while playing
+    const slider = screen.getByRole('slider', {
+      name: 'Seleccionar salto de la ruta',
+    })
+    await userEvent.fill(slider, String(totalLegs - 1))
+
+    // Wait for landing + modal auto-open
+    const dialog = screen.getByRole('dialog', { includeHidden: true })
+    await expect.element(dialog, { timeout: 10000 }).toBeVisible()
+
+    // Let the 5s countdown finish naturally -> modal closes and playback stops
+    await expect.element(dialog, { timeout: 8000 }).not.toBeVisible()
+    await expect
+      .element(screen.getByRole('button', { name: 'Reproducir película' }))
+      .toBeVisible()
+  }, 25000)
+
+  test('does not show countdown bar when opening a pin manually during flight mode', async () => {
+    await page.viewport(1280, 800)
+    const screen = await mount(
+      <App
+        featureFlagsSdkKey={TEST_CONFIGCAT_SDK_KEY}
+        enableLocalFlagOverrides={false}
+      />,
+      {
+        path: '/',
+        network: [
+          http.get(CONFIGCAT_CDN_URL_PATTERN, () =>
+            HttpResponse.json(
+              createConfigCatPayload({
+                [FEATURE_FLAGS.FLIGHT_MODE_AUTO_MODAL_ENABLED]: true,
+              }),
+            ),
+          ),
+        ],
+      },
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'Modo vuelo' }))
+    const firstPin = document.getElementById(`pin-${photos[0].id}`)
+    expect(firstPin).not.toBeNull()
+    ;(firstPin as HTMLElement).click()
+
+    await expect.element(screen.getByRole('dialog')).toBeVisible()
+    await expect
+      .element(screen.getByRole('button', { name: 'Reproducir película' }))
+      .toBeVisible()
+    await expect
+      .element(
+        screen.getByRole('progressbar', {
+          name: 'Tiempo restante antes del siguiente destino',
+        }),
+      )
+      .not.toBeInTheDocument()
+  })
+
+  test('ignores repeated keydown events when toggling countdown pause with p', async () => {
+    await page.viewport(1280, 800)
+    const screen = await mount(
+      <App
+        featureFlagsSdkKey={TEST_CONFIGCAT_SDK_KEY}
+        enableLocalFlagOverrides={false}
+      />,
+      {
+        path: '/',
+        network: [
+          http.get(CONFIGCAT_CDN_URL_PATTERN, () =>
+            HttpResponse.json(
+              createConfigCatPayload({
+                [FEATURE_FLAGS.FLIGHT_MODE_AUTO_MODAL_ENABLED]: true,
+              }),
+            ),
+          ),
+        ],
+      },
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'Modo vuelo' }))
+
+    const dialog = screen.getByRole('dialog', { includeHidden: true })
+    await expect.element(dialog, { timeout: 10000 }).toBeVisible()
+
+    const dialogEl = document.querySelector('dialog.lightbox-dialog')
+    expect(dialogEl).not.toBeNull()
+
+    const isTimerPaused = (): boolean =>
+      document
+        .querySelector('[data-testid="flight-modal-timer"]')
+        ?.classList.contains('is-paused') ?? false
+
+    // First non-repeated press of "p" pauses the countdown
+    dialogEl?.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'p',
+        repeat: false,
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
+    await expect.poll(isTimerPaused).toBe(true)
+
+    // Repeated keydown while holding "p" keeps the countdown paused
+    dialogEl?.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'p',
+        repeat: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
+    await expect.poll(isTimerPaused).toBe(true)
+
+    // Second non-repeated press of "p" resumes the countdown
+    dialogEl?.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'p',
+        repeat: false,
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
+    await expect.poll(isTimerPaused).toBe(false)
+  }, 20000)
+
+  test('releases pen pointer pause when pointerup fires on window outside the Polaroid frame', async () => {
+    await page.viewport(1280, 800)
+    const screen = await mount(
+      <App
+        featureFlagsSdkKey={TEST_CONFIGCAT_SDK_KEY}
+        enableLocalFlagOverrides={false}
+      />,
+      {
+        path: '/',
+        network: [
+          http.get(CONFIGCAT_CDN_URL_PATTERN, () =>
+            HttpResponse.json(
+              createConfigCatPayload({
+                [FEATURE_FLAGS.FLIGHT_MODE_AUTO_MODAL_ENABLED]: true,
+              }),
+            ),
+          ),
+        ],
+      },
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'Modo vuelo' }))
+
+    const dialog = screen.getByRole('dialog', { includeHidden: true })
+    await expect.element(dialog, { timeout: 10000 }).toBeVisible()
+
+    const wrapperEl = document.querySelector('.lightbox-wrapper')
+    expect(wrapperEl).not.toBeNull()
+
+    const isTimerPaused = (): boolean =>
+      document
+        .querySelector('[data-testid="flight-modal-timer"]')
+        ?.classList.contains('is-paused') ?? false
+
+    // Pen pointerdown inside wrapper pauses the countdown
+    wrapperEl?.dispatchEvent(
+      new PointerEvent('pointerdown', {
+        pointerId: 7,
+        pointerType: 'pen',
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
+    await expect.poll(isTimerPaused).toBe(true)
+
+    const pausedValue = Number(
+      document
+        .querySelector('[data-testid="flight-modal-timer"]')
+        ?.getAttribute('aria-valuenow'),
+    )
+
+    // Releasing the pen outside the frame (on window) clears the pause and resumes countdown
+    window.dispatchEvent(
+      new PointerEvent('pointerup', {
+        pointerId: 7,
+        pointerType: 'pen',
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
+    await expect.poll(isTimerPaused).toBe(false)
+    await expect
+      .poll(() =>
+        Number(
+          document
+            .querySelector('[data-testid="flight-modal-timer"]')
+            ?.getAttribute('aria-valuenow'),
+        ),
+      )
+      .toBeLessThan(pausedValue)
+  }, 20000)
+
+  // @ephemeral-ff: flightModeAutoModalEnabled
+  describe('[FF: flightModeAutoModalEnabled] flag disabled', () => {
+    test('does not open Polaroid modal on landing and advances normally when flag is disabled', async () => {
+      await page.viewport(1280, 800)
+      const screen = await mount(
+        <App
+          featureFlagsSdkKey={TEST_CONFIGCAT_SDK_KEY}
+          enableLocalFlagOverrides={false}
+        />,
+        {
+          path: '/',
+          network: [
+            http.get(CONFIGCAT_CDN_URL_PATTERN, () =>
+              HttpResponse.json(
+                createConfigCatPayload({
+                  [FEATURE_FLAGS.FLIGHT_MODE_AUTO_MODAL_ENABLED]: false,
+                }),
+              ),
+            ),
+          ],
+        },
+      )
+
+      await userEvent.click(screen.getByRole('button', { name: 'Modo vuelo' }))
+
+      const status = screen.getByRole('status')
+      await expect
+        .element(status.getByText(`2 / ${totalLegs}`, { exact: true }), {
+          timeout: 12000,
+        })
+        .toBeVisible()
+      await expect
+        .element(screen.getByRole('dialog', { includeHidden: true }))
+        .not.toBeVisible()
+    }, 20000)
   })
 })
