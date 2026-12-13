@@ -86,7 +86,7 @@ Aprovechando este cambio, se extrae `context.ts` (contexto + hook `useExplorer`)
   1. Dibuja `createStopDot(leg.to)` y activa `setActivePinHighlight(leg.to.id)`.
   2. Si `autoModalEnabledRef.current`:
      - Programa `landingTimerRef` con `ARRIVAL_MODAL_DELAY_MS` (`500 ms`).
-     - Al cumplirse: si `!isPlayingRef.current`, no hace nada; si sigue reproduciendo, invoca `actions.openFlightArrivalModal(leg.to)`.
+     - Al cumplirse: si `!isPlayingRef.current`, no hace nada; si sigue reproduciendo, busca la `PhotoMetadata` correspondiente mediante `photosById.get(leg.to.id)` e invoca `actions.openFlightArrivalModal(photo)`.
   3. Si `!autoModalEnabledRef.current`:
      - Mantiene el `landingTimerRef` actual de `LANDING_PAUSE_MS` (`1300 ms`) que llama a `actions.goToLeg(leg.index + 1)` o `actions.setIsPlaying(false)`.
 - **Modo `prefers-reduced-motion: reduce`:** Se mantiene sin cambios (dibuja el tramo estático y hace `fitBounds` sin auto-reproducir ni abrir modales automáticamente).

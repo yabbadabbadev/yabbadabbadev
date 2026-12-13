@@ -87,16 +87,10 @@ Antes de despachar ningún subworktree en Orca:
 
 - [ ] **Step 1: Escribir el test fallido en `src/pages/__tests__/localOverrides.test.ts`**
 
-Añadir una comprobación en el primer `test` de `src/pages/__tests__/localOverrides.test.ts`:
+Añadir un test en `src/pages/__tests__/localOverrides.test.ts` que verifique el registro real de `flightModeAutoModalEnabled`:
 
 ```ts
-test('parses valid boolean flags from query string with ff_ prefix', () => {
-  expect(parseOverridesFromSearch('?ff_flightModeEnabled=false')).toEqual({
-    flightModeEnabled: false,
-  })
-  expect(parseOverridesFromSearch('?ff_flightModeEnabled=true')).toEqual({
-    flightModeEnabled: true,
-  })
+test('parses registered flightModeAutoModalEnabled override from query string', () => {
   expect(
     parseOverridesFromSearch('?ff_flightModeAutoModalEnabled=true'),
   ).toEqual({
@@ -114,12 +108,10 @@ Expected: FAIL (`Expected { flightModeAutoModalEnabled: true }, received {}`).
 
 ```ts
 export const FEATURE_FLAGS = {
-  FLIGHT_MODE_ENABLED: 'flightModeEnabled',
   FLIGHT_MODE_AUTO_MODAL_ENABLED: 'flightModeAutoModalEnabled',
 } as const
 
 export const DEFAULT_FEATURE_FLAGS = {
-  [FEATURE_FLAGS.FLIGHT_MODE_ENABLED]: true,
   [FEATURE_FLAGS.FLIGHT_MODE_AUTO_MODAL_ENABLED]: false,
 } as const
 ```
@@ -707,7 +699,7 @@ const formatDate = (dateStr: string): string =>
 export const Lightbox: React.FC = () => {
   const { state, actions, meta } = useExplorer()
   const [isPointerPaused, setIsPointerPaused] = useState<boolean>(false)
-  const [isDocumentHidden, setIsDocumentHidden] = useState<boolean>(false)
+  const [isWindowInactive, setIsWindowInactive] = useState<boolean>(false)
 
   const isFlightAuto =
     state.selectedPhoto !== null && state.photoModalSource === 'flight-auto'
@@ -718,19 +710,25 @@ export const Lightbox: React.FC = () => {
 
   useEffect(() => {
     if (!isFlightAuto) {
-      setIsDocumentHidden(false)
+      setIsWindowInactive(false)
       return
     }
     const handleVisibilityChange = (): void => {
-      setIsDocumentHidden(document.hidden)
+      setIsWindowInactive(document.hidden || !document.hasFocus())
     }
+    const handleBlur = (): void => setIsWindowInactive(true)
+    const handleFocus = (): void => setIsWindowInactive(document.hidden)
     document.addEventListener('visibilitychange', handleVisibilityChange)
+    window.addEventListener('blur', handleBlur)
+    window.addEventListener('focus', handleFocus)
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange)
+      window.removeEventListener('blur', handleBlur)
+      window.removeEventListener('focus', handleFocus)
     }
   }, [isFlightAuto])
 
-  const isTimerPaused = isPointerPaused || isDocumentHidden
+  const isTimerPaused = isPointerPaused || isWindowInactive
 
   const handleTimerComplete = useCallback((): void => {
     actions.completeFlightModal()
@@ -1044,14 +1042,7 @@ test('opens Polaroid modal with countdown bar on landing when flag is enabled, p
   await expect.element(timerBar).toBeVisible()
 
   // Hover over the Polaroid pauses the countdown
-  const wrapper = document.querySelector('.lightbox-wrapper') as HTMLElement
-  expect(wrapper).not.toBeNull()
-  wrapper.dispatchEvent(
-    new PointerEvent('pointerenter', {
-      bubbles: true,
-      pointerType: 'mouse',
-    }),
-  )
+  await userEvent.hover(dialog.getByRole('heading'))
   await expect
     .poll(() =>
       document
@@ -1187,7 +1178,7 @@ Ejecutar `coderabbit review --agent --base <rama-base> --include-untracked` (sin
 
 ## Slice 3: Retirada de la Feature Flag `flightModeAutoModalEnabled` (Obligatoria)
 
-> **Subissue:** Slice 3 · **Dependencias:** Slice 2 mergeada y validada en producción · **Setup inicial en subworktree:** `npm ci`
+> **Subissue:** Slice 3 · **Dependencias:** Slice 2 mergeada, flag `flightModeAutoModalEnabled` activada a `true` en `Production Environment` (ConfigCat) y funcionalidad validada en producción antes de despachar esta slice · **Setup inicial en subworktree:** `npm ci`
 
 ### Task 3.1: Eliminar la flag del código, tests y ConfigCat
 
@@ -1200,7 +1191,7 @@ Ejecutar `coderabbit review --agent --base <rama-base> --include-untracked` (sin
 
 - [ ] **Step 1: Retirar `FLIGHT_MODE_AUTO_MODAL_ENABLED` de `src/featureFlags/flags.ts`**
 
-Dejar `FEATURE_FLAGS` y `DEFAULT_FEATURE_FLAGS` únicamente con `FLIGHT_MODE_ENABLED`.
+Dejar `FEATURE_FLAGS = {} as const` y `DEFAULT_FEATURE_FLAGS = {} as const` vacíos (como en `master` tras la retirada de `flightModeEnabled`).
 
 - [ ] **Step 2: Simplificar `src/hooks/useRouteAnimation.ts`**
 
@@ -1210,11 +1201,7 @@ Eliminar `LANDING_PAUSE_MS`, el import de `FEATURE_FLAGS`/`useFeatureFlag` y `au
 
 Eliminar los overrides de `FLIGHT_MODE_AUTO_MODAL_ENABLED` en los tests de `flight-mode.browser.test.tsx` (ahora es el comportamiento por defecto) y retirar la aserción de `ff_flightModeAutoModalEnabled` en `localOverrides.test.ts`.
 
-- [ ] **Step 4: Borrar la flag en ConfigCat vía MCP `configcat`**
-
-Usar `delete-setting` en el MCP `configcat` para eliminar `flightModeAutoModalEnabled` y liberar el cupo del plan Forever Free (límite de 10 flags).
-
-- [ ] **Step 5: Verificación determinista completa + CodeRabbit + PR de Slice 3**
+- [ ] **Step 4: Verificación determinista completa + CodeRabbit + PR de Slice 3**
 
 Run: `npm test -- --run && npm run lint && npm run format:check && npm run build`
 Expected: PASS.
@@ -1224,4 +1211,8 @@ git add src/featureFlags/flags.ts src/hooks/useRouteAnimation.ts src/tests/flows
 git commit -m "chore(flags): remove flightModeAutoModalEnabled feature flag after rollout"
 ```
 
-Ejecutar `coderabbit review --agent --base master --include-untracked` (sin `--use-credits`), abrir PR con `Closes #<subissue-3>` (y tras mergear, cerrar la issue madre y proponer retrospectiva con `.agents/skills/retro/SKILL.md`).
+Ejecutar `coderabbit review --agent --base master --include-untracked` (sin `--use-credits`) y abrir PR con `Closes #<subissue-3>`.
+
+- [ ] **Step 5: Borrar la flag en ConfigCat vía MCP `configcat` (tras el deploy de Slice 3)**
+
+Solo **después** de que la PR de Slice 3 esté mergeada y desplegada en producción (cuando ningún cliente desplegado lea ya la clave), usar `delete-setting` en el MCP `configcat` para eliminar `flightModeAutoModalEnabled`, liberar el cupo del plan Forever Free (límite de 10 flags), cerrar la issue madre y proponer retrospectiva con `.agents/skills/retro/SKILL.md`.
