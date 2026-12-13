@@ -22,29 +22,79 @@ export const createStopDot = (stop: RouteStop): L.CircleMarker =>
     interactive: false,
   })
 
+export interface PlaneTransformState {
+  bearing: number
+  altitude: number
+  bankDeg?: number
+}
+
+const PLANE_ICON_SIZE = 56
+const PLANE_ICON_ANCHOR = 28
+
+const PLANE_SILHOUETTE_PATH =
+  'M32 4 C33.8 4 35.1 7.2 35.3 13 L35.6 22.5 L57.5 30.8 C59.1 31.4 59.5 33.4 58.3 34.4 L55.8 36.2 L35.6 33.6 L35.1 47.4 L43.2 52.2 L43.2 55.4 L34.2 53.6 L32 58.2 L29.8 53.6 L20.8 55.4 L20.8 52.2 L28.9 47.4 L28.4 33.6 L8.2 36.2 L5.7 34.4 C4.5 33.4 4.9 31.4 6.5 30.8 L28.4 22.5 L28.7 13 C28.9 7.2 30.2 4 32 4 Z'
+
 export const createPlaneIcon = (bearing: number): L.DivIcon =>
   L.divIcon({
     className: 'route-plane-icon',
-    iconSize: [38, 38],
-    iconAnchor: [19, 19],
-    html: `<div class="route-plane-rotator" style="transform: rotate(${bearing.toFixed(1)}deg)">
-      <svg class="route-plane-svg" viewBox="0 0 32 32" width="38" height="38" aria-hidden="true">
-        <path d="M16 2 L18.2 10.5 L29 14.5 L29 17.5 L18 15.8 L17.6 24.5 L22 27.2 L22 29.5 L16 28 L10 29.5 L10 27.2 L14.4 24.5 L14 15.8 L3 17.5 L3 14.5 L13.8 10.5 Z" fill="#2b1d12" stroke="#faf6ee" stroke-width="1.4" stroke-linejoin="round" />
-        <line x1="11.5" y1="3.4" x2="20.5" y2="3.4" stroke="${ROUTE_COLOR}" stroke-width="1.8" stroke-linecap="round" />
-      </svg>
+    iconSize: [PLANE_ICON_SIZE, PLANE_ICON_SIZE],
+    iconAnchor: [PLANE_ICON_ANCHOR, PLANE_ICON_ANCHOR],
+    html: `<div class="route-plane-stage">
+      <div class="route-plane-shadow" style="transform: translate(2px, 3px) rotate(${bearing.toFixed(1)}deg) scale(0.9)">
+        <svg class="route-plane-shadow-svg" viewBox="0 0 64 64" width="${PLANE_ICON_SIZE}" height="${PLANE_ICON_SIZE}" aria-hidden="true">
+          <path d="${PLANE_SILHOUETTE_PATH}" fill="#2b1d12" />
+        </svg>
+      </div>
+      <div class="route-plane-rotator" style="transform: rotate(${bearing.toFixed(1)}deg) scale(0.94)">
+        <svg class="route-plane-svg" viewBox="0 0 64 64" width="${PLANE_ICON_SIZE}" height="${PLANE_ICON_SIZE}" aria-hidden="true">
+          <path d="${PLANE_SILHOUETTE_PATH}" fill="#f7efe0" stroke="#2b1d12" stroke-width="2" stroke-linejoin="round" />
+          <path d="M12.5 29.3 L25.5 24.4 L25.5 27.1 L12.5 31.7 Z" fill="${ROUTE_COLOR}" opacity="0.92" />
+          <path d="M51.5 29.3 L38.5 24.4 L38.5 27.1 L51.5 31.7 Z" fill="${ROUTE_COLOR}" opacity="0.92" />
+          <path d="M23.5 52.3 L29.4 49.4 L29.4 51.4 L23.5 53.9 Z" fill="${ROUTE_COLOR}" opacity="0.88" />
+          <path d="M40.5 52.3 L34.6 49.4 L34.6 51.4 L40.5 53.9 Z" fill="${ROUTE_COLOR}" opacity="0.88" />
+          <path d="M32 6.8 C33.1 6.8 33.8 9.2 33.9 12.6 L30.1 12.6 C30.2 9.2 30.9 6.8 32 6.8 Z" fill="#3a281a" />
+          <line x1="32" y1="15.5" x2="32" y2="54.5" stroke="#2b1d12" stroke-width="1.1" stroke-opacity="0.35" />
+          <rect x="20.4" y="21.5" width="3.8" height="7.4" rx="1.6" fill="#2b1d12" />
+          <rect x="39.8" y="21.5" width="3.8" height="7.4" rx="1.6" fill="#2b1d12" />
+          <line class="route-plane-prop" x1="17.8" y1="20.6" x2="26.8" y2="20.6" stroke="${ROUTE_COLOR}" stroke-width="1.9" stroke-linecap="round" />
+          <line class="route-plane-prop" x1="37.2" y1="20.6" x2="46.2" y2="20.6" stroke="${ROUTE_COLOR}" stroke-width="1.9" stroke-linecap="round" />
+        </svg>
+      </div>
     </div>`,
   })
+
+export const updatePlaneTransform = (
+  marker: L.Marker,
+  { bearing, altitude, bankDeg = 0 }: PlaneTransformState,
+): void => {
+  const el = marker.getElement()
+  if (!el) return
+
+  const clampedAlt = Math.min(1, Math.max(0, altitude))
+  const planeScale = 0.94 + clampedAlt * 0.22
+  const skewX = Math.min(8, Math.max(-8, bankDeg))
+
+  const rotator = el.querySelector<HTMLElement>('.route-plane-rotator')
+  if (rotator) {
+    rotator.style.transform = `rotate(${bearing.toFixed(1)}deg) scale(${planeScale.toFixed(3)}) skewX(${skewX.toFixed(1)}deg)`
+  }
+
+  const shadow = el.querySelector<HTMLElement>('.route-plane-shadow')
+  if (shadow) {
+    const offsetX = 2 + clampedAlt * 9
+    const offsetY = 3 + clampedAlt * 12
+    const shadowScale = 0.9 - clampedAlt * 0.1
+    const shadowOpacity = 0.34 - clampedAlt * 0.16
+    shadow.style.transform = `translate(${offsetX.toFixed(1)}px, ${offsetY.toFixed(1)}px) rotate(${bearing.toFixed(1)}deg) scale(${shadowScale.toFixed(3)})`
+    shadow.style.opacity = shadowOpacity.toFixed(2)
+  }
+}
 
 export const updatePlaneRotation = (
   marker: L.Marker,
   bearing: number,
 ): void => {
-  const rotator = marker
-    .getElement()
-    ?.querySelector<HTMLElement>('.route-plane-rotator')
-  if (rotator) {
-    rotator.style.transform = `rotate(${bearing.toFixed(1)}deg)`
-  }
+  updatePlaneTransform(marker, { bearing, altitude: 0 })
 }
 
 export const setActivePinHighlight = (photoId: string | null): void => {

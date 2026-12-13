@@ -120,28 +120,59 @@
   background-color: #dcc089;
 }
 
-/* Vintage propeller plane marker for animated flight route */
+/* Vintage DC-3 expedition plane marker with dynamic altitude shadow */
 .route-plane-icon {
   background: none;
   border: none;
 }
 
+.route-plane-stage {
+  position: relative;
+  width: 56px;
+  height: 56px;
+}
+
+.route-plane-shadow,
 .route-plane-rotator {
-  width: 38px;
-  height: 38px;
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   transform-origin: center center;
+  will-change: transform;
+}
+
+.route-plane-shadow {
+  opacity: 0.34;
+  filter: blur(2.2px);
+  pointer-events: none;
 }
 
 .route-plane-svg {
-  filter: drop-shadow(0 2px 4px rgba(28, 16, 8, 0.55));
+  filter: drop-shadow(0 1px 2px rgba(28, 16, 8, 0.35));
+}
+
+.route-plane-prop {
+  animation: route-prop-pulse 0.12s linear infinite alternate;
+}
+
+@keyframes route-prop-pulse {
+  from {
+    opacity: 0.95;
+  }
+  to {
+    opacity: 0.38;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .pin-wrapper.pin-polaroid,
   .pin-polaroid-frame {
     transition: none;
+  }
+
+  .route-plane-prop {
+    animation: none;
   }
 }
