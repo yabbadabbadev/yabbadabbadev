@@ -1,0 +1,24 @@
+export const DEFAULT_FEATURE_FLAGS = {
+  flightModeEnabled: true,
+} as const
+
+export type FeatureFlagValues = {
+  -readonly [
+    K in keyof typeof DEFAULT_FEATURE_FLAGS
+  ]: (typeof DEFAULT_FEATURE_FLAGS)[K] extends boolean
+    ? boolean
+    : (typeof DEFAULT_FEATURE_FLAGS)[K] extends number
+      ? number
+      : (typeof DEFAULT_FEATURE_FLAGS)[K] extends string
+        ? string
+        : (typeof DEFAULT_FEATURE_FLAGS)[K]
+}
+
+export type FeatureFlagKey = keyof FeatureFlagValues
+
+export const FEATURE_FLAG_KEYS = Object.keys(
+  DEFAULT_FEATURE_FLAGS,
+) as FeatureFlagKey[]
+
+export const isFeatureFlagKey = (key: string): key is FeatureFlagKey =>
+  Object.prototype.hasOwnProperty.call(DEFAULT_FEATURE_FLAGS, key)
