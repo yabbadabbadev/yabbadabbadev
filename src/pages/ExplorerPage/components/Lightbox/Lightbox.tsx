@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useId,
   useState,
   type FC,
@@ -6,31 +7,73 @@ import {
   type TransitionEvent,
 } from 'react'
 
+import { useAutoAdvanceTimer } from '../../../../hooks/useAutoAdvanceTimer'
 import type { PhotoMetadata } from '../../../../types'
 import { useExplorer } from '../ExplorerProvider'
+import { FlightModalTimerBar } from './FlightModalTimerBar'
+import { LightboxCloseButton } from './LightboxCloseButton'
+import { PolaroidStamp } from './PolaroidStamp'
+import { useFlightModalPause } from './useFlightModalPause'
 
 import './Lightbox.css'
 
 const CLOSED_BY_ANY_ATTR: Record<string, string> = { closedby: 'any' }
+const FLIGHT_MODAL_DURATION_MS = 5000
 
-const formatDate = (dateStr: string): string =>
-  new Date(dateStr).toLocaleDateString('es-ES', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  })
+const isOutsideDialogBounds = (
+  dialog: HTMLDialogElement,
+  clientX: number,
+  clientY: number,
+): boolean => {
+  const rect = dialog.getBoundingClientRect()
+  return !(
+    rect.top <= clientY &&
+    clientY <= rect.top + rect.height &&
+    rect.left <= clientX &&
+    clientX <= rect.left + rect.width
+  )
+}
 
 export const Lightbox: FC = () => {
   const { state, actions, meta } = useExplorer()
   const titleId = useId()
   const [closingPhoto, setClosingPhoto] = useState<PhotoMetadata | null>(null)
   const displayedPhoto = state.selectedPhoto ?? closingPhoto
+  const isFlightAuto =
+    state.selectedPhoto !== null && state.photoModalSource === 'flight-auto'
+  const autoModalSessionKey = state.selectedPhoto
+    ? `${state.selectedPhoto.id}:${state.legPlayRequestId}`
+    : null
 
-  const handleCloseDialog = (): void => {
-    if (state.selectedPhoto) {
-      setClosingPhoto(state.selectedPhoto)
+  const { isPaused, wrapperHandlers, handleDialogKeyDown } =
+    useFlightModalPause({
+      active: isFlightAuto,
+      resetKey: autoModalSessionKey,
+    })
+
+  const handleTimerComplete = useCallback((): void => {
+    if (state.selectedPhoto) setClosingPhoto(state.selectedPhoto)
+    actions.completeFlightModal()
+  }, [actions, state.selectedPhoto])
+
+  const { progress } = useAutoAdvanceTimer({
+    active: isFlightAuto,
+    durationMs: FLIGHT_MODAL_DURATION_MS,
+    paused: isPaused,
+    resetKey: autoModalSessionKey,
+    onComplete: handleTimerComplete,
+  })
+
+  const handleCloseDialog = useCallback((): void => {
+    if (!state.selectedPhoto) return
+    setClosingPhoto(state.selectedPhoto)
+
+    if (state.photoModalSource === 'flight-auto') {
+      actions.completeFlightModal()
+      return
     }
-    meta.dialogRef.current?.close()
+
+    if (meta.dialogRef.current?.open) meta.dialogRef.current.close()
     actions.setSelectedPhoto(null)
     if (meta.mapInstance.current && meta.lastMapStateRef.current) {
       meta.mapInstance.current.setView(
@@ -40,17 +83,13 @@ export const Lightbox: FC = () => {
       )
       meta.lastMapStateRef.current = null
     }
-  }
+  }, [state.selectedPhoto, state.photoModalSource, actions, meta])
 
   const handleTransitionEnd = (
     event: TransitionEvent<HTMLDialogElement>,
   ): void => {
-    if (
-      event.target === meta.dialogRef.current &&
-      !meta.dialogRef.current.open
-    ) {
+    if (event.target === meta.dialogRef.current && !meta.dialogRef.current.open)
       setClosingPhoto(null)
-    }
   }
 
   // Fallback light-dismiss for browsers without native <dialog closedby="any"> (e.g. Safari)
@@ -58,15 +97,7 @@ export const Lightbox: FC = () => {
     const dialog = meta.dialogRef.current
     if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return
     if (event.target !== dialog) return
-
-    const rect = dialog.getBoundingClientRect()
-    const isInsideDialog =
-      rect.top <= event.clientY &&
-      event.clientY <= rect.top + rect.height &&
-      rect.left <= event.clientX &&
-      event.clientX <= rect.left + rect.width
-
-    if (!isInsideDialog) {
+    if (isOutsideDialogBounds(dialog, event.clientX, event.clientY)) {
       handleCloseDialog()
     }
   }
@@ -78,39 +109,23 @@ export const Lightbox: FC = () => {
       aria-labelledby={displayedPhoto ? titleId : undefined}
       onClose={handleCloseDialog}
       onClick={handleDialogClick}
+      onKeyDown={handleDialogKeyDown}
       onTransitionEnd={handleTransitionEnd}
       className="lightbox-dialog"
     >
       {displayedPhoto ? (
-        <div className="lightbox-wrapper polaroid-frame">
+        <div className="lightbox-wrapper polaroid-frame" {...wrapperHandlers}>
           <div className="polaroid-photo-frame">
+            {isFlightAuto ? (
+              <FlightModalTimerBar progress={progress} paused={isPaused} />
+            ) : null}
             <img
               src={displayedPhoto.display}
               alt={displayedPhoto.place || displayedPhoto.filename}
               fetchPriority="high"
               className="lightbox-img"
             />
-            <button
-              type="button"
-              onClick={handleCloseDialog}
-              className="lightbox-close-btn"
-              aria-label="Cerrar"
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.25"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <line x1="18" y1="6" x2="6" y2="18" />
-                <line x1="6" y1="6" x2="18" y2="18" />
-              </svg>
-            </button>
+            <LightboxCloseButton onClick={handleCloseDialog} />
           </div>
 
           <div className="polaroid-caption">
@@ -122,39 +137,7 @@ export const Lightbox: FC = () => {
             ) : null}
           </div>
 
-          <div className="polaroid-stamp">
-            <div className="polaroid-stamp-meta">
-              <span className="polaroid-date">
-                Capturada el {formatDate(displayedPhoto.date)}
-              </span>
-              <div className="polaroid-coords">
-                <span className="polaroid-coord-item">
-                  <span className="polaroid-label">Lat</span>
-                  <span className="polaroid-value">
-                    {displayedPhoto.lat.toFixed(6)}
-                  </span>
-                </span>
-                <span className="polaroid-coord-sep" aria-hidden="true">
-                  ·
-                </span>
-                <span className="polaroid-coord-item">
-                  <span className="polaroid-label">Lon</span>
-                  <span className="polaroid-value">
-                    {displayedPhoto.lon.toFixed(6)}
-                  </span>
-                </span>
-              </div>
-            </div>
-
-            <a
-              href={`https://www.google.com/maps/search/?api=1&query=${displayedPhoto.lat},${displayedPhoto.lon}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="lightbox-maps-link"
-            >
-              Ver en Google Maps
-            </a>
-          </div>
+          <PolaroidStamp photo={displayedPhoto} />
         </div>
       ) : null}
     </dialog>
