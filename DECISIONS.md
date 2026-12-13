@@ -49,3 +49,9 @@ Este documento registra decisiones de diseño deliberadas en este repositorio qu
 - **Ubicación**: `src/pages/ExplorerPage/components/Map/Map.tsx`, `src/types/maplibre-gl-leaflet.d.ts`
 - **Tema**: Zoom continuo (`zoomSnap: 0`), `updateInterval: 16` en MapLibre GL y limpieza de `_animatingZoom` antes de `map.remove()`.
 - **Justificación**: El Modo Vuelo v3 anima el zoom frame a frame en `requestAnimationFrame` siguiendo una curva de altitud; con `zoomSnap > 0` Leaflet redondea a escalones bruscos y el throttle por defecto (`32ms`) de `@maplibre/maplibre-gl-leaflet` introduce saltos. Con `zoomSnap: 0` (manteniendo `zoomDelta: 0.5` para los botones `+/-`), `fitBounds` inicial usa `animate: false` y el cleanup limpia `_animatingZoom = false` antes de `map.remove()` para evitar errores de transición de zoom fraccionario al desmontar en tests y navegaciones rápidas.
+
+## DEC-008
+
+- **Ubicación**: `src/pages/ExplorerPage/components/Map/Map.tsx`
+- **Tema**: Fijar `setWorkerCount(1)` y capar `pixelRatio: Math.min(window.devicePixelRatio || 1, 2)` en MapLibre GL para iOS Safari.
+- **Justificación**: En Safari/iOS, `maplibre-gl` v6 eleva el pool de workers hasta 3 (`min(floor(cores/2), 3)`), provocando 3 descargas simultáneas de `maplibre-gl-worker.mjs` (~512 KB × 3) y triplicando el heap JS en WebKit. Además, en pantallas iPhone `@3x`, renderizar el canvas WebGL a `devicePixelRatio: 3` consume ~2.25× más píxeles que `@2x` (+55% de memoria GPU), elevando el riesgo de OOM/Jetsam y pérdida de contexto WebGL. Limitar a 1 worker y `pixelRatio <= 2` mantiene nitidez Retina indistinguible mientras reduce transferencia inicial, memoria JS y presión de GPU.
