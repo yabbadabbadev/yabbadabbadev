@@ -29,9 +29,20 @@ export const isValidConfigCatSdkKey = (sdkKey: string): boolean => {
   return false
 }
 
+let testLoggerOverride: configcat.IConfigCatLogger | null = null
+
+export const setFeatureFlagsTestLogger = (
+  logger: configcat.IConfigCatLogger | null,
+): void => {
+  testLoggerOverride = logger
+}
+
 const resolveLogger = (): configcat.IConfigCatLogger => {
   if (import.meta.env.MODE === 'test') {
-    return configcat.createConsoleLogger(configcat.LogLevel.Off)
+    return (
+      testLoggerOverride ??
+      configcat.createConsoleLogger(configcat.LogLevel.Off)
+    )
   }
   if (import.meta.env.DEV) {
     return configcat.createConsoleLogger(configcat.LogLevel.Info)

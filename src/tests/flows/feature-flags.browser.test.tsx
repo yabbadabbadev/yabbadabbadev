@@ -1,11 +1,13 @@
+import * as configcat from '@configcat/sdk/browser'
 import { get } from '@yabbadabbadev/pepito'
 import { mount } from '@yabbadabbadev/pepito/react'
 import { http, HttpResponse } from 'msw'
-import { afterEach, describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import { page } from 'vitest/browser'
 
 import { App } from '../../App'
 import { FEATURE_FLAGS } from '../../featureFlags'
+import { setFeatureFlagsTestLogger } from '../../featureFlags/client'
 import {
   CONFIGCAT_CDN_URL_PATTERN,
   TEST_CONFIGCAT_SDK_KEY,
@@ -15,6 +17,8 @@ import {
 
 describe('ConfigCat feature flags flow', () => {
   afterEach(() => {
+    setFeatureFlagsTestLogger(null)
+    vi.restoreAllMocks()
     window.localStorage.clear()
   })
 
@@ -143,6 +147,45 @@ describe('ConfigCat feature flags flow', () => {
     await expect
       .element(screen.getByRole('button', { name: 'Modo vuelo' }))
       .not.toBeInTheDocument()
+    await expect.network().toHaveNoUnhandledRequests({ ignore: ['/images/'] })
+  })
+
+  test('does not emit ConfigCat [1000] console error on initial cold start', async () => {
+    await page.viewport(1280, 800)
+
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    setFeatureFlagsTestLogger(
+      configcat.createConsoleLogger(configcat.LogLevel.Error),
+    )
+
+    const screen = await mount(
+      <App
+        featureFlagsSdkKey={TEST_CONFIGCAT_SDK_KEY}
+        enableLocalFlagOverrides={false}
+      />,
+      {
+        path: '/',
+        network: [
+          http.get(CONFIGCAT_CDN_URL_PATTERN, () =>
+            HttpResponse.json(
+              createConfigCatPayload({
+                [FEATURE_FLAGS.FLIGHT_MODE_ENABLED]: true,
+              }),
+            ),
+          ),
+        ],
+      },
+    )
+
+    await expect(get(TEST_CONFIGCAT_URL)).toHaveRespondedWith(200)
+    await expect
+      .element(screen.getByRole('button', { name: 'Modo vuelo' }))
+      .toBeVisible()
+
+    const configCat1000Errors = errorSpy.mock.calls.filter((args) =>
+      args.some((arg) => String(arg).includes('[1000]')),
+    )
+    expect(configCat1000Errors).toHaveLength(0)
     await expect.network().toHaveNoUnhandledRequests({ ignore: ['/images/'] })
   })
 })
