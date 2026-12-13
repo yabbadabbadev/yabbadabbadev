@@ -1,10 +1,8 @@
-export const FEATURE_FLAGS = {
-  FLIGHT_MODE_ENABLED: 'flightModeEnabled',
-} as const
+export const FEATURE_FLAGS = {} as const
 
-export const DEFAULT_FEATURE_FLAGS = {
-  [FEATURE_FLAGS.FLIGHT_MODE_ENABLED]: true,
-} as const
+export const DEFAULT_FEATURE_FLAGS = {} as const
+
+export type SupportedFeatureFlagValue = boolean | number | string
 
 export type FeatureFlagValues = {
   -readonly [
