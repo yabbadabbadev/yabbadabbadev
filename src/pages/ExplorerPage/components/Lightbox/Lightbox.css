@@ -16,17 +16,64 @@
   color: var(--polaroid-ink);
   overflow: hidden;
   overscroll-behavior: contain;
+  opacity: 0;
   transform: rotate(-1.2deg);
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 0.24s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
   box-shadow:
     0 24px 56px rgba(18, 10, 4, 0.58),
     0 6px 16px rgba(18, 10, 4, 0.32),
     inset 0 1px 0 rgba(255, 255, 255, 0.75);
 }
 
+.lightbox-dialog[open] {
+  opacity: 1;
+}
+
+@starting-style {
+  .lightbox-dialog[open] {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lightbox-dialog {
+    transform: rotate(-1.2deg) scale(0.95) translateY(8px);
+  }
+
+  .lightbox-dialog[open] {
+    transform: rotate(-1.2deg) scale(1) translateY(0);
+  }
+
+  @starting-style {
+    .lightbox-dialog[open] {
+      transform: rotate(-1.2deg) scale(0.95) translateY(8px);
+    }
+  }
+}
+
 .lightbox-dialog::backdrop {
-  background: rgba(28, 18, 10, 0.72);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(28, 18, 10, 0);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+  transition-property: background-color, display, overlay;
+  transition-duration: 0.24s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+
+.lightbox-dialog[open]::backdrop {
+  background: rgba(28, 18, 10, 0.72);
+}
+
+@starting-style {
+  .lightbox-dialog[open]::backdrop {
+    background: rgba(28, 18, 10, 0);
+  }
 }
 
 .lightbox-wrapper.polaroid-frame {
@@ -217,6 +264,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .lightbox-dialog,
+  .lightbox-dialog::backdrop {
+    transition-duration: 0.08s;
+  }
+
   .lightbox-close-btn,
   .lightbox-maps-link {
     transition: none;
@@ -239,6 +291,10 @@
     );
     transform: none;
     border-radius: 4px;
+  }
+
+  .lightbox-dialog[open] {
+    transform: none;
   }
 
   .lightbox-wrapper.polaroid-frame {

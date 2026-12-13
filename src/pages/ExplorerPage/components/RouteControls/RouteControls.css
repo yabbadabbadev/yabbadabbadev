@@ -77,6 +77,18 @@
     0 2px 6px rgba(28, 16, 8, 0.18),
     inset 0 1px 0 rgba(255, 250, 240, 0.75);
   backdrop-filter: blur(10px);
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity 0.2s ease-out,
+    translate 0.2s ease-out;
+}
+
+@starting-style {
+  .flight-dock {
+    opacity: 0;
+    translate: 0 10px;
+  }
 }
 
 .flight-dock-header {
@@ -290,6 +302,17 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .flight-dock {
+    translate: none;
+    transition-duration: 0.08s;
+  }
+
+  @starting-style {
+    .flight-dock {
+      translate: none;
+    }
+  }
+
   .route-btn,
   .flight-icon-btn,
   .flight-play-btn,

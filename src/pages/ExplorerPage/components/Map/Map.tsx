@@ -9,6 +9,7 @@ import rawMetadata from '../../../../photos-metadata.json'
 import type { PhotoMetadata } from '../../../../types'
 import { computeMinCoverZoom } from '../../../../utils/mapViewport'
 import { useExplorer } from '../ExplorerProvider'
+import { buildPinElement } from './pinElement'
 import { mountResilientMapLibreLayer } from './resilientGlLayer'
 
 import './Map.css'
@@ -21,18 +22,6 @@ setWorkerCount(1)
 const photos: PhotoMetadata[] = rawMetadata as PhotoMetadata[]
 const MAP_ATTRIBUTION =
   '&copy; <a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-
-const buildPinHtml = (photo: PhotoMetadata, index: number): string => {
-  const tiltClass = index % 2 === 0 ? 'pin-tilt-left' : 'pin-tilt-right'
-  return `
-    <div class="pin-wrapper pin-polaroid ${tiltClass}" id="pin-${photo.id}">
-      <span class="pin-pushpin" aria-hidden="true"></span>
-      <div class="pin-polaroid-frame">
-        <img src="${photo.thumbnail}" class="pin-image" alt="Thumbnail" decoding="async" width="40" height="38" />
-      </div>
-    </div>
-  `
-}
 
 export const Map: FC = () => {
   const { state, actions, meta } = useExplorer()
@@ -91,7 +80,7 @@ export const Map: FC = () => {
     const markerGroup = L.featureGroup()
     photos.forEach((photo, index) => {
       const markerIcon = L.divIcon({
-        html: buildPinHtml(photo, index),
+        html: buildPinElement(photo, index),
         className: 'custom-photo-pin',
         iconSize: [48, 58],
         iconAnchor: [24, 8],
