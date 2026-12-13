@@ -91,7 +91,6 @@ export const FeatureFlagsProvider: React.FC<FeatureFlagsProviderProps> = ({
     }
 
     setSdkConfigured(true)
-    syncFromClient(client)
 
     void client.waitForReady().then(() => {
       if (!active) return
