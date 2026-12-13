@@ -8,13 +8,13 @@ import {
 export const LOCAL_OVERRIDES_STORAGE_KEY = 'configcat_flag_overrides'
 const QUERY_PARAM_PREFIX = 'ff_'
 
-type FlagValue = FeatureFlagValues[FeatureFlagKey]
+type SupportedFlagValue = boolean | number | string
 
 const coerceFlagValue = (
   key: FeatureFlagKey,
   raw: unknown,
-): FlagValue | undefined => {
-  const defaultVal = DEFAULT_FEATURE_FLAGS[key]
+): SupportedFlagValue | undefined => {
+  const defaultVal: SupportedFlagValue = DEFAULT_FEATURE_FLAGS[key]
   if (typeof defaultVal === 'boolean') {
     if (typeof raw === 'boolean') return raw
     if (raw === 'true') return true
