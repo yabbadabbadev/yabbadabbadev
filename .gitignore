@@ -26,6 +26,9 @@ dist-ssr
 # Generated image assets
 /public/images/
 
+# Vercel local state
+.vercel
+
 # Local visual QA reports (HTML + screenshots/videos, real dir in main repo or symlink in worktrees)
 visual-tests
 
