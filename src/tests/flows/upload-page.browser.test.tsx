@@ -30,7 +30,7 @@ describe('Upload page flow', () => {
       )
 
       await expect
-        .element(screen.getByRole('heading', { level: 1, name: /Jump Around/ }))
+        .element(screen.getByRole('heading', { level: 1, name: 'Jump Around' }))
         .toBeVisible()
       expect(window.location.pathname).toBe('/')
     } finally {

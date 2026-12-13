@@ -7,9 +7,6 @@ import { App } from '../../App'
 import { OPENFREEMAP_BASE_STYLE_URL } from '../../pages/ExplorerPage/components/Map/vintageMapStyle'
 import rawMetadata from '../../photos-metadata.json'
 
-// Pepito's request matchers compare against url.pathname rather than the full cross-origin URL.
-const OPENFREEMAP_STYLE_PATH = new URL(OPENFREEMAP_BASE_STYLE_URL).pathname
-
 describe('Explorer map flow', () => {
   test('renders the antique map, brand header without upload link, photo pins, and intercepts the OpenFreeMap style', async () => {
     const screen = await mount(<App />, { path: '/' })
@@ -26,9 +23,10 @@ describe('Explorer map flow', () => {
       .element(screen.getByRole('link', { name: /subir/i }))
       .not.toBeInTheDocument()
 
-    await expect(get(OPENFREEMAP_STYLE_PATH)).toHaveBeenRequested()
-    await expect(get(OPENFREEMAP_STYLE_PATH)).toHaveBeenIntercepted()
-    await expect(get(OPENFREEMAP_STYLE_PATH)).toHaveRespondedWith(200)
+    await expect(get(OPENFREEMAP_BASE_STYLE_URL)).toHaveBeenRequested()
+    await expect(get(OPENFREEMAP_BASE_STYLE_URL)).toHaveBeenIntercepted()
+    await expect(get(OPENFREEMAP_BASE_STYLE_URL)).toHaveRespondedWith(200)
+    await expect.network().toHaveNoUnhandledRequests({ ignore: ['/images/'] })
 
     const mapContainer = document.querySelector('.explorer-map-container')
     expect(mapContainer).not.toBeNull()
@@ -50,7 +48,8 @@ describe('Explorer map flow', () => {
       ],
     })
 
-    await expect(get(OPENFREEMAP_STYLE_PATH)).toHaveRespondedWith(503)
+    await expect(get(OPENFREEMAP_BASE_STYLE_URL)).toHaveRespondedWith(503)
+    await expect.network().toHaveNoUnhandledRequests({ ignore: ['/images/'] })
 
     await expect
       .element(screen.getByRole('heading', { level: 1, name: 'Jump Around' }))
