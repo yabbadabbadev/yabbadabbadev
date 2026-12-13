@@ -40,9 +40,9 @@ Este documento registra decisiones de diseño deliberadas en este repositorio qu
 
 ## DEC-006
 
-- **Ubicación**: `src/featureFlags/client.ts`, `src/featureFlags/FeatureFlagsProvider.tsx`, `src/pages/ExplorerPage/ExplorerPage.tsx`
-- **Tema**: Uso directo de `@configcat/sdk/browser` con `FeatureFlagsProvider` propio (en lugar de `configcat-react`) y default `true` (_fail-open_) en `flightModeEnabled`.
-- **Justificación**: Encapsular `@configcat/sdk/browser` en un Provider `{ state, actions, meta }` permite arrancar sin errores ni llamadas de red cuando `VITE_CONFIGCAT_SDK_KEY` no está configurada (local/CI), evaluar flags de forma síncrona con `client.snapshot()`, soportar overrides locales en desarrollo (`LocalOverRemote`) y liberar timers en tests con `client.dispose()`. El default `true` en `flightModeEnabled` evita ocultar una funcionalidad existente ante fallos de red o ausencia de SDK key.
+- **Ubicación**: `src/featureFlags/client.ts`, `src/featureFlags/FeatureFlagsProvider.tsx`
+- **Tema**: Uso directo de `@configcat/sdk/browser` con `FeatureFlagsProvider` propio (en lugar de `configcat-react`).
+- **Justificación**: Encapsular `@configcat/sdk/browser` en un Provider `{ state, actions, meta }` permite arrancar sin errores ni llamadas de red cuando `VITE_CONFIGCAT_SDK_KEY` no está configurada (local/CI), evaluar flags de forma síncrona con `client.snapshot()`, soportar overrides locales en desarrollo (`LocalOverRemote`) y liberar timers en tests con `client.dispose()`.
 
 ## DEC-007
 

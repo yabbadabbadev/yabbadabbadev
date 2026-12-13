@@ -1,20 +1,16 @@
 import {
   DEFAULT_FEATURE_FLAGS,
-  type FeatureFlagKey,
   type FeatureFlagValues,
-  isFeatureFlagKey,
+  type SupportedFeatureFlagValue,
 } from './flags'
 
 export const LOCAL_OVERRIDES_STORAGE_KEY = 'configcat_flag_overrides'
 const QUERY_PARAM_PREFIX = 'ff_'
 
-type SupportedFlagValue = boolean | number | string
-
 const coerceFlagValue = (
-  key: FeatureFlagKey,
+  defaultVal: SupportedFeatureFlagValue,
   raw: unknown,
-): SupportedFlagValue | undefined => {
-  const defaultVal: SupportedFlagValue = DEFAULT_FEATURE_FLAGS[key]
+): SupportedFeatureFlagValue | undefined => {
   if (typeof defaultVal === 'boolean') {
     if (typeof raw === 'boolean') return raw
     if (raw === 'true') return true
@@ -35,40 +31,54 @@ const coerceFlagValue = (
   return undefined
 }
 
-export const parseOverridesFromSearch = (
+const hasOwnKey = <T extends Record<string, unknown>>(
+  obj: T,
+  key: string,
+): key is Extract<keyof T, string> =>
+  Object.prototype.hasOwnProperty.call(obj, key)
+
+export const parseOverridesFromSearch = <
+  TDefaults extends Record<string, SupportedFeatureFlagValue> =
+    FeatureFlagValues,
+>(
   search: string,
-): Partial<FeatureFlagValues> => {
-  const result: Partial<FeatureFlagValues> = {}
+  defaults: TDefaults = DEFAULT_FEATURE_FLAGS as TDefaults,
+): Partial<TDefaults> => {
+  const result: Partial<TDefaults> = {}
   const params = new URLSearchParams(search)
 
   params.forEach((rawValue, paramName) => {
     if (!paramName.startsWith(QUERY_PARAM_PREFIX)) return
     const key = paramName.slice(QUERY_PARAM_PREFIX.length)
-    if (!isFeatureFlagKey(key)) return
-    const coerced = coerceFlagValue(key, rawValue)
+    if (!hasOwnKey(defaults, key)) return
+    const coerced = coerceFlagValue(defaults[key], rawValue)
     if (coerced !== undefined) {
-      result[key] = coerced as never
+      result[key] = coerced as TDefaults[typeof key]
     }
   })
 
   return result
 }
 
-export const parseOverridesFromJson = (
+export const parseOverridesFromJson = <
+  TDefaults extends Record<string, SupportedFeatureFlagValue> =
+    FeatureFlagValues,
+>(
   rawJson: string | null,
-): Partial<FeatureFlagValues> => {
+  defaults: TDefaults = DEFAULT_FEATURE_FLAGS as TDefaults,
+): Partial<TDefaults> => {
   if (!rawJson) return {}
   try {
     const parsed: unknown = JSON.parse(rawJson)
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
       return {}
     }
-    const result: Partial<FeatureFlagValues> = {}
+    const result: Partial<TDefaults> = {}
     for (const [key, value] of Object.entries(parsed)) {
-      if (!isFeatureFlagKey(key)) continue
-      const coerced = coerceFlagValue(key, value)
+      if (!hasOwnKey(defaults, key)) continue
+      const coerced = coerceFlagValue(defaults[key], value)
       if (coerced !== undefined) {
-        result[key] = coerced as never
+        result[key] = coerced as TDefaults[typeof key]
       }
     }
     return result
@@ -77,17 +87,25 @@ export const parseOverridesFromJson = (
   }
 }
 
-export interface ResolveLocalOverridesInput {
+export interface ResolveLocalOverridesInput<
+  TDefaults extends Record<string, SupportedFeatureFlagValue> =
+    FeatureFlagValues,
+> {
   search: string
   storageJson: string | null
+  defaults?: TDefaults
 }
 
-export const resolveLocalOverrides = ({
+export const resolveLocalOverrides = <
+  TDefaults extends Record<string, SupportedFeatureFlagValue> =
+    FeatureFlagValues,
+>({
   search,
   storageJson,
-}: ResolveLocalOverridesInput): Partial<FeatureFlagValues> => ({
-  ...parseOverridesFromJson(storageJson),
-  ...parseOverridesFromSearch(search),
+  defaults = DEFAULT_FEATURE_FLAGS as TDefaults,
+}: ResolveLocalOverridesInput<TDefaults>): Partial<TDefaults> => ({
+  ...parseOverridesFromJson(storageJson, defaults),
+  ...parseOverridesFromSearch(search, defaults),
 })
 
 export const readBrowserLocalOverrides = (
