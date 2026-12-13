@@ -1,5 +1,7 @@
 import { http, HttpResponse } from 'msw'
 
+import { CONFIGCAT_CDN_URL_PATTERN, createConfigCatPayload } from './configcat'
+
 export const handlers = [
   http.get('https://tiles.openfreemap.org/styles/positron', () => {
     return HttpResponse.json({
@@ -13,5 +15,8 @@ export const handlers = [
         },
       ],
     })
+  }),
+  http.get(CONFIGCAT_CDN_URL_PATTERN, () => {
+    return HttpResponse.json(createConfigCatPayload())
   }),
 ]
