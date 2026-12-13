@@ -113,18 +113,25 @@ export const Map: FC = () => {
 
   // Center map on selected photo
   useEffect(() => {
-    if (!state.selectedPhoto || !meta.mapInstance.current) return
-    meta.lastMapStateRef.current = {
-      center: meta.mapInstance.current.getCenter(),
-      zoom: meta.mapInstance.current.getZoom(),
+    if (!state.selectedPhoto) return
+
+    if (state.photoModalSource === 'manual' && meta.mapInstance.current) {
+      meta.lastMapStateRef.current = {
+        center: meta.mapInstance.current.getCenter(),
+        zoom: meta.mapInstance.current.getZoom(),
+      }
+      meta.mapInstance.current.setView(
+        [state.selectedPhoto.lat, state.selectedPhoto.lon],
+        10,
+        { animate: true },
+      )
     }
-    meta.mapInstance.current.setView(
-      [state.selectedPhoto.lat, state.selectedPhoto.lon],
-      10,
-      { animate: true },
-    )
-    meta.dialogRef.current?.showModal()
-  }, [state.selectedPhoto, meta])
+
+    const dialog = meta.dialogRef.current
+    if (dialog && !dialog.open) {
+      dialog.showModal()
+    }
+  }, [state.selectedPhoto, state.photoModalSource, meta])
 
   return (
     <div className="explorer-map-shell">

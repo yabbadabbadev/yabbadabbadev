@@ -1,6 +1,7 @@
 import L from 'leaflet'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 
+import { FEATURE_FLAGS, useFeatureFlag } from '../featureFlags'
 import { useExplorer } from '../pages/ExplorerPage/components/ExplorerProvider'
 import type { PhotoMetadata } from '../types'
 import {
@@ -22,6 +23,7 @@ import {
 
 const ARC_STEPS = 96
 const LANDING_PAUSE_MS = 1300
+const ARRIVAL_MODAL_DELAY_MS = 500
 const REDUCED_MOTION_MAX_ZOOM = 13.5
 
 const getLegFramePadding = (
@@ -41,8 +43,18 @@ export const useRouteAnimation = (photos: PhotoMetadata[]): void => {
   const layerGroupRef = useRef<L.LayerGroup | null>(null)
   const wasOpenRef = useRef<boolean>(false)
   const isPlayingRef = useRef<boolean>(state.isPlaying)
+  const autoModalEnabled = useFeatureFlag(
+    FEATURE_FLAGS.FLIGHT_MODE_AUTO_MODAL_ENABLED,
+  )
+  const autoModalEnabledRef = useRef<boolean>(autoModalEnabled)
 
   isPlayingRef.current = state.isPlaying
+  autoModalEnabledRef.current = autoModalEnabled
+
+  const photosById = useMemo(
+    () => new Map(photos.map((photo) => [photo.id, photo])),
+    [photos],
+  )
 
   const legs = useMemo(
     () => buildRouteLegs(buildChronologicalStops(photos), ARC_STEPS),
@@ -184,15 +196,26 @@ export const useRouteAnimation = (photos: PhotoMetadata[]): void => {
       createStopDot(leg.to).addTo(routeGroup)
       setActivePinHighlight(leg.to.id)
 
-      landingTimerRef.current = window.setTimeout(() => {
-        landingTimerRef.current = null
-        if (!isPlayingRef.current) return
-        if (leg.index + 1 < legs.length) {
-          actions.goToLeg(leg.index + 1)
-        } else {
-          actions.setIsPlaying(false)
-        }
-      }, LANDING_PAUSE_MS)
+      const destinationPhoto = photosById.get(leg.to.id)
+      const shouldOpenAutoModal =
+        autoModalEnabledRef.current && destinationPhoto !== undefined
+
+      landingTimerRef.current = window.setTimeout(
+        () => {
+          landingTimerRef.current = null
+          if (!isPlayingRef.current) return
+          if (shouldOpenAutoModal && destinationPhoto) {
+            actions.openFlightArrivalModal(destinationPhoto)
+            return
+          }
+          if (leg.index + 1 < legs.length) {
+            actions.goToLeg(leg.index + 1)
+          } else {
+            actions.setIsPlaying(false)
+          }
+        },
+        shouldOpenAutoModal ? ARRIVAL_MODAL_DELAY_MS : LANDING_PAUSE_MS,
+      )
     }
 
     rafIdRef.current = window.requestAnimationFrame(step)
@@ -201,6 +224,7 @@ export const useRouteAnimation = (photos: PhotoMetadata[]): void => {
     state.activeLegIndex,
     state.legPlayRequestId,
     legs,
+    photosById,
     actions,
     meta,
     cleanupAnimation,
