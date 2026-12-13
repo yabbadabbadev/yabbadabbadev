@@ -7,6 +7,9 @@ import {
   buildRouteLegs,
   computeLegZoom,
   computeLegDurationMs,
+  computeFlightZoomProfile,
+  sampleArcPoint,
+  evaluateFlightFrame,
   interpolateRouteArc,
   calculateBearing,
 } from '../../utils/routeGeometry'
@@ -220,16 +223,139 @@ describe('routeGeometry', () => {
   })
 
   describe('computeLegDurationMs', () => {
-    it('scales duration smoothly between 1600ms and 2600ms', () => {
-      expect(computeLegDurationMs(20)).toBeGreaterThanOrEqual(1600)
-      expect(computeLegDurationMs(20)).toBeLessThanOrEqual(1800)
-      expect(computeLegDurationMs(12000)).toBe(2600)
+    it('scales duration smoothly between 3500ms and 5500ms', () => {
+      expect(computeLegDurationMs(20)).toBeGreaterThanOrEqual(3500)
+      expect(computeLegDurationMs(20)).toBeLessThanOrEqual(3600)
+      expect(computeLegDurationMs(12000)).toBe(5500)
       expect(computeLegDurationMs(2000)).toBeGreaterThan(
         computeLegDurationMs(100),
       )
       expect(computeLegDurationMs(2000)).toBeLessThan(
         computeLegDurationMs(10000),
       )
+    })
+  })
+
+  describe('computeFlightZoomProfile', () => {
+    it('keeps short hops framed tightly around fitZoom with minimal zoom-out', () => {
+      const tenerifeHop = computeFlightZoomProfile({
+        distanceKm: 7.4,
+        minZoom: 2,
+        fitZoom: 12.8,
+      })
+
+      expect(tenerifeHop.isShortHop).toBe(true)
+      expect(tenerifeHop.endpointZoom).toBeCloseTo(12.8, 2)
+      expect(tenerifeHop.cruiseZoom).toBeCloseTo(12.45, 2)
+      expect(
+        tenerifeHop.endpointZoom - tenerifeHop.cruiseZoom,
+      ).toBeLessThanOrEqual(0.4)
+    })
+
+    it('caps short hop zoom at MAX_FIT_ZOOM (13.5) and respects minZoom', () => {
+      const ultraClose = computeFlightZoomProfile({
+        distanceKm: 1.5,
+        minZoom: 2,
+        fitZoom: 16,
+      })
+      expect(ultraClose.endpointZoom).toBe(13.5)
+      expect(ultraClose.cruiseZoom).toBe(13.15)
+    })
+
+    it('zooms in at endpoints and pulls back smoothly for medium and intercontinental legs', () => {
+      const regional = computeFlightZoomProfile({
+        distanceKm: 1350,
+        minZoom: 2,
+        fitZoom: 5.5,
+      })
+      expect(regional.isShortHop).toBe(false)
+      expect(regional.endpointZoom).toBeGreaterThanOrEqual(8.8)
+      expect(regional.endpointZoom).toBeLessThanOrEqual(10.2)
+      expect(regional.cruiseZoom).toBeLessThan(regional.endpointZoom - 1)
+      expect(regional.cruiseZoom).toBeGreaterThanOrEqual(2)
+
+      const intercontinental = computeFlightZoomProfile({
+        distanceKm: 11000,
+        minZoom: 2,
+        fitZoom: 2.5,
+      })
+      expect(intercontinental.isShortHop).toBe(false)
+      expect(
+        intercontinental.endpointZoom - intercontinental.cruiseZoom,
+      ).toBeLessThanOrEqual(4.01)
+      expect(intercontinental.cruiseZoom).toBeGreaterThanOrEqual(2)
+    })
+  })
+
+  describe('sampleArcPoint', () => {
+    it('interpolates continuously between arc vertices and returns smooth drawn points', () => {
+      const arc: [number, number][] = [
+        [0, 0],
+        [0, 10],
+        [10, 10],
+      ]
+
+      const mid = sampleArcPoint(arc, 0.25)
+      expect(mid.point[0]).toBeCloseTo(0, 5)
+      expect(mid.point[1]).toBeCloseTo(5, 5)
+      expect(mid.drawnPoints).toHaveLength(2)
+      expect(mid.drawnPoints[1]).toEqual(mid.point)
+      expect(mid.bearing).toBeCloseTo(90, 1)
+
+      const end = sampleArcPoint(arc, 1)
+      expect(end.point).toEqual([10, 10])
+      expect(end.drawnPoints).toHaveLength(3)
+    })
+
+    it('handles empty and single-point arcs safely', () => {
+      expect(sampleArcPoint([], 0.5)).toEqual({
+        point: [0, 0],
+        drawnPoints: [],
+        bearing: 0,
+        bankDeg: 0,
+      })
+      expect(sampleArcPoint([[40, -3]], 0.5)).toEqual({
+        point: [40, -3],
+        drawnPoints: [[40, -3]],
+        bearing: 0,
+        bankDeg: 0,
+      })
+    })
+  })
+
+  describe('evaluateFlightFrame', () => {
+    it('peaks altitude at midpoint and smoothly blends startZoom during initial handoff', () => {
+      const profile = computeFlightZoomProfile({
+        distanceKm: 1350,
+        minZoom: 2,
+        fitZoom: 5.5,
+      })
+
+      const atStart = evaluateFlightFrame({
+        progress: 0,
+        profile,
+        startZoom: 12,
+        minZoom: 2,
+      })
+      const atMid = evaluateFlightFrame({
+        progress: 0.5,
+        profile,
+        startZoom: 12,
+        minZoom: 2,
+      })
+      const atEnd = evaluateFlightFrame({
+        progress: 1,
+        profile,
+        startZoom: 12,
+        minZoom: 2,
+      })
+
+      expect(atStart.altitude).toBeCloseTo(0, 5)
+      expect(atStart.zoom).toBeCloseTo(12, 3)
+      expect(atMid.altitude).toBeCloseTo(1, 5)
+      expect(atMid.zoom).toBeCloseTo(profile.cruiseZoom, 3)
+      expect(atEnd.altitude).toBeCloseTo(0, 5)
+      expect(atEnd.zoom).toBeCloseTo(profile.endpointZoom, 3)
     })
   })
 })
