@@ -1,18 +1,21 @@
-import type React from 'react'
 import {
   useCallback,
   useEffect,
   useRef,
   useState,
   useSyncExternalStore,
+  type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
 } from 'react'
+
+type PointerHandler = (event: ReactPointerEvent<HTMLDivElement>) => void
 
 interface UseFlightModalPauseOptions {
   active: boolean
   resetKey: string | null
 }
 
-interface InteractionPauseState {
+interface PauseState {
   token: string
   mouseHovered: boolean
   touchHeld: boolean
@@ -22,18 +25,18 @@ interface InteractionPauseState {
 export interface UseFlightModalPauseResult {
   isPaused: boolean
   wrapperHandlers: {
-    onPointerEnter: (event: React.PointerEvent<HTMLDivElement>) => void
-    onPointerLeave: (event: React.PointerEvent<HTMLDivElement>) => void
-    onPointerDown: (event: React.PointerEvent<HTMLDivElement>) => void
-    onPointerUp: (event: React.PointerEvent<HTMLDivElement>) => void
-    onPointerCancel: (event: React.PointerEvent<HTMLDivElement>) => void
+    onPointerEnter: PointerHandler
+    onPointerLeave: PointerHandler
+    onPointerDown: PointerHandler
+    onPointerUp: PointerHandler
+    onPointerCancel: PointerHandler
   }
-  handleDialogKeyDown: (event: React.KeyboardEvent<HTMLDialogElement>) => void
+  handleDialogKeyDown: (event: KeyboardEvent<HTMLDialogElement>) => void
 }
 
-const isInteractiveTarget = (target: EventTarget | null): boolean =>
-  target instanceof HTMLElement &&
-  target.closest('button, a, input, select, textarea, [role="button"]') !== null
+const INTERACTIVE = 'button, a, input, select, textarea, [role="button"]'
+const isInteractive = (target: EventTarget | null): boolean =>
+  target instanceof HTMLElement && target.closest(INTERACTIVE) !== null
 
 const subscribeWindowActivity = (onChange: () => void): (() => void) => {
   document.addEventListener('visibilitychange', onChange)
@@ -46,10 +49,10 @@ const subscribeWindowActivity = (onChange: () => void): (() => void) => {
   }
 }
 
-const getWindowInactiveSnapshot = (): boolean =>
+const isWindowHiddenOrBlurred = (): boolean =>
   typeof document !== 'undefined' && (document.hidden || !document.hasFocus())
 
-const createEmptyPauseState = (token: string): InteractionPauseState => ({
+const emptyState = (token: string): PauseState => ({
   token,
   mouseHovered: false,
   touchHeld: false,
@@ -61,94 +64,83 @@ export const useFlightModalPause = ({
   resetKey,
 }: UseFlightModalPauseOptions): UseFlightModalPauseResult => {
   const token = `${active}:${resetKey ?? ''}`
-  const [pauseState, setPauseState] = useState<InteractionPauseState>(() =>
-    createEmptyPauseState(token),
-  )
-  const activeTouchPointersRef = useRef<Set<number>>(new Set())
+  const [state, setState] = useState(() => emptyState(token))
+  const touchPointersRef = useRef(new Set<number>())
 
   const isWindowInactive = useSyncExternalStore(
     subscribeWindowActivity,
-    getWindowInactiveSnapshot,
+    isWindowHiddenOrBlurred,
     () => false,
   )
 
-  useEffect(() => {
-    activeTouchPointersRef.current.clear()
-  }, [token])
-
-  const updateInteraction = useCallback(
-    (
-      updater: (
-        current: InteractionPauseState,
-      ) => Partial<InteractionPauseState>,
-    ): void => {
-      setPauseState((prev) => {
-        const base = prev.token === token ? prev : createEmptyPauseState(token)
-        return { ...base, ...updater(base) }
+  const patchState = useCallback(
+    (patch: (s: PauseState) => Partial<PauseState>): void => {
+      setState((prev) => {
+        const base = prev.token === token ? prev : emptyState(token)
+        return { ...base, ...patch(base) }
       })
     },
     [token],
   )
 
-  const setMouseHovered = useCallback(
-    (hovered: boolean) =>
-      (event: React.PointerEvent<HTMLDivElement>): void => {
-        if (active && event.pointerType === 'mouse') {
-          updateInteraction(() => ({ mouseHovered: hovered }))
-        }
-      },
-    [active, updateInteraction],
-  )
-
-  const onPointerDown = useCallback(
-    (event: React.PointerEvent<HTMLDivElement>): void => {
-      if (!active || event.pointerType === 'mouse') return
-      activeTouchPointersRef.current.add(event.pointerId)
-      updateInteraction(() => ({ touchHeld: true }))
+  const releasePointer = useCallback(
+    (pointerId: number, pointerType: string): void => {
+      if (!active || pointerType === 'mouse') return
+      if (!touchPointersRef.current.delete(pointerId)) return
+      patchState(() => ({ touchHeld: touchPointersRef.current.size > 0 }))
     },
-    [active, updateInteraction],
+    [active, patchState],
   )
 
-  const onPointerRelease = useCallback(
-    (event: React.PointerEvent<HTMLDivElement>): void => {
-      if (!active || event.pointerType === 'mouse') return
-      activeTouchPointersRef.current.delete(event.pointerId)
-      const touchHeld = activeTouchPointersRef.current.size > 0
-      updateInteraction(() => ({ touchHeld }))
-    },
-    [active, updateInteraction],
-  )
+  useEffect(() => {
+    touchPointersRef.current.clear()
+    if (!active) return
+    const onWinRelease = (e: PointerEvent): void =>
+      releasePointer(e.pointerId, e.pointerType)
+    window.addEventListener('pointerup', onWinRelease)
+    window.addEventListener('pointercancel', onWinRelease)
+    return () => {
+      window.removeEventListener('pointerup', onWinRelease)
+      window.removeEventListener('pointercancel', onWinRelease)
+    }
+  }, [active, token, releasePointer])
 
-  const handleDialogKeyDown = useCallback(
-    (event: React.KeyboardEvent<HTMLDialogElement>): void => {
-      if (!active || event.key === 'Escape') return
-      if (
-        event.key === 'p' ||
-        event.key === 'P' ||
-        (event.key === ' ' && !isInteractiveTarget(event.target))
-      ) {
-        event.preventDefault()
-        updateInteraction((cur) => ({ keyboardPaused: !cur.keyboardPaused }))
-      }
-    },
-    [active, updateInteraction],
-  )
+  const onHover =
+    (mouseHovered: boolean): PointerHandler =>
+    (e): void => {
+      if (active && e.pointerType === 'mouse')
+        patchState(() => ({ mouseHovered }))
+    }
 
-  const cur = pauseState.token === token ? pauseState : null
-  const isPaused =
-    active &&
-    Boolean(
-      cur?.mouseHovered ||
-      cur?.touchHeld ||
-      cur?.keyboardPaused ||
-      isWindowInactive,
-    )
+  const onPointerDown: PointerHandler = (e): void => {
+    if (!active || e.pointerType === 'mouse') return
+    touchPointersRef.current.add(e.pointerId)
+    patchState(() => ({ touchHeld: true }))
+  }
+
+  const onPointerRelease: PointerHandler = (e): void =>
+    releasePointer(e.pointerId, e.pointerType)
+
+  const handleDialogKeyDown = (e: KeyboardEvent<HTMLDialogElement>): void => {
+    if (!active || e.key === 'Escape') return
+    const isPauseKey =
+      e.key.toLowerCase() === 'p' || (e.key === ' ' && !isInteractive(e.target))
+    if (!isPauseKey) return
+    e.preventDefault()
+    if (!e.repeat)
+      patchState((cur) => ({ keyboardPaused: !cur.keyboardPaused }))
+  }
+
+  const cur = state.token === token ? state : null
+  const interactionPaused =
+    cur?.mouseHovered || cur?.touchHeld || cur?.keyboardPaused
+  const isPaused = active && Boolean(interactionPaused || isWindowInactive)
 
   return {
     isPaused,
     wrapperHandlers: {
-      onPointerEnter: setMouseHovered(true),
-      onPointerLeave: setMouseHovered(false),
+      onPointerEnter: onHover(true),
+      onPointerLeave: onHover(false),
       onPointerDown,
       onPointerUp: onPointerRelease,
       onPointerCancel: onPointerRelease,
