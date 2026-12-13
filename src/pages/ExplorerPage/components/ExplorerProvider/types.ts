@@ -3,8 +3,11 @@ import type React from 'react'
 
 import type { PhotoMetadata } from '../../../../types'
 
+export type PhotoModalSource = 'manual' | 'flight-auto' | null
+
 export interface ExplorerState {
   selectedPhoto: PhotoMetadata | null
+  photoModalSource: PhotoModalSource
   flightModeOpen: boolean
   isPlaying: boolean
   activeLegIndex: number
@@ -15,6 +18,8 @@ export interface ExplorerState {
 
 export interface ExplorerActions {
   setSelectedPhoto: (photo: PhotoMetadata | null) => void
+  openFlightArrivalModal: (photo: PhotoMetadata) => void
+  completeFlightModal: () => void
   openFlightMode: () => void
   closeFlightMode: () => void
   togglePlay: () => void

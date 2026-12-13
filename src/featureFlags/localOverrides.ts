@@ -42,7 +42,7 @@ export const parseOverridesFromSearch = <
     FeatureFlagValues,
 >(
   search: string,
-  defaults: TDefaults = DEFAULT_FEATURE_FLAGS as TDefaults,
+  defaults: TDefaults = DEFAULT_FEATURE_FLAGS as unknown as TDefaults,
 ): Partial<TDefaults> => {
   const result: Partial<TDefaults> = {}
   const params = new URLSearchParams(search)
@@ -65,7 +65,7 @@ export const parseOverridesFromJson = <
     FeatureFlagValues,
 >(
   rawJson: string | null,
-  defaults: TDefaults = DEFAULT_FEATURE_FLAGS as TDefaults,
+  defaults: TDefaults = DEFAULT_FEATURE_FLAGS as unknown as TDefaults,
 ): Partial<TDefaults> => {
   if (!rawJson) return {}
   try {
@@ -102,7 +102,7 @@ export const resolveLocalOverrides = <
 >({
   search,
   storageJson,
-  defaults = DEFAULT_FEATURE_FLAGS as TDefaults,
+  defaults = DEFAULT_FEATURE_FLAGS as unknown as TDefaults,
 }: ResolveLocalOverridesInput<TDefaults>): Partial<TDefaults> => ({
   ...parseOverridesFromJson(storageJson, defaults),
   ...parseOverridesFromSearch(search, defaults),
