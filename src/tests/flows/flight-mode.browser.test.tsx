@@ -11,7 +11,11 @@ import {
 } from '../../utils/routeGeometry'
 
 const photos = rawMetadata as PhotoMetadata[]
-const totalLegs = buildRouteLegs(buildChronologicalStops(photos)).length
+const legs = buildRouteLegs(buildChronologicalStops(photos))
+const totalLegs = legs.length
+const tenerifeShortHop = legs.find(
+  (leg) => leg.from.id === 'IMG_5309' && leg.to.id === 'IMG_5383',
+)
 
 describe('Flight mode flow', () => {
   test('opens the flight dock, navigates across legs via buttons and slider, toggles playback, pauses on photo click, and closes cleanly', async () => {
@@ -90,5 +94,61 @@ describe('Flight mode flow', () => {
     await expect
       .element(screen.getByRole('button', { name: 'Modo vuelo' }))
       .toBeVisible()
+  })
+
+  test('renders the vintage DC-3 plane marker and frames the Tenerife short hop via slider', async () => {
+    expect(tenerifeShortHop).toBeDefined()
+    if (!tenerifeShortHop) return
+
+    await page.viewport(1280, 800)
+    const screen = await mount(<App />, { path: '/' })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Modo vuelo' }))
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Pausar película' }),
+    )
+
+    // Verify vintage DC-3 plane marker layers are rendered in the DOM
+    await expect
+      .poll(() => document.querySelector('.route-plane-stage'))
+      .not.toBeNull()
+    expect(document.querySelector('.route-plane-shadow')).not.toBeNull()
+    expect(document.querySelector('.route-plane-rotator')).not.toBeNull()
+
+    // Jump via slider to the Tenerife short hop (Taganana -> Roque de las bodegas)
+    const slider = screen.getByRole('slider', {
+      name: 'Seleccionar salto de la ruta',
+    })
+    await userEvent.fill(slider, String(tenerifeShortHop.index))
+
+    const status = screen.getByRole('status')
+    await expect
+      .element(
+        status.getByText(`${tenerifeShortHop.index + 1} / ${totalLegs}`, {
+          exact: true,
+        }),
+      )
+      .toBeVisible()
+    await expect
+      .element(status.getByText(tenerifeShortHop.label, { exact: true }))
+      .toBeVisible()
+
+    // Plane marker and both Tenerife pins remain present in the DOM
+    await expect
+      .poll(() => document.querySelector('.route-plane-stage'))
+      .not.toBeNull()
+    expect(
+      document.getElementById(`pin-${tenerifeShortHop.from.id}`),
+    ).not.toBeNull()
+    expect(
+      document.getElementById(`pin-${tenerifeShortHop.to.id}`),
+    ).not.toBeNull()
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Cerrar modo vuelo' }),
+    )
+    await expect
+      .poll(() => document.querySelector('.route-plane-stage'))
+      .toBeNull()
   })
 })

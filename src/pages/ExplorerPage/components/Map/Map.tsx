@@ -40,7 +40,7 @@ export const Map: FC = () => {
 
     const map = L.map(container, {
       zoomControl: false,
-      zoomSnap: 0.25,
+      zoomSnap: 0,
       zoomDelta: 0.5,
       minZoom: initialMinZoom,
       maxBounds: verticalWorldBounds,
@@ -73,6 +73,7 @@ export const Map: FC = () => {
       L.maplibreGL({
         style: vintageStyle as unknown as StyleSpecification | string,
         attribution: MAP_ATTRIBUTION,
+        updateInterval: 16,
       }).addTo(map)
     })
 
@@ -115,6 +116,8 @@ export const Map: FC = () => {
     return () => {
       isMounted = false
       resizeObserver?.disconnect()
+      const mapWithZoomState = map as L.Map & { _animatingZoom?: boolean }
+      mapWithZoomState._animatingZoom = false
       map.remove()
       meta.mapInstance.current = null
     }
