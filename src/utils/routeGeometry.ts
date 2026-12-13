@@ -94,7 +94,7 @@ export const haversineKm = (a: RoutePoint, b: RoutePoint): number => {
 export const buildChronologicalStops = (
   photos: PhotoMetadata[],
 ): RouteStop[] => {
-  const sorted = [...photos].sort((a, b) => {
+  const sorted = photos.toSorted((a, b) => {
     const byDate = a.date.localeCompare(b.date)
     return byDate !== 0 ? byDate : a.id.localeCompare(b.id)
   })

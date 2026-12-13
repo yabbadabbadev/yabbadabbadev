@@ -1,11 +1,14 @@
-import type React from 'react'
+import { useId, type FC, type MouseEvent } from 'react'
 
 import { useExplorer } from '../ExplorerProvider'
 
 import './Lightbox.css'
 
-export const Lightbox: React.FC = () => {
+const CLOSED_BY_ANY_ATTR: Record<string, string> = { closedby: 'any' }
+
+export const Lightbox: FC = () => {
   const { state, actions, meta } = useExplorer()
+  const titleId = useId()
 
   const formatDate = (dateStr: string): string => {
     const d = new Date(dateStr)
@@ -29,10 +32,20 @@ export const Lightbox: React.FC = () => {
     }
   }
 
-  const handleDialogClick = (
-    event: React.MouseEvent<HTMLDialogElement>,
-  ): void => {
-    if (event.target === meta.dialogRef.current) {
+  // Fallback light-dismiss for browsers without native <dialog closedby="any"> (e.g. Safari)
+  const handleDialogClick = (event: MouseEvent<HTMLDialogElement>): void => {
+    const dialog = meta.dialogRef.current
+    if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return
+    if (event.target !== dialog) return
+
+    const rect = dialog.getBoundingClientRect()
+    const isInsideDialog =
+      rect.top <= event.clientY &&
+      event.clientY <= rect.top + rect.height &&
+      rect.left <= event.clientX &&
+      event.clientX <= rect.left + rect.width
+
+    if (!isInsideDialog) {
       handleCloseDialog()
     }
   }
@@ -40,6 +53,8 @@ export const Lightbox: React.FC = () => {
   return (
     <dialog
       ref={meta.dialogRef}
+      {...CLOSED_BY_ANY_ATTR}
+      aria-labelledby={state.selectedPhoto ? titleId : undefined}
       onClose={handleCloseDialog}
       onClick={handleDialogClick}
       className="lightbox-dialog"
@@ -50,6 +65,7 @@ export const Lightbox: React.FC = () => {
             <img
               src={state.selectedPhoto.display}
               alt={state.selectedPhoto.place || state.selectedPhoto.filename}
+              fetchPriority="high"
               className="lightbox-img"
             />
             <button
@@ -76,7 +92,7 @@ export const Lightbox: React.FC = () => {
           </div>
 
           <div className="polaroid-caption">
-            <h2 className="polaroid-place">
+            <h2 id={titleId} className="polaroid-place">
               {state.selectedPhoto.place || state.selectedPhoto.filename}
             </h2>
             {state.selectedPhoto.comment ? (
