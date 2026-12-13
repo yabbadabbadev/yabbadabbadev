@@ -3,13 +3,8 @@ import { playwright } from '@vitest/browser-playwright'
 import { defineConfig } from 'vitest/config'
 
 const NODE_TEST_FILES = [
-  'src/pages/__tests__/process-images.test.ts',
-  'src/pages/__tests__/upload-photos-skill.test.js',
-  'src/pages/__tests__/visual-tests-link.test.js',
-  'src/pages/__tests__/routeGeometry.test.ts',
-  'src/pages/__tests__/mapViewport.test.ts',
-  'api/__tests__/ff-telemetry.test.ts',
-  'api/__tests__/cleanup-retired-flags.test.ts',
+  'src/pages/__tests__/**/*.{test,spec}.{js,ts}',
+  'api/__tests__/**/*.{test,spec}.{js,ts}',
 ]
 
 // https://vite.dev/config/
