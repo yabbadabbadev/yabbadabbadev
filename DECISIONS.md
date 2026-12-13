@@ -43,3 +43,9 @@ Este documento registra decisiones de diseño deliberadas en este repositorio qu
 - **Ubicación**: `src/featureFlags/client.ts`, `src/featureFlags/FeatureFlagsProvider.tsx`, `src/pages/ExplorerPage/ExplorerPage.tsx`
 - **Tema**: Uso directo de `@configcat/sdk/browser` con `FeatureFlagsProvider` propio (en lugar de `configcat-react`) y default `true` (_fail-open_) en `flightModeEnabled`.
 - **Justificación**: Encapsular `@configcat/sdk/browser` en un Provider `{ state, actions, meta }` permite arrancar sin errores ni llamadas de red cuando `VITE_CONFIGCAT_SDK_KEY` no está configurada (local/CI), evaluar flags de forma síncrona con `client.snapshot()`, soportar overrides locales en desarrollo (`LocalOverRemote`) y liberar timers en tests con `client.dispose()`. El default `true` en `flightModeEnabled` evita ocultar una funcionalidad existente ante fallos de red o ausencia de SDK key.
+
+## DEC-007
+
+- **Ubicación**: `src/pages/ExplorerPage/components/Map/Map.tsx`, `src/types/maplibre-gl-leaflet.d.ts`
+- **Tema**: Zoom continuo (`zoomSnap: 0`), `updateInterval: 16` en MapLibre GL y limpieza de `_animatingZoom` antes de `map.remove()`.
+- **Justificación**: El Modo Vuelo v3 anima el zoom frame a frame en `requestAnimationFrame` siguiendo una curva de altitud; con `zoomSnap > 0` Leaflet redondea a escalones bruscos y el throttle por defecto (`32ms`) de `@maplibre/maplibre-gl-leaflet` introduce saltos. Con `zoomSnap: 0` (manteniendo `zoomDelta: 0.5` para los botones `+/-`), `fitBounds` inicial usa `animate: false` y el cleanup limpia `_animatingZoom = false` antes de `map.remove()` para evitar errores de transición de zoom fraccionario al desmontar en tests y navegaciones rápidas.
