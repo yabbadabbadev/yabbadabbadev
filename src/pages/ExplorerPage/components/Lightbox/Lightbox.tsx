@@ -1,25 +1,35 @@
-import { useId, type FC, type MouseEvent } from 'react'
+import {
+  useId,
+  useState,
+  type FC,
+  type MouseEvent,
+  type TransitionEvent,
+} from 'react'
 
+import type { PhotoMetadata } from '../../../../types'
 import { useExplorer } from '../ExplorerProvider'
 
 import './Lightbox.css'
 
 const CLOSED_BY_ANY_ATTR: Record<string, string> = { closedby: 'any' }
 
+const formatDate = (dateStr: string): string =>
+  new Date(dateStr).toLocaleDateString('es-ES', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  })
+
 export const Lightbox: FC = () => {
   const { state, actions, meta } = useExplorer()
   const titleId = useId()
-
-  const formatDate = (dateStr: string): string => {
-    const d = new Date(dateStr)
-    return d.toLocaleDateString('es-ES', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    })
-  }
+  const [closingPhoto, setClosingPhoto] = useState<PhotoMetadata | null>(null)
+  const displayedPhoto = state.selectedPhoto ?? closingPhoto
 
   const handleCloseDialog = (): void => {
+    if (state.selectedPhoto) {
+      setClosingPhoto(state.selectedPhoto)
+    }
     meta.dialogRef.current?.close()
     actions.setSelectedPhoto(null)
     if (meta.mapInstance.current && meta.lastMapStateRef.current) {
@@ -29,6 +39,17 @@ export const Lightbox: FC = () => {
         { animate: true },
       )
       meta.lastMapStateRef.current = null
+    }
+  }
+
+  const handleTransitionEnd = (
+    event: TransitionEvent<HTMLDialogElement>,
+  ): void => {
+    if (
+      event.target === meta.dialogRef.current &&
+      !meta.dialogRef.current.open
+    ) {
+      setClosingPhoto(null)
     }
   }
 
@@ -54,17 +75,18 @@ export const Lightbox: FC = () => {
     <dialog
       ref={meta.dialogRef}
       {...CLOSED_BY_ANY_ATTR}
-      aria-labelledby={state.selectedPhoto ? titleId : undefined}
+      aria-labelledby={displayedPhoto ? titleId : undefined}
       onClose={handleCloseDialog}
       onClick={handleDialogClick}
+      onTransitionEnd={handleTransitionEnd}
       className="lightbox-dialog"
     >
-      {state.selectedPhoto ? (
+      {displayedPhoto ? (
         <div className="lightbox-wrapper polaroid-frame">
           <div className="polaroid-photo-frame">
             <img
-              src={state.selectedPhoto.display}
-              alt={state.selectedPhoto.place || state.selectedPhoto.filename}
+              src={displayedPhoto.display}
+              alt={displayedPhoto.place || displayedPhoto.filename}
               fetchPriority="high"
               className="lightbox-img"
             />
@@ -93,23 +115,23 @@ export const Lightbox: FC = () => {
 
           <div className="polaroid-caption">
             <h2 id={titleId} className="polaroid-place">
-              {state.selectedPhoto.place || state.selectedPhoto.filename}
+              {displayedPhoto.place || displayedPhoto.filename}
             </h2>
-            {state.selectedPhoto.comment ? (
-              <p className="polaroid-comment">{state.selectedPhoto.comment}</p>
+            {displayedPhoto.comment ? (
+              <p className="polaroid-comment">{displayedPhoto.comment}</p>
             ) : null}
           </div>
 
           <div className="polaroid-stamp">
             <div className="polaroid-stamp-meta">
               <span className="polaroid-date">
-                Capturada el {formatDate(state.selectedPhoto.date)}
+                Capturada el {formatDate(displayedPhoto.date)}
               </span>
               <div className="polaroid-coords">
                 <span className="polaroid-coord-item">
                   <span className="polaroid-label">Lat</span>
                   <span className="polaroid-value">
-                    {state.selectedPhoto.lat.toFixed(6)}
+                    {displayedPhoto.lat.toFixed(6)}
                   </span>
                 </span>
                 <span className="polaroid-coord-sep" aria-hidden="true">
@@ -118,14 +140,14 @@ export const Lightbox: FC = () => {
                 <span className="polaroid-coord-item">
                   <span className="polaroid-label">Lon</span>
                   <span className="polaroid-value">
-                    {state.selectedPhoto.lon.toFixed(6)}
+                    {displayedPhoto.lon.toFixed(6)}
                   </span>
                 </span>
               </div>
             </div>
 
             <a
-              href={`https://www.google.com/maps/search/?api=1&query=${state.selectedPhoto.lat},${state.selectedPhoto.lon}`}
+              href={`https://www.google.com/maps/search/?api=1&query=${displayedPhoto.lat},${displayedPhoto.lon}`}
               target="_blank"
               rel="noopener noreferrer"
               className="lightbox-maps-link"
