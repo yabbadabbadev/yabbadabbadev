@@ -5,6 +5,7 @@ import {
   DEFAULT_FEATURE_FLAGS,
   FEATURE_FLAG_KEYS,
   type FeatureFlagValues,
+  type SupportedFeatureFlagValue,
 } from './flags'
 
 const SDK_KEY_SEGMENT_LENGTH = 22
@@ -101,14 +102,16 @@ export const evaluateFlagsFromClient = (
   user: User,
 ): FeatureFlagValues => {
   const snapshot = client.snapshot()
-  const evaluated = { ...DEFAULT_FEATURE_FLAGS } as FeatureFlagValues
-
-  for (const key of FEATURE_FLAG_KEYS) {
-    const defaultValue = DEFAULT_FEATURE_FLAGS[key]
-    evaluated[key] = snapshot.getValue(key, defaultValue, user) as never
+  const evaluated: Record<string, SupportedFeatureFlagValue> = {
+    ...DEFAULT_FEATURE_FLAGS,
   }
 
-  return evaluated
+  for (const key of FEATURE_FLAG_KEYS) {
+    const defaultValue: SupportedFeatureFlagValue = DEFAULT_FEATURE_FLAGS[key]
+    evaluated[key] = snapshot.getValue(key, defaultValue, user)
+  }
+
+  return evaluated as FeatureFlagValues
 }
 
 export const areFlagsEqual = (

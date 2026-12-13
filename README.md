@@ -61,20 +61,17 @@ Feature flags are managed with **ConfigCat** (`@configcat/sdk/browser`) using th
 
 ### Active Flags
 
-- `flightModeEnabled` (`boolean`, default `true`): toggles the flight mode controls (`<RouteControls />`) on the explorer map. If disabled remotely while flight mode is open, flight mode closes cleanly.
+None currently active (`FEATURE_FLAGS` / `DEFAULT_FEATURE_FLAGS` in `src/featureFlags/flags.ts` are empty).
 
 ### Local Dev Overrides
 
-In development (`import.meta.env.DEV`), you can override any known flag locally without touching the ConfigCat dashboard (`LocalOverRemote`):
+In development (`import.meta.env.DEV`), you can override any registered flag locally without touching the ConfigCat dashboard (`LocalOverRemote`):
 
-- **Query string:** append `?ff_flightModeEnabled=false` (or `true`) to the URL.
+- **Query string:** append `?ff_<flagKey>=false` (or `true`) to the URL.
 - **`localStorage`:** run in DevTools console:
 
   ```js
-  localStorage.setItem(
-    'configcat_flag_overrides',
-    '{"flightModeEnabled":false}',
-  )
+  localStorage.setItem('configcat_flag_overrides', '{"myFlagKey":false}')
   ```
 
 ### Adding a New Flag

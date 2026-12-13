@@ -6,7 +6,6 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import { page } from 'vitest/browser'
 
 import { App } from '../../App'
-import { FEATURE_FLAGS } from '../../featureFlags'
 import { setFeatureFlagsTestLogger } from '../../featureFlags/client'
 import {
   CONFIGCAT_CDN_URL_PATTERN,
@@ -36,7 +35,7 @@ describe('ConfigCat feature flags flow', () => {
     await expect.network().toHaveNoUnhandledRequests({ ignore: ['/images/'] })
   })
 
-  test('hides flight mode controls when ConfigCat returns flightModeEnabled=false', async () => {
+  test('fetches ConfigCat config when SDK key is provided and keeps flight mode always enabled', async () => {
     await page.viewport(1280, 800)
 
     const screen = await mount(
@@ -48,11 +47,7 @@ describe('ConfigCat feature flags flow', () => {
         path: '/',
         network: [
           http.get(CONFIGCAT_CDN_URL_PATTERN, () =>
-            HttpResponse.json(
-              createConfigCatPayload({
-                [FEATURE_FLAGS.FLIGHT_MODE_ENABLED]: false,
-              }),
-            ),
+            HttpResponse.json(createConfigCatPayload()),
           ),
         ],
       },
@@ -63,40 +58,11 @@ describe('ConfigCat feature flags flow', () => {
     await expect(get(TEST_CONFIGCAT_URL)).toHaveRespondedWith(200)
     await expect
       .element(screen.getByRole('button', { name: 'Modo vuelo' }))
-      .not.toBeInTheDocument()
-    await expect.network().toHaveNoUnhandledRequests({ ignore: ['/images/'] })
-  })
-
-  test('shows flight mode controls when ConfigCat returns flightModeEnabled=true', async () => {
-    await page.viewport(1280, 800)
-
-    const screen = await mount(
-      <App
-        featureFlagsSdkKey={TEST_CONFIGCAT_SDK_KEY}
-        enableLocalFlagOverrides={false}
-      />,
-      {
-        path: '/',
-        network: [
-          http.get(CONFIGCAT_CDN_URL_PATTERN, () =>
-            HttpResponse.json(
-              createConfigCatPayload({
-                [FEATURE_FLAGS.FLIGHT_MODE_ENABLED]: true,
-              }),
-            ),
-          ),
-        ],
-      },
-    )
-
-    await expect(get(TEST_CONFIGCAT_URL)).toHaveRespondedWith(200)
-    await expect
-      .element(screen.getByRole('button', { name: 'Modo vuelo' }))
       .toBeVisible()
     await expect.network().toHaveNoUnhandledRequests({ ignore: ['/images/'] })
   })
 
-  test('degrades safely to default (visible) when ConfigCat responds with HTTP 500', async () => {
+  test('degrades safely when ConfigCat responds with HTTP 500', async () => {
     await page.viewport(1280, 800)
 
     const screen = await mount(
@@ -122,34 +88,6 @@ describe('ConfigCat feature flags flow', () => {
     await expect.network().toHaveNoUnhandledRequests({ ignore: ['/images/'] })
   })
 
-  test('applies local dev query override over remote ConfigCat flag (LocalOverRemote)', async () => {
-    await page.viewport(1280, 800)
-
-    const screen = await mount(
-      <App
-        featureFlagsSdkKey={TEST_CONFIGCAT_SDK_KEY}
-        enableLocalFlagOverrides={true}
-      />,
-      {
-        path: `/?ff_${FEATURE_FLAGS.FLIGHT_MODE_ENABLED}=false`,
-        network: [
-          http.get(CONFIGCAT_CDN_URL_PATTERN, () =>
-            HttpResponse.json(
-              createConfigCatPayload({
-                [FEATURE_FLAGS.FLIGHT_MODE_ENABLED]: true,
-              }),
-            ),
-          ),
-        ],
-      },
-    )
-
-    await expect
-      .element(screen.getByRole('button', { name: 'Modo vuelo' }))
-      .not.toBeInTheDocument()
-    await expect.network().toHaveNoUnhandledRequests({ ignore: ['/images/'] })
-  })
-
   test('does not emit ConfigCat [1000] console error on initial cold start', async () => {
     await page.viewport(1280, 800)
 
@@ -167,11 +105,7 @@ describe('ConfigCat feature flags flow', () => {
         path: '/',
         network: [
           http.get(CONFIGCAT_CDN_URL_PATTERN, () =>
-            HttpResponse.json(
-              createConfigCatPayload({
-                [FEATURE_FLAGS.FLIGHT_MODE_ENABLED]: true,
-              }),
-            ),
+            HttpResponse.json(createConfigCatPayload()),
           ),
         ],
       },
