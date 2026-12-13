@@ -8,6 +8,7 @@ const NODE_TEST_FILES = [
   'src/pages/__tests__/visual-tests-link.test.js',
   'src/pages/__tests__/routeGeometry.test.ts',
   'src/pages/__tests__/mapViewport.test.ts',
+  'src/pages/__tests__/localOverrides.test.ts',
 ]
 
 // https://vite.dev/config/
