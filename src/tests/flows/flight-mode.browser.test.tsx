@@ -306,6 +306,146 @@ describe('Flight mode flow', () => {
       .not.toBeInTheDocument()
   })
 
+  test('ignores repeated keydown events when toggling countdown pause with p', async () => {
+    await page.viewport(1280, 800)
+    const screen = await mount(
+      <App
+        featureFlagsSdkKey={TEST_CONFIGCAT_SDK_KEY}
+        enableLocalFlagOverrides={false}
+      />,
+      {
+        path: '/',
+        network: [
+          http.get(CONFIGCAT_CDN_URL_PATTERN, () =>
+            HttpResponse.json(
+              createConfigCatPayload({
+                [FEATURE_FLAGS.FLIGHT_MODE_AUTO_MODAL_ENABLED]: true,
+              }),
+            ),
+          ),
+        ],
+      },
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'Modo vuelo' }))
+
+    const dialog = screen.getByRole('dialog', { includeHidden: true })
+    await expect.element(dialog, { timeout: 10000 }).toBeVisible()
+
+    const dialogEl = document.querySelector('dialog.lightbox-dialog')
+    expect(dialogEl).not.toBeNull()
+
+    const isTimerPaused = (): boolean =>
+      document
+        .querySelector('[data-testid="flight-modal-timer"]')
+        ?.classList.contains('is-paused') ?? false
+
+    // First non-repeated press of "p" pauses the countdown
+    dialogEl?.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'p',
+        repeat: false,
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
+    await expect.poll(isTimerPaused).toBe(true)
+
+    // Repeated keydown while holding "p" keeps the countdown paused
+    dialogEl?.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'p',
+        repeat: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
+    await expect.poll(isTimerPaused).toBe(true)
+
+    // Second non-repeated press of "p" resumes the countdown
+    dialogEl?.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'p',
+        repeat: false,
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
+    await expect.poll(isTimerPaused).toBe(false)
+  }, 20000)
+
+  test('releases pen pointer pause when pointerup fires on window outside the Polaroid frame', async () => {
+    await page.viewport(1280, 800)
+    const screen = await mount(
+      <App
+        featureFlagsSdkKey={TEST_CONFIGCAT_SDK_KEY}
+        enableLocalFlagOverrides={false}
+      />,
+      {
+        path: '/',
+        network: [
+          http.get(CONFIGCAT_CDN_URL_PATTERN, () =>
+            HttpResponse.json(
+              createConfigCatPayload({
+                [FEATURE_FLAGS.FLIGHT_MODE_AUTO_MODAL_ENABLED]: true,
+              }),
+            ),
+          ),
+        ],
+      },
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'Modo vuelo' }))
+
+    const dialog = screen.getByRole('dialog', { includeHidden: true })
+    await expect.element(dialog, { timeout: 10000 }).toBeVisible()
+
+    const wrapperEl = document.querySelector('.lightbox-wrapper')
+    expect(wrapperEl).not.toBeNull()
+
+    const isTimerPaused = (): boolean =>
+      document
+        .querySelector('[data-testid="flight-modal-timer"]')
+        ?.classList.contains('is-paused') ?? false
+
+    // Pen pointerdown inside wrapper pauses the countdown
+    wrapperEl?.dispatchEvent(
+      new PointerEvent('pointerdown', {
+        pointerId: 7,
+        pointerType: 'pen',
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
+    await expect.poll(isTimerPaused).toBe(true)
+
+    const pausedValue = Number(
+      document
+        .querySelector('[data-testid="flight-modal-timer"]')
+        ?.getAttribute('aria-valuenow'),
+    )
+
+    // Releasing the pen outside the frame (on window) clears the pause and resumes countdown
+    window.dispatchEvent(
+      new PointerEvent('pointerup', {
+        pointerId: 7,
+        pointerType: 'pen',
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
+    await expect.poll(isTimerPaused).toBe(false)
+    await expect
+      .poll(() =>
+        Number(
+          document
+            .querySelector('[data-testid="flight-modal-timer"]')
+            ?.getAttribute('aria-valuenow'),
+        ),
+      )
+      .toBeLessThan(pausedValue)
+  }, 20000)
+
   // @ephemeral-ff: flightModeAutoModalEnabled
   describe('[FF: flightModeAutoModalEnabled] flag disabled', () => {
     test('does not open Polaroid modal on landing and advances normally when flag is disabled', async () => {
