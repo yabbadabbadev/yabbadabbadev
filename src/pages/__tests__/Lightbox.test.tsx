@@ -103,7 +103,7 @@ describe('Lightbox Component', () => {
     expect(caption?.querySelector('p')).toHaveTextContent('Islas del Rosario')
 
     // Expedition stamp shows formatted date, coordinates, and Google Maps link
-    expect(stamp).toHaveTextContent(/2026/)
+    expect(stamp).toHaveTextContent('2026')
     expect(stamp).toHaveTextContent('36.721274')
     expect(stamp).toHaveTextContent('-4.421399')
 
