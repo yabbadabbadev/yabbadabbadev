@@ -22,8 +22,16 @@ updates:
           - '@vitejs/*'
       oxc:
         patterns:
-          - 'oxlint'
-          - 'oxfmt'
+          - 'oxlint*'
+          - 'oxfmt*'
+      typescript:
+        patterns:
+          - 'typescript'
+          - '@types/node'
+      images:
+        patterns:
+          - 'exifreader'
+          - 'sharp'
       maps:
         patterns:
           - 'leaflet'
