@@ -14,6 +14,10 @@ import {
 } from './context'
 import { DEFAULT_FEATURE_FLAGS, type FeatureFlagValues } from './flags'
 import { readBrowserLocalOverrides } from './localOverrides'
+import {
+  createFlagTelemetryReporter,
+  shouldEnableFlagTelemetry,
+} from './telemetry'
 import { buildConfigCatUser, getOrCreateAnonymousUserId } from './userContext'
 
 export const FeatureFlagsProvider: React.FC<FeatureFlagsProviderProps> = ({
@@ -56,6 +60,13 @@ export const FeatureFlagsProvider: React.FC<FeatureFlagsProviderProps> = ({
       setFlags((prev) => (areFlagsEqual(prev, nextFlags) ? prev : nextFlags))
     }
 
+    const telemetryReporter = shouldEnableFlagTelemetry()
+      ? createFlagTelemetryReporter()
+      : null
+    const disposeTelemetry = (): void => {
+      telemetryReporter?.dispose()
+    }
+
     const client = createFeatureFlagsClient({
       sdkKey: resolvedSdkKey,
       overrides: activeOverrides,
@@ -64,6 +75,7 @@ export const FeatureFlagsProvider: React.FC<FeatureFlagsProviderProps> = ({
           syncFromClient(clientRef.current)
         }
       },
+      onFlagEvaluated: telemetryReporter?.report,
     })
 
     clientRef.current = client
@@ -74,11 +86,11 @@ export const FeatureFlagsProvider: React.FC<FeatureFlagsProviderProps> = ({
       setIsReady(true)
       return () => {
         active = false
+        disposeTelemetry()
       }
     }
 
     setSdkConfigured(true)
-    syncFromClient(client)
 
     void client.waitForReady().then(() => {
       if (!active) return
@@ -90,6 +102,7 @@ export const FeatureFlagsProvider: React.FC<FeatureFlagsProviderProps> = ({
       active = false
       clientRef.current = null
       client.dispose()
+      disposeTelemetry()
     }
   }, [resolvedSdkKey, activeOverrides, fallbackFlags, user])
 
