@@ -5,6 +5,7 @@ import { afterEach, describe, expect, test } from 'vitest'
 import { page } from 'vitest/browser'
 
 import { App } from '../../App'
+import { FEATURE_FLAGS } from '../../featureFlags'
 import {
   CONFIGCAT_CDN_URL_PATTERN,
   TEST_CONFIGCAT_SDK_KEY,
@@ -44,7 +45,9 @@ describe('ConfigCat feature flags flow', () => {
         network: [
           http.get(CONFIGCAT_CDN_URL_PATTERN, () =>
             HttpResponse.json(
-              createConfigCatPayload({ flightModeEnabled: false }),
+              createConfigCatPayload({
+                [FEATURE_FLAGS.FLIGHT_MODE_ENABLED]: false,
+              }),
             ),
           ),
         ],
@@ -73,7 +76,9 @@ describe('ConfigCat feature flags flow', () => {
         network: [
           http.get(CONFIGCAT_CDN_URL_PATTERN, () =>
             HttpResponse.json(
-              createConfigCatPayload({ flightModeEnabled: true }),
+              createConfigCatPayload({
+                [FEATURE_FLAGS.FLIGHT_MODE_ENABLED]: true,
+              }),
             ),
           ),
         ],
@@ -122,11 +127,13 @@ describe('ConfigCat feature flags flow', () => {
         enableLocalFlagOverrides={true}
       />,
       {
-        path: '/?ff_flightModeEnabled=false',
+        path: `/?ff_${FEATURE_FLAGS.FLIGHT_MODE_ENABLED}=false`,
         network: [
           http.get(CONFIGCAT_CDN_URL_PATTERN, () =>
             HttpResponse.json(
-              createConfigCatPayload({ flightModeEnabled: true }),
+              createConfigCatPayload({
+                [FEATURE_FLAGS.FLIGHT_MODE_ENABLED]: true,
+              }),
             ),
           ),
         ],
