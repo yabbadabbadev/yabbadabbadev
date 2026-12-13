@@ -718,6 +718,7 @@ export const Lightbox: React.FC = () => {
     }
     const handleBlur = (): void => setIsWindowInactive(true)
     const handleFocus = (): void => setIsWindowInactive(document.hidden)
+    handleVisibilityChange()
     document.addEventListener('visibilitychange', handleVisibilityChange)
     window.addEventListener('blur', handleBlur)
     window.addEventListener('focus', handleFocus)
