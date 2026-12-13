@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { Component, lazy, Suspense } from 'react'
 import type React from 'react'
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
 
@@ -10,6 +10,45 @@ const UploadPage = lazy(() =>
     default: module.UploadPage,
   })),
 )
+
+interface LazyRouteErrorBoundaryProps {
+  children: React.ReactNode
+}
+
+interface LazyRouteErrorBoundaryState {
+  hasError: boolean
+}
+
+class LazyRouteErrorBoundary extends Component<
+  LazyRouteErrorBoundaryProps,
+  LazyRouteErrorBoundaryState
+> {
+  state: LazyRouteErrorBoundaryState = { hasError: false }
+
+  static getDerivedStateFromError(): LazyRouteErrorBoundaryState {
+    return { hasError: true }
+  }
+
+  render(): React.ReactNode {
+    if (this.state.hasError) {
+      return (
+        <main role="alert">
+          <p>Could not load this page. Please reload and try again.</p>
+          <button
+            type="button"
+            onClick={(): void => {
+              window.location.reload()
+            }}
+          >
+            Reload
+          </button>
+        </main>
+      )
+    }
+
+    return this.props.children
+  }
+}
 
 export interface AppProps {
   featureFlagsSdkKey?: string
@@ -26,12 +65,19 @@ const App = ({
       enableLocalOverrides={enableLocalFlagOverrides}
     >
       <Router>
-        <Suspense fallback={null}>
-          <Routes>
-            <Route path="/" element={<ExplorerPage />} />
-            <Route path="/upload" element={<UploadPage />} />
-          </Routes>
-        </Suspense>
+        <Routes>
+          <Route path="/" element={<ExplorerPage />} />
+          <Route
+            path="/upload"
+            element={
+              <LazyRouteErrorBoundary>
+                <Suspense fallback={null}>
+                  <UploadPage />
+                </Suspense>
+              </LazyRouteErrorBoundary>
+            }
+          />
+        </Routes>
       </Router>
     </FeatureFlagsProvider>
   )
