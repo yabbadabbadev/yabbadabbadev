@@ -46,21 +46,20 @@ graph TD
 
 ## Mapa de Archivos
 
-| Archivo                                                                   | Acción                                  | Responsabilidad                                                                                                                                              |
-| ------------------------------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `src/featureFlags/flags.ts`                                               | Modificar (Slice 1) / Limpiar (Slice 3) | Declarar `FLIGHT_MODE_AUTO_MODAL_ENABLED = 'flightModeAutoModalEnabled'` con default `false` (retirado en Slice 3).                                          |
-| `src/pages/ExplorerPage/components/ExplorerProvider/types.ts`             | Modificar (Slice 1)                     | Añadir `PhotoModalSource`, `photoModalSource`, `openFlightArrivalModal` y `completeFlightModal`.                                                             |
-| `src/pages/ExplorerPage/components/ExplorerProvider/context.ts`           | Crear (Slice 1)                         | Extraer `ExplorerContext` y `useExplorer` para cumplir `react-refresh/only-export-components` y `< 150` líneas.                                              |
-| `src/pages/ExplorerPage/components/ExplorerProvider/ExplorerProvider.tsx` | Modificar (Slice 1)                     | Gestionar `photoModalSource`, `openFlightArrivalModal`, `completeFlightModal` y cierre limpio en controles de vuelo.                                         |
-| `src/pages/ExplorerPage/components/ExplorerProvider/index.ts`             | Modificar (Slice 1)                     | Re-exportar `useExplorer` desde `context.ts`.                                                                                                                |
-| `src/pages/ExplorerPage/components/Map/Map.tsx`                           | Modificar (Slice 1)                     | Evitar `lastMapStateRef` y `setView(..., 10)` cuando `photoModalSource === 'flight-auto'`; abrir `<dialog>` solo si `!dialog.open`.                          |
-| `src/hooks/useAutoAdvanceTimer.ts`                                        | Crear (Slice 2)                         | Reloj `requestAnimationFrame` de `progress` (`1 → 0`) con pausa exacta y disparo único de `onComplete`.                                                      |
-| `src/pages/ExplorerPage/components/Lightbox/FlightModalTimerBar.tsx`      | Crear (Slice 2)                         | Barra de progreso vintage en el borde superior de `.polaroid-photo-frame` con ARIA `progressbar` y estado `.is-paused`.                                      |
-| `src/pages/ExplorerPage/components/Lightbox/Lightbox.tsx`                 | Modificar (Slice 2)                     | Conectar `useAutoAdvanceTimer`, pausas por hover/pulsación/visibilidad y `completeFlightModal` al cerrar anticipadamente.                                    |
-| `src/pages/ExplorerPage/components/Lightbox/Lightbox.css`                 | Modificar (Slice 2)                     | Estilos de `.flight-modal-timer-track`, `.flight-modal-timer-fill` y `.is-paused` (desktop + móvil + reduced-motion).                                        |
-| `src/hooks/useRouteAnimation.ts`                                          | Modificar (Slice 2) / Limpiar (Slice 3) | Leer `FLIGHT_MODE_AUTO_MODAL_ENABLED`, buscar `PhotoMetadata` por `leg.to.id` y abrir modal tras `500 ms` (en Slice 3 retirar la flag y `LANDING_PAUSE_MS`). |
-| `src/tests/flows/flight-mode.browser.test.tsx`                            | Modificar (Slice 2 y Slice 3)           | Tests inside-out en navegador real con Pepito para flag off/on, barra, hover-pause, cierre anticipado, auto-avance, último tramo y clic manual.              |
-| `src/pages/__tests__/localOverrides.test.ts`                              | Modificar (Slice 1 y Slice 3)           | Verificar override local de `flightModeAutoModalEnabled` (y retirarlo en Slice 3).                                                                           |
+| Archivo                                                                   | Acción                                  | Responsabilidad                                                                                                                                                     |
+| ------------------------------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/featureFlags/flags.ts`                                               | Modificar (Slice 1) / Limpiar (Slice 3) | Declarar `FLIGHT_MODE_AUTO_MODAL_ENABLED = 'flightModeAutoModalEnabled'` con default `false` (retirado en Slice 3).                                                 |
+| `src/pages/ExplorerPage/components/ExplorerProvider/types.ts`             | Modificar (Slice 1)                     | Añadir `PhotoModalSource`, `photoModalSource`, `openFlightArrivalModal` y `completeFlightModal`.                                                                    |
+| `src/pages/ExplorerPage/components/ExplorerProvider/context.ts`           | Crear (Slice 1)                         | Extraer `ExplorerContext` y `useExplorer` para cumplir `react-refresh/only-export-components` y `< 150` líneas.                                                     |
+| `src/pages/ExplorerPage/components/ExplorerProvider/ExplorerProvider.tsx` | Modificar (Slice 1)                     | Gestionar `photoModalSource`, `openFlightArrivalModal`, `completeFlightModal` y cierre limpio en controles de vuelo.                                                |
+| `src/pages/ExplorerPage/components/ExplorerProvider/index.ts`             | Modificar (Slice 1)                     | Re-exportar `useExplorer` desde `context.ts`.                                                                                                                       |
+| `src/pages/ExplorerPage/components/Map/Map.tsx`                           | Modificar (Slice 1)                     | Evitar `lastMapStateRef` y `setView(..., 10)` cuando `photoModalSource === 'flight-auto'`; abrir `<dialog>` solo si `!dialog.open`.                                 |
+| `src/hooks/useAutoAdvanceTimer.ts`                                        | Crear (Slice 2)                         | Reloj `requestAnimationFrame` de `progress` (`1 → 0`) con pausa exacta y disparo único de `onComplete`.                                                             |
+| `src/pages/ExplorerPage/components/Lightbox/FlightModalTimerBar.tsx`      | Crear (Slice 2)                         | Barra de progreso vintage en el borde superior de `.polaroid-photo-frame` con ARIA `progressbar` y estado `.is-paused`.                                             |
+| `src/pages/ExplorerPage/components/Lightbox/Lightbox.tsx`                 | Modificar (Slice 2)                     | Conectar `useAutoAdvanceTimer`, pausas por hover/pulsación/visibilidad y `completeFlightModal` al cerrar anticipadamente.                                           |
+| `src/pages/ExplorerPage/components/Lightbox/Lightbox.css`                 | Modificar (Slice 2)                     | Estilos de `.flight-modal-timer-track`, `.flight-modal-timer-fill` y `.is-paused` (desktop + móvil + reduced-motion).                                               |
+| `src/hooks/useRouteAnimation.ts`                                          | Modificar (Slice 2) / Limpiar (Slice 3) | Leer `FLIGHT_MODE_AUTO_MODAL_ENABLED`, buscar `PhotoMetadata` por `leg.to.id` y abrir modal tras `500 ms` (en Slice 3 retirar la flag y `LANDING_PAUSE_MS`).        |
+| `src/tests/flows/flight-mode.browser.test.tsx`                            | Modificar (Slice 2 y Slice 3)           | Tests outside-in en navegador real con Pepito para flag off (`@ephemeral-ff`) / on, barra, hover-pause, cierre anticipado, auto-avance, último tramo y clic manual. |
 
 ---
 
@@ -82,29 +81,9 @@ Antes de despachar ningún subworktree en Orca:
 
 **Files:**
 
-- Modify: `src/featureFlags/flags.ts:1-8`
-- Test: `src/pages/__tests__/localOverrides.test.ts:9-18`
+- Modify: `src/featureFlags/flags.ts:1-4`
 
-- [ ] **Step 1: Escribir el test fallido en `src/pages/__tests__/localOverrides.test.ts`**
-
-Añadir un test en `src/pages/__tests__/localOverrides.test.ts` que verifique el registro real de `flightModeAutoModalEnabled`:
-
-```ts
-test('parses registered flightModeAutoModalEnabled override from query string', () => {
-  expect(
-    parseOverridesFromSearch('?ff_flightModeAutoModalEnabled=true'),
-  ).toEqual({
-    flightModeAutoModalEnabled: true,
-  })
-})
-```
-
-- [ ] **Step 2: Ejecutar el test para verificar que falla**
-
-Run: `npx vitest run --project node src/pages/__tests__/localOverrides.test.ts`
-Expected: FAIL (`Expected { flightModeAutoModalEnabled: true }, received {}`).
-
-- [ ] **Step 3: Añadir la constante y valor por defecto en `src/featureFlags/flags.ts`**
+- [ ] **Step 1: Añadir la constante y valor por defecto en `src/featureFlags/flags.ts`**
 
 ```ts
 export const FEATURE_FLAGS = {
@@ -116,12 +95,7 @@ export const DEFAULT_FEATURE_FLAGS = {
 } as const
 ```
 
-- [ ] **Step 4: Ejecutar el test para verificar que pasa**
-
-Run: `npx vitest run --project node src/pages/__tests__/localOverrides.test.ts`
-Expected: PASS.
-
-- [ ] **Step 5: Crear la flag en ConfigCat vía MCP `configcat`**
+- [ ] **Step 2: Crear la flag en ConfigCat vía MCP `configcat`**
 
 Usar el MCP `configcat` (`list-products` → `list-configs` → `list-environments` → `create-setting` → `replace-setting-value`):
 
@@ -131,10 +105,15 @@ Usar el MCP `configcat` (`list-products` → `list-configs` → `list-environmen
 - `Test Environment`: `true`
 - `Production Environment`: `false`
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 3: Verificar compilación y suite existente**
+
+Run: `npm test -- --run && npm run lint && npm run build`
+Expected: PASS (la cobertura outside-in con flag ON/OFF se añade en `src/tests/flows/flight-mode.browser.test.tsx` en Slice 2, respetando la convención de `AGENTS.md` de no testear fontanería interna de overrides).
+
+- [ ] **Step 4: Commit**
 
 ```bash
-git add src/featureFlags/flags.ts src/pages/__tests__/localOverrides.test.ts
+git add src/featureFlags/flags.ts
 git commit -m "feat(flags): add flightModeAutoModalEnabled feature flag"
 ```
 
@@ -510,7 +489,11 @@ useEffect(() => {
 Run: `npm test -- --run && npm run lint && npm run format:check && npm run build`
 Expected: Todos los tests, lint, format y build en verde.
 
-- [ ] **Step 7: Commit + CodeRabbit pre-PR + PR de Slice 1**
+- [ ] **Step 7: QA en navegador real e informe visual de Slice 1**
+
+Al tocar `Map.tsx`, verificar en navegador real (desktop `1280x800` e iPhone `390x844`, 0 errores de consola, teselas visibles y apertura manual de pin sin regresiones) y generar el informe HTML comparativo con `node scripts/generate-visual-report.mjs --config <report.json> --out visual-tests/2026-12-13-flight-mode-auto-modal-slice-1/index.html`.
+
+- [ ] **Step 8: Commit + CodeRabbit pre-PR + PR de Slice 1**
 
 ```bash
 git add src/pages/ExplorerPage/components/ExplorerProvider src/pages/ExplorerPage/components/Map/Map.tsx
@@ -1153,6 +1136,41 @@ test('does not show countdown bar when opening a pin manually during flight mode
     )
     .not.toBeInTheDocument()
 })
+
+// @ephemeral-ff: flightModeAutoModalEnabled
+describe('[FF: flightModeAutoModalEnabled] flag disabled', () => {
+  test('does not open Polaroid modal on landing and advances normally when flag is disabled', async () => {
+    await page.viewport(1280, 800)
+    const screen = await mount(
+      <App
+        featureFlagsSdkKey={TEST_CONFIGCAT_SDK_KEY}
+        enableLocalFlagOverrides={false}
+      />,
+      {
+        path: '/',
+        network: [
+          http.get(CONFIGCAT_CDN_URL_PATTERN, () =>
+            HttpResponse.json(
+              createConfigCatPayload({
+                [FEATURE_FLAGS.FLIGHT_MODE_AUTO_MODAL_ENABLED]: false,
+              }),
+            ),
+          ),
+        ],
+      },
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'Modo vuelo' }))
+
+    const status = screen.getByRole('status')
+    await expect
+      .element(status.getByText(`2 / ${totalLegs}`, { exact: true }), {
+        timeout: 12000,
+      })
+      .toBeVisible()
+    await expect.element(screen.getByRole('dialog')).not.toBeVisible()
+  }, 20000)
+})
 ```
 
 - [ ] **Step 2: Ejecutar toda la suite determinista**
@@ -1188,7 +1206,6 @@ Ejecutar `coderabbit review --agent --base <rama-base> --include-untracked` (sin
 - Modify: `src/featureFlags/flags.ts`
 - Modify: `src/hooks/useRouteAnimation.ts`
 - Modify: `src/tests/flows/flight-mode.browser.test.tsx`
-- Modify: `src/pages/__tests__/localOverrides.test.ts`
 
 - [ ] **Step 1: Retirar `FLIGHT_MODE_AUTO_MODAL_ENABLED` de `src/featureFlags/flags.ts`**
 
@@ -1198,9 +1215,9 @@ Dejar `FEATURE_FLAGS = {} as const` y `DEFAULT_FEATURE_FLAGS = {} as const` vac�
 
 Eliminar `LANDING_PAUSE_MS`, el import de `FEATURE_FLAGS`/`useFeatureFlag` y `autoModalEnabledRef`. Al aterrizar (`rawProgress >= 1`), abrir directamente `actions.openFlightArrivalModal(destinationPhoto)` tras `ARRIVAL_MODAL_DELAY_MS = 500` (con fallback a `goToLeg`/`setIsPlaying(false)` solo si por algún motivo defensivo `destinationPhoto` no existiera).
 
-- [ ] **Step 3: Actualizar tests en `src/tests/flows/flight-mode.browser.test.tsx` y `src/pages/__tests__/localOverrides.test.ts`**
+- [ ] **Step 3: Actualizar tests en `src/tests/flows/flight-mode.browser.test.tsx`**
 
-Eliminar los overrides de `FLIGHT_MODE_AUTO_MODAL_ENABLED` en los tests de `flight-mode.browser.test.tsx` (ahora es el comportamiento por defecto) y retirar la aserción de `ff_flightModeAutoModalEnabled` en `localOverrides.test.ts`.
+Eliminar los overrides de `FLIGHT_MODE_AUTO_MODAL_ENABLED` en los tests permanentes de `flight-mode.browser.test.tsx` (ahora es el comportamiento por defecto) y borrar el bloque efímero `// @ephemeral-ff: flightModeAutoModalEnabled` (`describe('[FF: flightModeAutoModalEnabled] ...')`).
 
 - [ ] **Step 4: Verificación determinista completa + CodeRabbit + PR de Slice 3**
 
@@ -1208,12 +1225,12 @@ Run: `npm test -- --run && npm run lint && npm run format:check && npm run build
 Expected: PASS.
 
 ```bash
-git add src/featureFlags/flags.ts src/hooks/useRouteAnimation.ts src/tests/flows/flight-mode.browser.test.tsx src/pages/__tests__/localOverrides.test.ts
+git add src/featureFlags/flags.ts src/hooks/useRouteAnimation.ts src/tests/flows/flight-mode.browser.test.tsx
 git commit -m "chore(flags): remove flightModeAutoModalEnabled feature flag after rollout"
 ```
 
 Ejecutar `coderabbit review --agent --base master --include-untracked` (sin `--use-credits`) y abrir PR con `Closes #<subissue-3>`.
 
-- [ ] **Step 5: Borrar la flag en ConfigCat vía MCP `configcat` (tras el deploy de Slice 3)**
+- [ ] **Step 5: Etiquetar `pending-delete` en ConfigCat y diferir el borrado al cooldown de 72h**
 
-Solo **después** de que la PR de Slice 3 esté mergeada y desplegada en producción (cuando ningún cliente desplegado lea ya la clave), usar `delete-setting` en el MCP `configcat` para eliminar `flightModeAutoModalEnabled`, liberar el cupo del plan Forever Free (límite de 10 flags), cerrar la issue madre y proponer retrospectiva con `.agents/skills/retro/SKILL.md`.
+En la PR de Slice 3 **NO** borrar la flag en ConfigCat: etiquetarla con `pending-delete` vía MCP `configcat` anotando `retired-at: YYYY-MM-DD` y el número de PR en `hint`. El borrado definitivo (`delete-setting` o job automático) ocurre solo **después** del merge y deploy, una vez cumplidas ≥72h desde `retired-at` con **0 evaluaciones** en la telemetría `flagEvaluated` (Redis `ff:last_seen:production`) según `AGENTS.md`. Tras mergear Slice 3, cerrar la issue madre y proponer retrospectiva con `.agents/skills/retro/SKILL.md`.
