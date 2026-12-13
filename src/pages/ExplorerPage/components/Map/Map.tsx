@@ -1,5 +1,5 @@
 import L from 'leaflet'
-import { setWorkerUrl, type StyleSpecification } from 'maplibre-gl'
+import { setWorkerCount, setWorkerUrl } from 'maplibre-gl'
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { useEffect, type FC } from 'react'
 import '@maplibre/maplibre-gl-leaflet'
@@ -9,16 +9,30 @@ import rawMetadata from '../../../../photos-metadata.json'
 import type { PhotoMetadata } from '../../../../types'
 import { computeMinCoverZoom } from '../../../../utils/mapViewport'
 import { useExplorer } from '../ExplorerProvider'
-import { loadVintageMapStyle } from './vintageMapStyle'
+import { mountResilientMapLibreLayer } from './resilientGlLayer'
 
 import './Map.css'
 
 // DEC-004: Explicit worker URL required for Vite 8 dev/prod bundling
 setWorkerUrl(maplibreWorkerUrl)
+// DEC-008: Limit MapLibre GL worker pool to 1 to avoid 3x worker downloads/heap on iOS Safari
+setWorkerCount(1)
 
 const photos: PhotoMetadata[] = rawMetadata as PhotoMetadata[]
 const MAP_ATTRIBUTION =
   '&copy; <a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+
+const buildPinHtml = (photo: PhotoMetadata, index: number): string => {
+  const tiltClass = index % 2 === 0 ? 'pin-tilt-left' : 'pin-tilt-right'
+  return `
+    <div class="pin-wrapper pin-polaroid ${tiltClass}" id="pin-${photo.id}">
+      <span class="pin-pushpin" aria-hidden="true"></span>
+      <div class="pin-polaroid-frame">
+        <img src="${photo.thumbnail}" class="pin-image" alt="Thumbnail" decoding="async" width="40" height="38" />
+      </div>
+    </div>
+  `
+}
 
 export const Map: FC = () => {
   const { state, actions, meta } = useExplorer()
@@ -28,11 +42,10 @@ export const Map: FC = () => {
   useEffect(() => {
     if (!meta.mapRef.current || meta.mapInstance.current) return
 
-    let isMounted = true
-
     const container = meta.mapRef.current
-    const initialHeight = container.clientHeight || window.innerHeight
-    const initialMinZoom = computeMinCoverZoom(initialHeight)
+    const initialMinZoom = computeMinCoverZoom(
+      container.clientHeight || window.innerHeight,
+    )
     const verticalWorldBounds = L.latLngBounds(
       L.latLng(-85, -Infinity),
       L.latLng(85, Infinity),
@@ -53,9 +66,10 @@ export const Map: FC = () => {
     let resizeObserver: ResizeObserver | null = null
     if (typeof ResizeObserver !== 'undefined') {
       resizeObserver = new ResizeObserver((entries) => {
-        const entry = entries[0]
-        const nextHeight = entry?.contentRect.height || container.clientHeight
+        const nextHeight =
+          entries[0]?.contentRect.height || container.clientHeight
         if (!nextHeight) return
+        map.invalidateSize({ animate: false })
         const nextMinZoom = computeMinCoverZoom(nextHeight)
         map.setMinZoom(nextMinZoom)
         if (map.getZoom() < nextMinZoom) {
@@ -67,43 +81,26 @@ export const Map: FC = () => {
 
     L.control.zoom({ position: 'bottomright' }).addTo(map)
 
-    // DEC-005: Load API-key-free OpenFreeMap Positron style recolored in memory
-    void loadVintageMapStyle().then((vintageStyle) => {
-      if (!isMounted) return
-
-      L.maplibreGL({
-        style: vintageStyle as unknown as StyleSpecification | string,
-        attribution: MAP_ATTRIBUTION,
-        updateInterval: 16,
-      }).addTo(map)
+    // DEC-008: Cap WebGL pixelRatio at 2 on @3x iPhones to cut GPU memory ~55%
+    const cleanupGlLayer = mountResilientMapLibreLayer(map, {
+      attribution: MAP_ATTRIBUTION,
+      pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+      updateInterval: 16,
     })
 
     const markerGroup = L.featureGroup()
-
     photos.forEach((photo, index) => {
-      const tiltClass = index % 2 === 0 ? 'pin-tilt-left' : 'pin-tilt-right'
-      const pinHtml = `
-        <div class="pin-wrapper pin-polaroid ${tiltClass}" id="pin-${photo.id}">
-          <span class="pin-pushpin" aria-hidden="true"></span>
-          <div class="pin-polaroid-frame">
-            <img src="${photo.thumbnail}" class="pin-image" alt="Thumbnail" />
-          </div>
-        </div>
-      `
-
       const markerIcon = L.divIcon({
-        html: pinHtml,
+        html: buildPinHtml(photo, index),
         className: 'custom-photo-pin',
         iconSize: [48, 58],
         iconAnchor: [24, 8],
       })
-
       const marker = L.marker([photo.lat, photo.lon], { icon: markerIcon })
         .on('click', () => {
           actions.setSelectedPhoto(photo)
         })
         .addTo(map)
-
       meta.markersRef.current[photo.id] = marker
       markerGroup.addLayer(marker)
     })
@@ -115,7 +112,7 @@ export const Map: FC = () => {
     }
 
     return () => {
-      isMounted = false
+      cleanupGlLayer()
       resizeObserver?.disconnect()
       // DEC-007: Clear any active fractional-zoom animation state before map.remove()
       const mapWithZoomState = map as L.Map & { _animatingZoom?: boolean }
@@ -127,20 +124,17 @@ export const Map: FC = () => {
 
   // Center map on selected photo
   useEffect(() => {
-    if (state.selectedPhoto && meta.mapInstance.current) {
-      meta.lastMapStateRef.current = {
-        center: meta.mapInstance.current.getCenter(),
-        zoom: meta.mapInstance.current.getZoom(),
-      }
-      meta.mapInstance.current.setView(
-        [state.selectedPhoto.lat, state.selectedPhoto.lon],
-        10,
-        {
-          animate: true,
-        },
-      )
-      meta.dialogRef.current?.showModal()
+    if (!state.selectedPhoto || !meta.mapInstance.current) return
+    meta.lastMapStateRef.current = {
+      center: meta.mapInstance.current.getCenter(),
+      zoom: meta.mapInstance.current.getZoom(),
     }
+    meta.mapInstance.current.setView(
+      [state.selectedPhoto.lat, state.selectedPhoto.lon],
+      10,
+      { animate: true },
+    )
+    meta.dialogRef.current?.showModal()
   }, [state.selectedPhoto, meta])
 
   return (
