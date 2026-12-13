@@ -9,6 +9,7 @@ const NODE_TEST_FILES = [
   'src/pages/__tests__/routeGeometry.test.ts',
   'src/pages/__tests__/mapViewport.test.ts',
   'src/pages/__tests__/localOverrides.test.ts',
+  'api/__tests__/ff-telemetry.test.ts',
 ]
 
 // https://vite.dev/config/
