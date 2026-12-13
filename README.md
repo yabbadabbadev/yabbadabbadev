@@ -41,6 +41,48 @@ npm ci
 
 3. The script extracts GPS coordinates and capture dates into `src/photos-metadata.json` and generates resized `thumbnails/` (120×120) and `display/` (max 1200px) assets under `public/images/` (gitignored).
 
+## Feature Flags (ConfigCat)
+
+Feature flags are managed with **ConfigCat** (`@configcat/sdk/browser`) using the **Forever Free** plan (2 environments, up to 10 flags):
+
+- **`Test`**: used for local development and Vercel Preview deployments.
+- **`Production`**: used for Vercel Production deployments.
+
+### Local Setup
+
+1. Copy `.env.example` to `.env.local` (gitignored):
+
+   ```bash
+   cp .env.example .env.local
+   ```
+
+2. Set `VITE_CONFIGCAT_SDK_KEY` in `.env.local` to your ConfigCat **Test** environment SDK key.
+   - If `VITE_CONFIGCAT_SDK_KEY` is omitted or empty, the app falls back to `DEFAULT_FEATURE_FLAGS` (`src/featureFlags/flags.ts`) without making any network requests.
+
+### Active Flags
+
+- `flightModeEnabled` (`boolean`, default `true`): toggles the flight mode controls (`<RouteControls />`) on the explorer map. If disabled remotely while flight mode is open, flight mode closes cleanly.
+
+### Local Dev Overrides
+
+In development (`import.meta.env.DEV`), you can override any known flag locally without touching the ConfigCat dashboard (`LocalOverRemote`):
+
+- **Query string:** append `?ff_flightModeEnabled=false` (or `true`) to the URL.
+- **`localStorage`:** run in DevTools console:
+
+  ```js
+  localStorage.setItem(
+    'configcat_flag_overrides',
+    '{"flightModeEnabled":false}',
+  )
+  ```
+
+### Adding a New Flag
+
+1. Create the flag in the ConfigCat dashboard (keeping within the 10-flag Forever Free plan limit).
+2. Declare its key and safe default value in `DEFAULT_FEATURE_FLAGS` (`src/featureFlags/flags.ts`).
+3. Consume it anywhere under `<FeatureFlagsProvider>` via `useFeatureFlag('<flagKey>')`.
+
 ## Deployment
 
 Configured for **Vercel** via `vercel.json`, which rewrites all routes (`/(.*)`) to `/index.html` for client-side SPA routing.

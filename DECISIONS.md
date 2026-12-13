@@ -37,3 +37,9 @@ Este documento registra decisiones de diseño deliberadas en este repositorio qu
 - **Ubicación**: `src/pages/ExplorerPage/components/Map/vintageMapStyle.ts`, `src/pages/ExplorerPage/components/Map/Map.tsx`
 - **Tema**: Re-coloración en memoria del estilo vectorial `positron` de OpenFreeMap para obtener estética de mapa antiguo sin API key.
 - **Justificación**: Los estilos cartográficos vintage de terceros (Stadia/MapTiler/Mapbox) exigen API key o cuotas. Descargar `https://tiles.openfreemap.org/styles/positron` y clonar/re-colorear sus capas en cliente (`background`, `water`, `landcover`, `park`, `boundary`, `transportation`, `symbol`) produce un mapa pergamino con océanos azul-verdoso envejecido y etiquetas vectoriales nítidas con cero credenciales, manteniendo un fallback seguro a la URL base si el `fetch` falla.
+
+## DEC-006
+
+- **Ubicación**: `src/featureFlags/client.ts`, `src/featureFlags/FeatureFlagsProvider.tsx`, `src/pages/ExplorerPage/ExplorerPage.tsx`
+- **Tema**: Uso directo de `@configcat/sdk/browser` con `FeatureFlagsProvider` propio (en lugar de `configcat-react`) y default `true` (_fail-open_) en `flightModeEnabled`.
+- **Justificación**: Encapsular `@configcat/sdk/browser` en un Provider `{ state, actions, meta }` permite arrancar sin errores ni llamadas de red cuando `VITE_CONFIGCAT_SDK_KEY` no está configurada (local/CI), evaluar flags de forma síncrona con `client.snapshot()`, soportar overrides locales en desarrollo (`LocalOverRemote`) y liberar timers en tests con `client.dispose()`. El default `true` en `flightModeEnabled` evita ocultar una funcionalidad existente ante fallos de red o ausencia de SDK key.
