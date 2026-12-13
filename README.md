@@ -74,12 +74,13 @@ In development (`import.meta.env.DEV`), you can override any registered flag loc
   localStorage.setItem('configcat_flag_overrides', '{"myFlagKey":false}')
   ```
 
-### Adding a New Flag
+### Adding and Retiring a Flag
 
 1. Create the flag in ConfigCat (via the `configcat` MCP or dashboard, keeping within the 10-flag Forever Free plan limit).
 2. Declare its constant in `FEATURE_FLAGS` and safe default value in `DEFAULT_FEATURE_FLAGS` (`src/featureFlags/flags.ts`).
 3. Consume it anywhere under `<FeatureFlagsProvider>` by constant reference: `useFeatureFlag(FEATURE_FLAGS.MY_FLAG)` (never hardcode the raw flag string).
-4. Always schedule a dedicated flag-removal slice in the plan so temporary rollout flags are removed from code and ConfigCat once stabilized.
+4. Test the feature outside-in in its own browser flow (`src/tests/flows/<feature>.browser.test.tsx`): keep positive (flag ON) tests permanent, and wrap negative (flag OFF) tests in an ephemeral block marked `// @ephemeral-ff: <FLAG_NAME>`.
+5. Always schedule a dedicated flag-removal slice: remove conditional branches, remove the flag from `src/featureFlags/flags.ts`, delete `@ephemeral-ff` test blocks, and tag the flag as `pending-delete` in ConfigCat (do **not** delete it in ConfigCat before merge; delete it only after merge once cached clients stop evaluating it).
 
 ## Deployment
 
