@@ -42,6 +42,7 @@ export const createFlagTelemetryReporter = ({
 }: FlagTelemetryReporterOptions = {}): FlagTelemetryReporter => {
   const lastReportedAt = new Map<string, number>()
   const pendingKeys = new Set<string>()
+  const inFlightKeys = new Set<string>()
   let flushTimer: ReturnType<typeof setTimeout> | null = null
 
   const markReported = (keys: string[]): void => {
@@ -67,6 +68,9 @@ export const createFlagTelemetryReporter = ({
       }
 
       if (typeof fetch === 'function') {
+        for (const key of batch) {
+          inFlightKeys.add(key)
+        }
         void fetch(endpoint, {
           method: 'POST',
           body,
@@ -80,6 +84,11 @@ export const createFlagTelemetryReporter = ({
           })
           .catch(() => {
             /* Transport failures stay silent: keys remain eligible for retry. */
+          })
+          .finally(() => {
+            for (const key of batch) {
+              inFlightKeys.delete(key)
+            }
           })
         return
       }
@@ -105,7 +114,7 @@ export const createFlagTelemetryReporter = ({
   }
 
   const report = (flagKey: string): void => {
-    if (!flagKey) return
+    if (!flagKey || inFlightKeys.has(flagKey)) return
 
     const reportedAt = lastReportedAt.get(flagKey)
     if (reportedAt !== undefined && now() - reportedAt < reReportIntervalMs) {
