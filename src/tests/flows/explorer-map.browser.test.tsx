@@ -40,6 +40,10 @@ describe('Explorer map flow', () => {
     expect(firstPhoto).toBeDefined()
     const firstPin = document.getElementById(`pin-${firstPhoto.id}`)
     expect(firstPin).not.toBeNull()
+    const firstPinImg = firstPin?.querySelector('img')
+    expect(firstPinImg?.getAttribute('alt')).toBe(
+      firstPhoto.place || firstPhoto.filename,
+    )
   })
 
   test('uses inline fallback on 503 without extra MapLibre retries and recovers when back online', async () => {
