@@ -59,7 +59,7 @@ Auditoría realizada sobre producción (`https://yabbadabba.dev`) con perfil mó
 
 - **`DECISIONS.md` (`DEC-008`)**: Documentar `setWorkerCount(1)` y el límite `pixelRatio: Math.min(window.devicePixelRatio || 1, 2)` en MapLibre GL para evitar triplicar descargas/RAM en Safari/iOS y prevenir OOM/Jetsam.
 - **`src/pages/ExplorerPage/components/Map/vintageMapStyle.ts`**:
-  - Timeout configurable con `AbortController` (por defecto `6000` ms) en `loadVintageMapStyle()` con fallback inmediato a `OPENFREEMAP_BASE_STYLE_URL` si vence o falla.
+  - Timeout configurable con `AbortController` (por defecto `6000` ms) en `loadVintageMapStyle()` con fallback inmediato a un estilo inline mínimo de pergamino (`{ version: 8, sources: {}, layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#e6cfa0' } }] }`) si vence o falla, evitando que MapLibre vuelva a colgarse solicitando la misma URL caída (y permitiendo reintentar el estilo al recuperar conectividad/visibilidad).
   - Caché ligera en `sessionStorage` (desactivada en `MODE === 'test'` para mantener determinismo en Pepito) con invalidación segura ante JSON corrupto.
 - **`src/pages/ExplorerPage/components/Map/Map.tsx` y `src/hooks/useMapResilience.ts`** (para respetar el límite de 150 líneas por archivo):
   - `setWorkerCount(1)` junto a `setWorkerUrl(maplibreWorkerUrl)`.

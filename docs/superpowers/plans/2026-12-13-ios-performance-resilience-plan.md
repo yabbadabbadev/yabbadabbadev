@@ -68,7 +68,7 @@
 2. `src/types/maplibre-gl-leaflet.d.ts`
    - Extender el tipo `MaplibreGL` (que extiende `L.Layer`) con `getMaplibreMap(): MapLibreMap | null` y `getCanvas(): HTMLCanvasElement`.
 3. `src/pages/ExplorerPage/components/Map/vintageMapStyle.ts`
-   - Añadir `timeoutMs` opcional (por defecto `6000`) a `loadVintageMapStyle(options?: { timeoutMs?: number })` usando `AbortController` + `setTimeout` con limpieza en `finally`.
+   - Añadir `timeoutMs` opcional (por defecto `6000`) a `loadVintageMapStyle(options?: { timeoutMs?: number })` usando `AbortController` + `setTimeout` con limpieza en `finally`, devolviendo un estilo inline mínimo de pergamino (`VINTAGE_FALLBACK_STYLE`) si vence o falla (evitando que MapLibre reintente la misma URL colgada).
    - Añadir caché en `sessionStorage` (`vintage-map-style-v1`) omitida cuando `import.meta.env.MODE === 'test'` (para no interferir con los assertions de red en Pepito). Si `sessionStorage` falla (modo privado restringido), degradar silenciosamente.
 4. `src/hooks/useMapResilience.ts` (nuevo)
    - Helper/hook con responsabilidad única (≤ 150 líneas) que gestiona:
@@ -87,8 +87,8 @@
    - Añadir test en navegador real (Pepito) verificando:
      - Timeout / fallo de red en `OPENFREEMAP_BASE_STYLE_URL` no bloquea el mapa ni los pines.
      - Cambio de viewport (emulando barra de direcciones iOS) mantiene el mapa y pines funcionales.
-     - Arranque con ConfigCat SDK key no emite `console.error` `[1000]`.
-     - Evento `pageshow` (`persisted: true`) y `visibilitychange` no rompen el mapa.
+     - Arranque con ConfigCat SDK key no emite `console.error` `[1000]` (habilitando logger de errores o verificando con un logger de prueba que no se registra `[1000]`, dado que en `MODE === 'test'` `resolveLogger()` usa `LogLevel.Off`).
+     - Eventos `pageshow` (`persisted: true`), `visibilitychange` y `webglcontextlost`/`webglcontextrestored` no rompen el mapa y permiten recuperar el render.
 
 ### Verificación Slice 2
 
