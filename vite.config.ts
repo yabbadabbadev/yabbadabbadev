@@ -20,6 +20,32 @@ export default defineConfig({
       mocks: './src/mocks',
     },
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor-maplibre',
+              test: /node_modules\/maplibre-gl/,
+            },
+            {
+              name: 'vendor-leaflet',
+              test: /node_modules\/(leaflet|@maplibre\/maplibre-gl-leaflet)/,
+            },
+            {
+              name: 'vendor-react',
+              test: /node_modules\/(react|react-dom|react-router|react-router-dom)/,
+            },
+            {
+              name: 'vendor-configcat',
+              test: /node_modules\/@configcat/,
+            },
+          ],
+        },
+      },
+    },
+  },
   test: {
     projects: [
       {
