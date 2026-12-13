@@ -15,7 +15,7 @@ describe('Explorer map flow', () => {
     const screen = await mount(<App />, { path: '/' })
 
     await expect
-      .element(screen.getByRole('heading', { level: 1, name: /Jump Around/ }))
+      .element(screen.getByRole('heading', { level: 1, name: 'Jump Around' }))
       .toBeVisible()
 
     await expect
@@ -53,7 +53,7 @@ describe('Explorer map flow', () => {
     await expect(get(OPENFREEMAP_STYLE_PATH)).toHaveRespondedWith(503)
 
     await expect
-      .element(screen.getByRole('heading', { level: 1, name: /Jump Around/ }))
+      .element(screen.getByRole('heading', { level: 1, name: 'Jump Around' }))
       .toBeVisible()
 
     await expect
