@@ -7,19 +7,29 @@ import {
   buildChronologicalStops,
   buildRouteLegs,
   calculateBearing,
+  computeFlightZoomProfile,
   computeLegDurationMs,
-  computeLegZoom,
+  evaluateFlightFrame,
+  sampleArcPoint,
 } from '../utils/routeGeometry'
 import {
   ROUTE_POLYLINE_OPTIONS,
   createPlaneIcon,
   createStopDot,
   setActivePinHighlight,
-  updatePlaneRotation,
+  updatePlaneTransform,
 } from './routeLayers'
 
-const ARC_STEPS = 56
-const LANDING_PAUSE_MS = 750
+const ARC_STEPS = 96
+const LANDING_PAUSE_MS = 1300
+const REDUCED_MOTION_MAX_ZOOM = 13.5
+
+const getLegFramePadding = (
+  containerWidth: number,
+): { topLeft: L.PointTuple; bottomRight: L.PointTuple; bounds: L.Point } =>
+  containerWidth < 640
+    ? { topLeft: [48, 84], bottomRight: [48, 148], bounds: L.point(96, 232) }
+    : { topLeft: [80, 90], bottomRight: [80, 130], bounds: L.point(160, 220) }
 
 const easeInOutCubic = (t: number): number =>
   t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
@@ -86,19 +96,37 @@ export const useRouteAnimation = (photos: PhotoMetadata[]): void => {
 
     const minZoom =
       typeof map.getMinZoom === 'function' ? map.getMinZoom() : 1.75
-    const legZoom = computeLegZoom(leg.distanceKm, minZoom)
+    const legBounds = L.latLngBounds(leg.arc)
+    const boundsCenter = legBounds.getCenter()
+    const {
+      topLeft,
+      bottomRight,
+      bounds: boundsPadding,
+    } = getLegFramePadding(
+      map.getSize().x || map.getContainer().clientWidth || window.innerWidth,
+    )
+    const rawFitZoom = map.getBoundsZoom(legBounds, false, boundsPadding)
+    const profile = computeFlightZoomProfile({
+      distanceKm: leg.distanceKm,
+      minZoom,
+      fitZoom: Number.isFinite(rawFitZoom) ? rawFitZoom : minZoom,
+    })
 
-    const prefersReducedMotion =
+    if (
       typeof window !== 'undefined' &&
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-    if (prefersReducedMotion) {
+    ) {
       L.polyline(leg.arc, ROUTE_POLYLINE_OPTIONS).addTo(routeGroup)
       createStopDot(leg.from).addTo(routeGroup)
       createStopDot(leg.to).addTo(routeGroup)
       setActivePinHighlight(leg.to.id)
-      map.setView([leg.to.lat, leg.to.lon], legZoom, { animate: false })
+      map.fitBounds(legBounds, {
+        paddingTopLeft: topLeft,
+        paddingBottomRight: bottomRight,
+        maxZoom: REDUCED_MOTION_MAX_ZOOM,
+        animate: false,
+      })
       return
     }
 
@@ -115,8 +143,7 @@ export const useRouteAnimation = (photos: PhotoMetadata[]): void => {
       zIndexOffset: 1000,
     }).addTo(routeGroup)
 
-    map.setView([leg.from.lat, leg.from.lon], legZoom, { animate: false })
-
+    const startZoom = map.getZoom()
     const durationMs = computeLegDurationMs(leg.distanceKm)
     let startTime: number | null = null
 
@@ -124,20 +151,29 @@ export const useRouteAnimation = (photos: PhotoMetadata[]): void => {
       if (startTime === null) startTime = timestamp
       const rawProgress = Math.min(1, (timestamp - startTime) / durationMs)
       const eased = easeInOutCubic(rawProgress)
-      const pointIdx = Math.max(1, Math.round(eased * (leg.arc.length - 1)))
+      const sample = sampleArcPoint(leg.arc, eased)
+      const frame = evaluateFlightFrame({
+        progress: rawProgress,
+        profile,
+        startZoom,
+        minZoom,
+      })
 
-      polyline.setLatLngs(leg.arc.slice(0, pointIdx + 1))
-      const prevPt = leg.arc[Math.max(0, pointIdx - 1)]
-      const currPt = leg.arc[pointIdx]
-      planeMarker.setLatLng(currPt)
-      updatePlaneRotation(
-        planeMarker,
-        calculateBearing(
-          { lat: prevPt[0], lon: prevPt[1] },
-          { lat: currPt[0], lon: currPt[1] },
-        ),
-      )
-      map.setView(currPt, legZoom, { animate: false })
+      polyline.setLatLngs(sample.drawnPoints)
+      planeMarker.setLatLng(sample.point)
+      updatePlaneTransform(planeMarker, {
+        bearing: sample.bearing,
+        altitude: frame.altitude,
+        bankDeg: sample.bankDeg,
+      })
+
+      const cameraCenter: [number, number] = profile.isShortHop
+        ? [
+            boundsCenter.lat * 0.7 + sample.point[0] * 0.3,
+            boundsCenter.lng * 0.7 + sample.point[1] * 0.3,
+          ]
+        : sample.point
+      map.setView(cameraCenter, frame.zoom, { animate: false })
 
       if (rawProgress < 1) {
         rafIdRef.current = window.requestAnimationFrame(step)
