@@ -4,7 +4,7 @@ Interactive travel photography map for **Alex Fuentes** (`/`), featuring a hidde
 
 ## Tech Stack
 
-- **UI & Routing:** React 19, TypeScript, React Router DOM
+- **UI & Routing:** React 19, TypeScript 7, React Router DOM
 - **Build & Test:** Vite 8, Vitest, Testing Library, MSW, Oxlint, Oxfmt
 - **Map:** Leaflet + MapLibre GL (`@maplibre/maplibre-gl-leaflet`) with keyless OpenFreeMap Dark vector tiles
 - **Image Pipeline:** Sharp, ExifReader
