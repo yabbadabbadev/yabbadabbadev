@@ -79,9 +79,10 @@ In development (`import.meta.env.DEV`), you can override any known flag locally 
 
 ### Adding a New Flag
 
-1. Create the flag in the ConfigCat dashboard (keeping within the 10-flag Forever Free plan limit).
-2. Declare its key and safe default value in `DEFAULT_FEATURE_FLAGS` (`src/featureFlags/flags.ts`).
-3. Consume it anywhere under `<FeatureFlagsProvider>` via `useFeatureFlag('<flagKey>')`.
+1. Create the flag in ConfigCat (via the `configcat` MCP or dashboard, keeping within the 10-flag Forever Free plan limit).
+2. Declare its constant in `FEATURE_FLAGS` and safe default value in `DEFAULT_FEATURE_FLAGS` (`src/featureFlags/flags.ts`).
+3. Consume it anywhere under `<FeatureFlagsProvider>` by constant reference: `useFeatureFlag(FEATURE_FLAGS.MY_FLAG)` (never hardcode the raw flag string).
+4. Always schedule a dedicated flag-removal slice in the plan so temporary rollout flags are removed from code and ConfigCat once stabilized.
 
 ## Deployment
 

@@ -1,7 +1,7 @@
 import type React from 'react'
 import { useEffect } from 'react'
 
-import { useFeatureFlag } from '../../featureFlags'
+import { FEATURE_FLAGS, useFeatureFlag } from '../../featureFlags'
 import { ExplorerProvider, useExplorer } from './components/ExplorerProvider'
 import { Header } from './components/Header'
 import { Lightbox } from './components/Lightbox'
@@ -12,7 +12,7 @@ import './ExplorerPage.css'
 
 const ExplorerContent: React.FC = () => {
   // DEC-006: fail-open default true for flightModeEnabled; cleanly closes flight mode if disabled live.
-  const isFlightModeEnabled = useFeatureFlag('flightModeEnabled')
+  const isFlightModeEnabled = useFeatureFlag(FEATURE_FLAGS.FLIGHT_MODE_ENABLED)
   const { state, actions } = useExplorer()
 
   useEffect(() => {
