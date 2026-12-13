@@ -14,6 +14,8 @@ import zlib from 'node:zlib'
 
 import { chromium } from 'playwright'
 
+import { ensureVisualTestsLink } from './ensure-visual-tests-link.mjs'
+
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
@@ -39,15 +41,29 @@ function parseArgs(argv) {
 }
 
 function startStaticServer(rootDir) {
+  const resolvedRoot = path.resolve(rootDir)
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
-      const reqPath = (req.url || '/').split('?')[0]
-      let filePath = path.join(
-        rootDir,
-        reqPath === '/' ? 'index.html' : reqPath,
-      )
+      let decodedPath = '/'
+      try {
+        decodedPath = decodeURIComponent((req.url || '/').split('?')[0])
+      } catch {
+        res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' })
+        res.end('Bad request')
+        return
+      }
+      const relativePath = decodedPath.replace(/^\/+/, '')
+      let filePath = path.resolve(resolvedRoot, relativePath || 'index.html')
+      if (
+        filePath !== resolvedRoot &&
+        !filePath.startsWith(`${resolvedRoot}${path.sep}`)
+      ) {
+        res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' })
+        res.end('Forbidden')
+        return
+      }
       const isStaticAsset =
-        reqPath.startsWith('/assets/') || reqPath.startsWith('/images/')
+        decodedPath.startsWith('/assets/') || decodedPath.startsWith('/images/')
 
       if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
         if (isStaticAsset) {
@@ -55,14 +71,14 @@ function startStaticServer(rootDir) {
           res.end('Not found')
           return
         }
-        filePath = path.join(rootDir, 'index.html')
+        filePath = path.join(resolvedRoot, 'index.html')
       }
 
       const ext = path.extname(filePath)
       let cacheControl = 'public, max-age=0, must-revalidate'
-      if (reqPath.startsWith('/assets/')) {
+      if (decodedPath.startsWith('/assets/')) {
         cacheControl = 'public, max-age=31536000, immutable'
-      } else if (reqPath.startsWith('/images/')) {
+      } else if (decodedPath.startsWith('/images/')) {
         cacheControl = 'public, max-age=3600, stale-while-revalidate=86400'
       }
 
@@ -131,24 +147,28 @@ async function auditViewport(browser, url, options) {
     if (msg.type() === 'error') consoleErrors.push(msg.text())
   })
   page.on('pageerror', (err) => pageErrors.push(err.message))
-  page.on('request', (req) => {
-    req._qaStartMs = Date.now() - t0
-  })
-  page.on('response', async (res) => {
-    const req = res.request()
-    let size = 0
+  page.on('requestfinished', async (req) => {
+    const endMs = Date.now() - t0
+    let status = 0
+    let sizeBytes = 0
     try {
-      size = Number(
-        res.headers()['content-length'] || (await res.body()).length,
-      )
+      const res = await req.response()
+      status = res ? res.status() : 0
+      const sizes = await req.sizes()
+      if (sizes.responseBodySize > 0) {
+        sizeBytes = sizes.responseBodySize
+      } else if (res) {
+        const contentLength = Number(res.headers()['content-length'] || 0)
+        sizeBytes = Number.isFinite(contentLength) ? contentLength : 0
+      }
     } catch {
-      // Ignore response body errors for aborted requests
+      // Ignore size lookup errors for aborted or closed requests
     }
     requests.push({
       url: req.url(),
-      status: res.status(),
-      endMs: Date.now() - t0,
-      sizeBytes: size,
+      status,
+      endMs,
+      sizeBytes,
     })
   })
 
@@ -238,7 +258,8 @@ async function auditViewport(browser, url, options) {
     workerKB: Math.round(
       workerReqs.reduce((sum, r) => sum + r.sizeBytes, 0) / 1024,
     ),
-    firstTileMs: tileReqs[0]?.endMs ?? null,
+    firstTileMs:
+      tileReqs.length > 0 ? Math.min(...tileReqs.map((r) => r.endMs)) : null,
     fcpMs: fcp,
     lcpMs: lcp,
     tbtMs: tbt,
@@ -259,6 +280,13 @@ async function main() {
 
   const outDir = args.out ? path.resolve(process.cwd(), args.out) : ''
   if (outDir) {
+    const visualTestsRoot = path.resolve(process.cwd(), 'visual-tests')
+    if (
+      outDir === visualTestsRoot ||
+      outDir.startsWith(`${visualTestsRoot}${path.sep}`)
+    ) {
+      ensureVisualTestsLink(process.cwd())
+    }
     fs.mkdirSync(outDir, { recursive: true })
   }
 
