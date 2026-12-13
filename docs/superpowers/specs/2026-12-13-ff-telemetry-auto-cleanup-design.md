@@ -19,8 +19,9 @@ Necesitamos un mecanismo **100% dentro del ecosistema Vercel** (plan **Hobby**, 
 2. Limpie automáticamente en ConfigCat las flags etiquetadas como `pending-delete` únicamente cuando se cumplan **todas** las garantías de seguridad:
    - La flag tiene el tag `pending-delete` en ConfigCat.
    - La flag **ya no existe** en `src/featureFlags/flags.ts` del build desplegado en `master`.
-   - Lleva **0 hits en las últimas N horas** (por defecto **72 horas**, configurable con `FF_RETIRE_COOLDOWN_HOURS`).
-   - Han transcurrido al menos N horas desde su fecha de retirada (`retired-at: YYYY-MM-DD` en `hint`, o `createdAt` como fallback seguro), evitando borrar prematuramente flags con poco tráfico recién etiquetadas.
+   - Lleva **0 hits en las últimas N horas** (por defecto **72 horas**, configurable con `FF_RETIRE_COOLDOWN_HOURS`) en producción (`ff:last_seen:production`).
+   - Han transcurrido al menos N horas desde su fecha explícita de retirada (`retired-at: YYYY-MM-DD` en `hint`). Si `hint` no contiene un `retired-at` válido, la flag se **omite** (`missing_retired_at`) y nunca se usa `createdAt` como fallback.
+   - El borrado destructivo solo se activa cuando `FF_CLEANUP_ENABLED === 'true'` (por defecto **dry-run** hasta confirmar que el reporter cliente de Slice 2 lleva al menos un cooldown completo de 72h sano en producción).
 
 ---
 
@@ -54,12 +55,13 @@ Vercel Schedule diario (0 4 * * * UTC, private function)
 
 ### Variables de entorno adicionales
 
-| Variable                    | Entorno             | Uso                                                                                                                                                                                                               |
-| --------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CONFIGCAT_API_BASIC_AUTH`  | Production (Secret) | Credenciales Basic Auth de ConfigCat Public Management API (`user:pass` o base64) para listar/borrar flags `pending-delete` desde el cron.                                                                        |
-| `CONFIGCAT_CONFIG_ID`       | Opcional            | ID del Config en ConfigCat (default: `08df193d-658c-4f1f-85fb-5fd99e02dd36`).                                                                                                                                     |
-| `FF_RETIRE_COOLDOWN_HOURS`  | Opcional            | Ventana mínima de 0 hits antes de borrar (default: `72`).                                                                                                                                                         |
-| `VITE_FF_TELEMETRY_ENABLED` | Opcional (`'true'`) | Permite habilitar el beacon también en `DEV` si se quiere depurar localmente. En producción se activa automáticamente cuando hay SDK key configurada; en tests (`MODE === 'test'`) permanece siempre desactivado. |
+| Variable                    | Entorno               | Uso                                                                                                                                                                                                               |
+| --------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CONFIGCAT_API_BASIC_AUTH`  | Production (Secret)   | Credenciales Basic Auth de ConfigCat Public Management API (`user:pass` o base64) para listar/borrar flags `pending-delete` desde el cron.                                                                        |
+| `CONFIGCAT_CONFIG_ID`       | Opcional              | ID del Config en ConfigCat (default: `08df193d-658c-4f1f-85fb-5fd99e02dd36`).                                                                                                                                     |
+| `FF_RETIRE_COOLDOWN_HOURS`  | Opcional              | Ventana mínima de 0 hits antes de borrar (default: `72`).                                                                                                                                                         |
+| `FF_CLEANUP_ENABLED`        | Production (`'true'`) | Activa el borrado real en ConfigCat (por defecto `false` → modo **dry-run** hasta que Slice 2 lleve ≥72h desplegada y sana en producción).                                                                        |
+| `VITE_FF_TELEMETRY_ENABLED` | Opcional (`'true'`)   | Permite habilitar el beacon también en `DEV` si se quiere depurar localmente. En producción se activa automáticamente cuando hay SDK key configurada; en tests (`MODE === 'test'`) permanece siempre desactivado. |
 
 ---
 
@@ -74,14 +76,17 @@ Vercel Schedule diario (0 4 * * * UTC, private function)
   - Payloads inválidos responden `400 Bad Request`.
 - **Protección anti-spam:**
   - Si viene header `Origin`, se valida contra orígenes permitidos (`https://yabbadabba.dev`, `https://www.yabbadabba.dev`, `*.vercel.app`, `http://localhost:*`, `http://127.0.0.1:*`); orígenes externos responden `403`.
+- **Aislamiento por entorno (`VERCEL_ENV`):**
+  - El hash en Redis se separa por entorno (`ff:last_seen:${VERCEL_ENV ?? 'development'}` → `ff:last_seen:production`, `ff:last_seen:preview`, `ff:last_seen:development`) para que las evaluaciones en Vercel Preview nunca contaminen la telemetría de Producción ni bloqueen limpiezas.
 - **Degradación segura:**
   - Si no hay credenciales de Redis configuradas, responde `204 No Content` sin error (no-op).
-  - En éxito, actualiza `HSET ff:last_seen` con `Date.now()` y responde `204 No Content`.
-- **Routing:** `vercel.json` actualiza el rewrite SPA a `/((?!api/).*)` para que `/api/*` llegue a las Vercel Functions.
+  - En éxito, actualiza `HSET ff:last_seen:<env>` con `Date.now()` y responde `204 No Content`.
+- **Routing:** `vercel.json` actualiza el rewrite SPA a `/((?!api/).*)` para que `/api/*` llegue a las Vercel Functions (preservando los `headers` existentes).
 
 ### 3.2 Hook cliente (`src/featureFlags/telemetry.ts` + `client.ts`)
 
-- Deduplicación por sesión (`Set<string>`): cada flag evaluada se reporta **como máximo 1 vez por carga de página**.
+- Deduplicación con ventana acotada (`Map<string, number>` con TTL de re-envío de **6 horas**, mucho menor que el cooldown de 72h): evita ruido excesivo en Upstash Free tier pero garantiza que pestañas abiertas durante >72h refresquen su `lastSeenAt` al volver a evaluar una flag.
+- Solo se registra una clave como reportada **tras confirmar el envío** (`navigator.sendBeacon(...) === true` o `fetch` con `response.ok === true`); si el transporte falla, la clave no se suprime y puede reintentarse en la siguiente evaluación.
 - Agrupación (_batching_): acumula las claves evaluadas en una ventana corta (`500ms`) para enviar un único `POST /api/ff-telemetry` con `navigator.sendBeacon` (fallback `fetch(..., { keepalive: true })`), minimizando comandos en Upstash Free tier.
 - Silencioso ante errores de red (nunca lanza excepciones ni afecta a la UX).
 - Desactivado automáticamente en `import.meta.env.MODE === 'test'` (0 ruido en tests outside-in).
@@ -90,16 +95,18 @@ Vercel Schedule diario (0 4 * * * UTC, private function)
 
 - Definido como función privada con `handleSchedule` (`@vercel/schedules`) y trigger `{ "type": "schedule/v1beta" }` en `vercel.json` (sin URL pública ni `CRON_SECRET`).
 - Frecuencia: `0 4 * * *` (diario a las 04:00 UTC, compatible con Vercel Hobby).
+- **Activación segura (dry-run por defecto):** ejecuta en modo `dryRun: true` salvo que `FF_CLEANUP_ENABLED === 'true'`, garantizando que no se borre ninguna flag hasta que Slice 2 esté desplegada y la telemetría haya sido verificada durante un cooldown completo (≥72h).
 - Lógica pura aislada en `api/_lib/cleanupRetiredFlags.ts` para facilitar testing unitario en Node:
   1. Obtiene todos los settings de ConfigCat (`GET /v1/configs/{configId}/settings`).
   2. Filtra los que tengan el tag `pending-delete`.
   3. Descarta cualquiera cuya `key` siga presente en `FEATURE_FLAG_KEYS` (`src/featureFlags/flags.ts`).
-  4. Lee `HGETALL ff:last_seen` de Redis.
+  4. Lee `HGETALL ff:last_seen:production` de Redis.
   5. Evalúa elegibilidad para cada candidata:
-     - `lastSeenAt` presente y `now - lastSeenAt < cooldownMs` → **skip (`recent_hit`)**.
-     - Extrae `retired-at: YYYY-MM-DD` del `hint` (o usa `createdAt` como fallback si no tiene `retired-at`) y si `now - retiredAt < cooldownMs` → **skip (`cooldown_not_elapsed`)**.
-     - En caso contrario → **delete** en ConfigCat (`DELETE /v1/settings/{settingId}`) y `HDEL ff:last_seen <key>` en Redis.
-  6. Registra resumen estructurado (`console.info`) con `{ evaluated, deleted, skipped }`.
+     - Extrae `retired-at: YYYY-MM-DD` del `hint`. Si falta o es inválido → **skip (`missing_retired_at`)** (nunca usa `createdAt`).
+     - Si `now - retiredAt < cooldownMs` → **skip (`cooldown_not_elapsed`)**.
+     - Si `lastSeenAt` está presente y `now - lastSeenAt < cooldownMs` → **skip (`recent_hit`)**.
+     - **Coordinación frente a hits concurrentes:** justo antes de llamar a `DELETE /v1/settings/{settingId}`, vuelve a comprobar `HGET ff:last_seen:production <key>` para detectar cualquier hit llegado tras el `HGETALL` inicial (si llegó un hit más reciente que `observedLastSeenAt` o dentro del cooldown, aborta con **skip (`concurrent_hit`)**). Tras borrar en ConfigCat, limpia la entrada en Redis de forma condicional (solo borra si el valor actual sigue siendo `<= observedLastSeenAt`, mediante script Lua / compare-and-delete) para no eliminar nunca un hit nuevo.
+  6. Registra resumen estructurado (`console.info`) con `{ dryRun, evaluated, deleted, skipped }`.
 
 ---
 

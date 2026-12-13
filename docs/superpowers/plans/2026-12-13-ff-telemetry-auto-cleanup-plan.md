@@ -4,11 +4,11 @@
 - **Fecha:** 2026-12-13
 - **Estrategia:** 3 slices ejecutadas mediante orquestación en Orca (`1 slice = 1 subissue = 1 subworktree = 1 PR`).
 
-| Slice       | Rama                                  | Dependencias                  | Alcance                                                                                                                                                                                                        |
-| ----------- | ------------------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Slice 1** | `alfupe/ff-telemetry-slice-1-api`     | `master`                      | `@upstash/redis`, `api/_lib/redis.ts`, `api/_lib/flagKeyValidation.ts`, `api/ff-telemetry.ts`, `vercel.json` rewrite, `tsconfig.node.json`, `.gitignore`, `vite.config.ts` + tests Node                        |
-| **Slice 2** | `alfupe/ff-telemetry-slice-2-client`  | `master` (paralela a Slice 1) | `src/featureFlags/telemetry.ts` + hook `flagEvaluated` en `src/featureFlags/client.ts`                                                                                                                         |
-| **Slice 3** | `alfupe/ff-telemetry-slice-3-cleanup` | Slice 1 (apilada)             | `@vercel/schedules`, `api/_lib/configcatAdmin.ts`, `api/_lib/cleanupRetiredFlags.ts`, `api/schedules/cleanup-retired-flags.ts`, `vercel.json` schedules, `.env.example`, `README.md`, `AGENTS.md` + tests Node |
+| Slice       | Rama                                  | Dependencias                                                                                          | Alcance                                                                                                                                                                                                        |
+| ----------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Slice 1** | `alfupe/ff-telemetry-slice-1-api`     | `master`                                                                                              | `@upstash/redis`, `api/_lib/redis.ts`, `api/_lib/flagKeyValidation.ts`, `api/ff-telemetry.ts`, `vercel.json` rewrite, `tsconfig.node.json`, `.gitignore`, `vite.config.ts` + tests Node                        |
+| **Slice 2** | `alfupe/ff-telemetry-slice-2-client`  | `master` (paralela a Slice 1)                                                                         | `src/featureFlags/telemetry.ts` + hook `flagEvaluated` en `src/featureFlags/client.ts`                                                                                                                         |
+| **Slice 3** | `alfupe/ff-telemetry-slice-3-cleanup` | Slice 1 (apilada; activar `FF_CLEANUP_ENABLED=true` en Vercel solo tras Slice 2 + 72h de observación) | `@vercel/schedules`, `api/_lib/configcatAdmin.ts`, `api/_lib/cleanupRetiredFlags.ts`, `api/schedules/cleanup-retired-flags.ts`, `vercel.json` schedules, `.env.example`, `README.md`, `AGENTS.md` + tests Node |
 
 ---
 
@@ -36,8 +36,8 @@
      ```
    - `vite.config.ts`: quitar `'src/pages/__tests__/localOverrides.test.ts'` de `NODE_TEST_FILES` y añadir `'api/__tests__/ff-telemetry.test.ts'`.
 3. **Implementar `api/_lib/redis.ts`:**
-   - Exportar `FF_LAST_SEEN_HASH_KEY = 'ff:last_seen'`.
-   - Exportar interfaz mínima `FlagTelemetryStore` (`hset`, `hgetall`, `hdel`) y `getRedisClient(): Redis | null` con inicialización lazy leyendo `KV_REST_API_URL ?? UPSTASH_REDIS_REST_URL` y `KV_REST_API_TOKEN ?? UPSTASH_REDIS_REST_TOKEN`.
+   - Exportar `getLastSeenHashKey(env?: string): string` → `ff:last_seen:${env || process.env.VERCEL_ENV || 'development'}` (y constante `PRODUCTION_LAST_SEEN_HASH_KEY = 'ff:last_seen:production'`).
+   - Exportar interfaz mínima `FlagTelemetryStore` (`hset`, `hget`, `hgetall`, `hdelIfNotNewer`) y `getRedisClient(): FlagTelemetryStore | null` con inicialización lazy leyendo `KV_REST_API_URL ?? UPSTASH_REDIS_REST_URL` y `KV_REST_API_TOKEN ?? UPSTASH_REDIS_REST_TOKEN` (implementando `hdelIfNotNewer` con `redis.eval` Lua atómico para no borrar hits más recientes).
 4. **Implementar `api/_lib/flagKeyValidation.ts`:**
    - `MAX_FLAG_KEYS_PER_REQUEST = 20`.
    - `FLAG_KEY_REGEX = /^[a-zA-Z0-9_-]{1,64}$/`.
@@ -65,11 +65,12 @@
 1. **Implementar `src/featureFlags/telemetry.ts`:**
    - `DEFAULT_TELEMETRY_ENDPOINT = '/api/ff-telemetry'`
    - `DEFAULT_FLUSH_DELAY_MS = 500`
+   - `DEFAULT_REREPORT_INTERVAL_MS = 6 * 60 * 60 * 1000` (6 horas, acotado y muy inferior al cooldown de 72h).
    - `shouldEnableFlagTelemetry(): boolean`: devuelve `false` en `import.meta.env.MODE === 'test'`; `true` en producción (`import.meta.env.PROD`) o cuando `import.meta.env.VITE_FF_TELEMETRY_ENABLED === 'true'`.
    - `createFlagTelemetryReporter(options?)`:
-     - Mantiene `reportedKeys = new Set<string>()` por instancia/sesión y `pendingKeys = new Set<string>()`.
-     - `report(flagKey: string)`: ignora si ya está en `reportedKeys`, añade a `reportedKeys` y `pendingKeys`, programa `setTimeout(flush, delayMs)`.
-     - `flush()`: envía `{ flagKeys }` vía `navigator.sendBeacon(endpoint, new Blob([body], { type: 'text/plain;charset=UTF-8' }))` con fallback `fetch(endpoint, { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'application/json' } }).catch(() => {})`.
+     - Mantiene `lastReportedAt = new Map<string, number>()` (por clave) y `pendingKeys = new Set<string>()`.
+     - `report(flagKey: string)`: ignora solo si `now - lastReportedAt.get(flagKey) < reReportIntervalMs`; añade a `pendingKeys` y programa `setTimeout(flush, delayMs)`.
+     - `flush()`: envía `{ flagKeys }` vía `navigator.sendBeacon(endpoint, new Blob([body], { type: 'text/plain;charset=UTF-8' }))` (o fallback `fetch(endpoint, { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'application/json' } })`). **Solo marca las claves en `lastReportedAt` si `sendBeacon` devuelve `true` o `fetch` resuelve con `res.ok === true`**; si falla el transporte, no suprime futuros reintentos.
      - `dispose()`: limpia timer pendiente y hace `flush()` si quedan claves pendientes.
 2. **Integrar en `src/featureFlags/client.ts` y `src/featureFlags/FeatureFlagsProvider.tsx`:**
    - En `createFeatureFlagsClient`: aceptar callback opcional `onFlagEvaluated?: (flagKey: string) => void` y suscribir `hooks.on('flagEvaluated', (details) => { if (details.key) onFlagEvaluated?.(details.key) })`.
@@ -101,15 +102,19 @@
    - `parseRetiredAtFromHint(hint: string | null | undefined): number | null`: extrae `retired-at:\s*(\d{4}-\d{2}-\d{2})` en UTC.
    - `cleanupRetiredFlags(deps)`:
      - Recibe `{ adminClient, store, activeFlagKeys, cooldownHours, now, dryRun }`.
-     - Aplica los 3 guards de seguridad:
+     - Lee `HGETALL` de `PRODUCTION_LAST_SEEN_HASH_KEY` (`ff:last_seen:production`).
+     - Aplica los guards de seguridad:
        1. Tag `pending-delete` presente.
        2. `key` NO está en `activeFlagKeys`.
-       3. `lastSeenAt` ausente o `now - lastSeenAt >= cooldownMs`, **y** `now - retiredAt >= cooldownMs` (usando `retired-at` de `hint` o `createdAt` como fallback).
-     - Borra en ConfigCat (`deleteSetting`) y limpia Redis (`store.hdel(FF_LAST_SEEN_HASH_KEY, key)`).
-     - Retorna `{ evaluated: number, deleted: string[], skipped: Array<{ key: string; reason: string }> }`.
+       3. `retired-at: YYYY-MM-DD` presente y válido en `hint` (si falta → **skip `missing_retired_at`**, nunca usa `createdAt`) y `now - retiredAt >= cooldownMs`.
+       4. `lastSeenAt` ausente o `now - lastSeenAt >= cooldownMs`.
+       5. Antes de borrar en ConfigCat (cuando `!dryRun`), re-verifica `store.hget(PRODUCTION_LAST_SEEN_HASH_KEY, key)` para detectar hits llegados tras el `HGETALL`; si hay un hit más reciente o dentro del cooldown → **skip `concurrent_hit`**.
+     - Borra en ConfigCat (`deleteSetting`) y limpia Redis de forma condicional (`store.hdelIfNotNewer(PRODUCTION_LAST_SEEN_HASH_KEY, key, observedLastSeenAt)`).
+     - Retorna `{ dryRun: boolean, evaluated: number, deleted: string[], skipped: Array<{ key: string; reason: string }> }`.
 4. **Implementar `api/schedules/cleanup-retired-flags.ts`:**
    - Usa `handleSchedule` de `@vercel/schedules`.
    - Importa `FEATURE_FLAG_KEYS` desde `../../src/featureFlags/flags.ts`.
+   - Usa `dryRun = process.env.FF_CLEANUP_ENABLED !== 'true'` (dry-run por defecto hasta habilitar explícitamente en Vercel tras 72h de observación de Slice 2).
    - Si falta `CONFIGCAT_API_BASIC_AUTH` o Redis, registra aviso y sale limpio sin error fatal.
    - Registra el resumen JSON en `console.info`.
 5. **Configurar `vercel.json`:**
