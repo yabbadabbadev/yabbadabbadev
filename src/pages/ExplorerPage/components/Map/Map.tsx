@@ -38,6 +38,7 @@ export const Map: FC = () => {
       L.latLng(85, Infinity),
     )
 
+    // DEC-007: Continuous fractional zoom (zoomSnap: 0) for smooth flight-mode altitude curve
     const map = L.map(container, {
       zoomControl: false,
       zoomSnap: 0,
@@ -116,6 +117,7 @@ export const Map: FC = () => {
     return () => {
       isMounted = false
       resizeObserver?.disconnect()
+      // DEC-007: Clear any active fractional-zoom animation state before map.remove()
       const mapWithZoomState = map as L.Map & { _animatingZoom?: boolean }
       mapWithZoomState._animatingZoom = false
       map.remove()
