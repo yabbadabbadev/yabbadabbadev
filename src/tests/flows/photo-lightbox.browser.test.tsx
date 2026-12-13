@@ -32,13 +32,17 @@ describe('Photo lightbox flow', () => {
     expect(pin).not.toBeNull()
     ;(pin as HTMLElement).click()
 
-    const dialog = screen.getByRole('dialog')
-    await expect.element(dialog).toBeVisible()
-
     const expectedTitle = annotatedPhoto.place || annotatedPhoto.filename
+    const dialog = screen.getByRole('dialog', { name: expectedTitle })
+    await expect.element(dialog).toBeVisible()
+    await expect.element(dialog).toHaveAttribute('closedby', 'any')
+
     await expect
       .element(screen.getByRole('heading', { level: 2, name: expectedTitle }))
       .toBeVisible()
+
+    const lightboxImg = dialog.getByRole('img', { name: expectedTitle })
+    await expect.element(lightboxImg).toHaveAttribute('fetchpriority', 'high')
 
     if (annotatedPhoto.comment) {
       await expect
