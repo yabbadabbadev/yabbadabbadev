@@ -11,7 +11,8 @@ export const PENDING_DELETE_TAG = 'pending-delete'
 export const DEFAULT_COOLDOWN_HOURS = 72
 
 const MS_PER_HOUR = 60 * 60 * 1000
-const RETIRED_AT_PATTERN = /retired-at:\s*(\d{4})-(\d{2})-(\d{2})/i
+const RETIRED_AT_PATTERN =
+  /retired-at:\s*(\d{4})-(\d{2})-(\d{2})(?=$|\s|[,;.)\]])/i
 
 export type SkipReason =
   | 'still_active_in_code'

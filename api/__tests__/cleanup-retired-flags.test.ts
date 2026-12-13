@@ -83,6 +83,7 @@ describe('parseRetiredAtFromHint', () => {
     expect(parseRetiredAtFromHint('')).toBeNull()
     expect(parseRetiredAtFromHint('no date marker here')).toBeNull()
     expect(parseRetiredAtFromHint('retired-at: 2026-02-31')).toBeNull()
+    expect(parseRetiredAtFromHint('retired-at: 2026-12-100 PR #176')).toBeNull()
   })
 })
 
