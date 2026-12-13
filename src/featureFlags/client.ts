@@ -55,6 +55,7 @@ export interface CreateClientParams {
   sdkKey: string
   overrides: Partial<FeatureFlagValues>
   onConfigChanged: () => void
+  onFlagEvaluated?: (flagKey: string) => void
 }
 
 // DEC-006: Usamos @configcat/sdk/browser directamente en lugar de configcat-react
@@ -64,6 +65,7 @@ export const createFeatureFlagsClient = ({
   sdkKey,
   overrides,
   onConfigChanged,
+  onFlagEvaluated,
 }: CreateClientParams): IConfigCatClient | null => {
   const trimmedKey = sdkKey.trim()
   if (!trimmedKey) return null
@@ -92,6 +94,11 @@ export const createFeatureFlagsClient = ({
     setupHooks: (hooks) => {
       hooks.on('configChanged', () => {
         onConfigChanged()
+      })
+      hooks.on('flagEvaluated', (details) => {
+        if (details.key) {
+          onFlagEvaluated?.(details.key)
+        }
       })
     },
   })
