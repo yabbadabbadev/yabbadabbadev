@@ -133,7 +133,68 @@ function recolorLayer(layer: MapLibreLayerLike): MapLibreLayerLike {
 function isMapLibreStyleLike(value: unknown): value is MapLibreStyleLike {
   if (typeof value !== 'object' || value === null) return false
   const candidate = value as Record<string, unknown>
-  return Array.isArray(candidate.layers)
+  return (
+    candidate.version === 8 &&
+    typeof candidate.sources === 'object' &&
+    candidate.sources !== null &&
+    !Array.isArray(candidate.sources) &&
+    Array.isArray(candidate.layers)
+  )
+}
+
+export const DEFAULT_STYLE_TIMEOUT_MS = 6000
+const VINTAGE_STYLE_CACHE_KEY = 'vintage-map-style-v1'
+
+export interface LoadVintageStyleOptions {
+  timeoutMs?: number
+}
+
+export const VINTAGE_FALLBACK_STYLE: MapLibreStyleLike = {
+  version: 8,
+  sources: {},
+  layers: [
+    {
+      id: 'background',
+      type: 'background',
+      paint: { 'background-color': VINTAGE_COLORS.background },
+    },
+  ],
+}
+
+export function isVintageFallbackStyle(style: MapLibreStyleLike): boolean {
+  return style === VINTAGE_FALLBACK_STYLE
+}
+
+function readCachedVintageStyle(): MapLibreStyleLike | null {
+  if (import.meta.env.MODE === 'test' || typeof window === 'undefined') {
+    return null
+  }
+  try {
+    const raw = window.sessionStorage.getItem(VINTAGE_STYLE_CACHE_KEY)
+    if (!raw) return null
+    const parsed: unknown = JSON.parse(raw)
+    if (isMapLibreStyleLike(parsed)) {
+      return parsed
+    }
+    window.sessionStorage.removeItem(VINTAGE_STYLE_CACHE_KEY)
+    return null
+  } catch {
+    return null
+  }
+}
+
+function writeCachedVintageStyle(style: MapLibreStyleLike): void {
+  if (import.meta.env.MODE === 'test' || typeof window === 'undefined') {
+    return
+  }
+  try {
+    window.sessionStorage.setItem(
+      VINTAGE_STYLE_CACHE_KEY,
+      JSON.stringify(style),
+    )
+  } catch {
+    // Ignore quota or private-browsing storage errors
+  }
 }
 
 export function applyVintageThemeToStyle(
@@ -145,22 +206,39 @@ export function applyVintageThemeToStyle(
   }
 }
 
-export async function loadVintageMapStyle(): Promise<
-  MapLibreStyleLike | string
-> {
+export async function loadVintageMapStyle(
+  options?: LoadVintageStyleOptions,
+): Promise<MapLibreStyleLike> {
+  const cached = readCachedVintageStyle()
+  if (cached) {
+    return cached
+  }
+
+  const timeoutMs = options?.timeoutMs ?? DEFAULT_STYLE_TIMEOUT_MS
+  const controller = new AbortController()
+  const timeoutId = globalThis.setTimeout(() => {
+    controller.abort()
+  }, timeoutMs)
+
   try {
-    const response = await fetch(OPENFREEMAP_BASE_STYLE_URL)
+    const response = await fetch(OPENFREEMAP_BASE_STYLE_URL, {
+      signal: controller.signal,
+    })
     if (!response.ok) {
-      return OPENFREEMAP_BASE_STYLE_URL
+      return VINTAGE_FALLBACK_STYLE
     }
 
     const rawStyle: unknown = await response.json()
     if (!isMapLibreStyleLike(rawStyle)) {
-      return OPENFREEMAP_BASE_STYLE_URL
+      return VINTAGE_FALLBACK_STYLE
     }
 
-    return applyVintageThemeToStyle(rawStyle)
+    const vintageStyle = applyVintageThemeToStyle(rawStyle)
+    writeCachedVintageStyle(vintageStyle)
+    return vintageStyle
   } catch {
-    return OPENFREEMAP_BASE_STYLE_URL
+    return VINTAGE_FALLBACK_STYLE
+  } finally {
+    globalThis.clearTimeout(timeoutId)
   }
 }
