@@ -109,7 +109,7 @@ export const Map: FC = () => {
     if (photos.length > 0) {
       const bounds = markerGroup.getBounds()
       meta.boundsRef.current = bounds
-      map.fitBounds(bounds, { padding: [50, 50] })
+      map.fitBounds(bounds, { padding: [50, 50], animate: false })
     }
 
     return () => {
