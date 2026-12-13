@@ -6,6 +6,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import { page } from 'vitest/browser'
 
 import { App } from '../../App'
+import { FeatureFlagsProvider, useFeatureFlags } from '../../featureFlags'
 import { setFeatureFlagsTestLogger } from '../../featureFlags/client'
 import {
   CONFIGCAT_CDN_URL_PATTERN,
@@ -13,6 +14,15 @@ import {
   TEST_CONFIGCAT_URL,
   createConfigCatPayload,
 } from '../../mocks/configcat'
+
+const FeatureFlagsStateProbe = () => {
+  const { state } = useFeatureFlags()
+  return (
+    <output data-testid="ff-probe">
+      {`${state.source}:${state.isReady ? 'ready' : 'pending'}`}
+    </output>
+  )
+}
 
 describe('ConfigCat feature flags flow', () => {
   afterEach(() => {
@@ -88,7 +98,7 @@ describe('ConfigCat feature flags flow', () => {
     await expect.network().toHaveNoUnhandledRequests({ ignore: ['/images/'] })
   })
 
-  test('does not emit ConfigCat [1000] console error on initial cold start', async () => {
+  test('waits for ConfigCat readiness before syncing and emits no [1000] console error on cold start', async () => {
     await page.viewport(1280, 800)
 
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -96,25 +106,40 @@ describe('ConfigCat feature flags flow', () => {
       configcat.createConsoleLogger(configcat.LogLevel.Error),
     )
 
+    let releaseConfig!: () => void
+    const configGate = new Promise<void>((resolve) => {
+      releaseConfig = resolve
+    })
+
     const screen = await mount(
-      <App
-        featureFlagsSdkKey={TEST_CONFIGCAT_SDK_KEY}
-        enableLocalFlagOverrides={false}
-      />,
+      <FeatureFlagsProvider
+        sdkKey={TEST_CONFIGCAT_SDK_KEY}
+        enableLocalOverrides={false}
+      >
+        <FeatureFlagsStateProbe />
+      </FeatureFlagsProvider>,
       {
         path: '/',
         network: [
-          http.get(CONFIGCAT_CDN_URL_PATTERN, () =>
-            HttpResponse.json(createConfigCatPayload()),
-          ),
+          http.get(CONFIGCAT_CDN_URL_PATTERN, async () => {
+            await configGate
+            return HttpResponse.json(createConfigCatPayload())
+          }),
         ],
       },
     )
 
+    await expect(get(TEST_CONFIGCAT_URL)).toHaveBeenRequested()
+    await expect
+      .element(screen.getByTestId('ff-probe'))
+      .toHaveTextContent('configcat:pending')
+
+    releaseConfig()
+
     await expect(get(TEST_CONFIGCAT_URL)).toHaveRespondedWith(200)
     await expect
-      .element(screen.getByRole('button', { name: 'Modo vuelo' }))
-      .toBeVisible()
+      .element(screen.getByTestId('ff-probe'))
+      .toHaveTextContent('configcat:ready')
 
     const configCat1000Errors = errorSpy.mock.calls.filter((args) =>
       args.some((arg) => String(arg).includes('[1000]')),

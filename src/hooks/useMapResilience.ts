@@ -48,10 +48,15 @@ export function attachMapResilience({
 
   const onContextLost = (event: Event): void => event.preventDefault()
 
+  const onContextRestored = (): void => {
+    recoverOrSync()
+    onRetryStyle?.()
+  }
+
   const unbindCanvas = (): void => {
     if (!boundCanvas) return
     boundCanvas.removeEventListener('webglcontextlost', onContextLost)
-    boundCanvas.removeEventListener('webglcontextrestored', recoverOrSync)
+    boundCanvas.removeEventListener('webglcontextrestored', onContextRestored)
     boundCanvas = null
   }
 
@@ -61,7 +66,7 @@ export function attachMapResilience({
     if (!canvas) return
     boundCanvas = canvas
     canvas.addEventListener('webglcontextlost', onContextLost)
-    canvas.addEventListener('webglcontextrestored', recoverOrSync)
+    canvas.addEventListener('webglcontextrestored', onContextRestored)
   }
 
   document.addEventListener('visibilitychange', onVisibilityChange)

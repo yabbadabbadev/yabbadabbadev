@@ -133,7 +133,13 @@ function recolorLayer(layer: MapLibreLayerLike): MapLibreLayerLike {
 function isMapLibreStyleLike(value: unknown): value is MapLibreStyleLike {
   if (typeof value !== 'object' || value === null) return false
   const candidate = value as Record<string, unknown>
-  return Array.isArray(candidate.layers)
+  return (
+    candidate.version === 8 &&
+    typeof candidate.sources === 'object' &&
+    candidate.sources !== null &&
+    !Array.isArray(candidate.sources) &&
+    Array.isArray(candidate.layers)
+  )
 }
 
 export const DEFAULT_STYLE_TIMEOUT_MS = 6000
