@@ -30,14 +30,23 @@
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.3",
+    "@vitest/browser-playwright": "^5.1.2",
+    "@yabbadabbadev/pepito": "^0.3.1",
     "exifreader": "^4.41.0",
     "jsdom": "^29.1.1",
-    "msw": "^2.11.6",
+    "msw": "^3.0.10",
     "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
+    "playwright": "^1.66.0",
     "sharp": "^0.35.2",
-    "typescript": "~5.8.3",
+    "typescript": "~5.9.3",
     "vite": "^8.0.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "vitest-browser-react": "^2.3.0"
+  },
+  "msw": {
+    "workerDirectory": [
+      "public"
+    ]
   }
 }

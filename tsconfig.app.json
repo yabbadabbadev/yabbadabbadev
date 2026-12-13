@@ -30,5 +30,5 @@
     /* New configuration */
     "types": ["vitest/globals", "vite/client", "@testing-library/jest-dom"]
   },
-  "include": ["src", "./setupTests.ts"]
+  "include": ["src", "./setupTests.ts", "./setupBrowserTests.ts"]
 }

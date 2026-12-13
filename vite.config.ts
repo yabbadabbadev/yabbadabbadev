@@ -1,5 +1,14 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig, type UserConfig } from 'vite'
+import { playwright } from '@vitest/browser-playwright'
+import { defineConfig } from 'vitest/config'
+
+const NODE_TEST_FILES = [
+  'src/pages/__tests__/process-images.test.ts',
+  'src/pages/__tests__/upload-photos-skill.test.js',
+  'src/pages/__tests__/visual-tests-link.test.js',
+  'src/pages/__tests__/routeGeometry.test.ts',
+  'src/pages/__tests__/mapViewport.test.ts',
+]
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -11,10 +20,44 @@ export default defineConfig({
     },
   },
   test: {
-    environment: 'jsdom',
-    setupFiles: ['./setupTests.ts'],
-    include: ['src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
-    globals: true,
-    css: true,
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'browser',
+          setupFiles: ['./setupBrowserTests.ts'],
+          include: ['src/tests/flows/**/*.browser.test.{ts,tsx}'],
+          globals: true,
+          css: true,
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright(),
+            instances: [{ browser: 'chromium' }],
+          },
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'node',
+          environment: 'node',
+          include: NODE_TEST_FILES,
+          globals: true,
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'legacy-jsdom',
+          environment: 'jsdom',
+          setupFiles: ['./setupTests.ts'],
+          include: ['src/pages/__tests__/*.{test,spec}.{js,ts,jsx,tsx}'],
+          exclude: NODE_TEST_FILES,
+          globals: true,
+          css: true,
+        },
+      },
+    ],
   },
-} as UserConfig)
+})

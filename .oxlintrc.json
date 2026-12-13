@@ -19,5 +19,5 @@
       }
     ]
   },
-  "ignorePatterns": ["dist", "visual-tests"]
+  "ignorePatterns": ["dist", "visual-tests", "public/mockServiceWorker.js"]
 }
