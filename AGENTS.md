@@ -39,7 +39,10 @@ Antes de dar una tarea por completada, ejecuta siempre los scripts del proyecto:
   - Estilos en el `.css` local; prohíbese usar estilos inline complejos.
   - Estado interactivo complejo desacoplado vía Context Provider con interfaz `{ state, actions, meta }`, separando `context.ts` + hooks del Provider `.tsx` para cumplir `oxlint` (`react-refresh/only-export-components`) y el límite de 150 líneas.
 - **Feature Flags (ConfigCat — Forever Free):** Declara toda flag como constante en `FEATURE_FLAGS` y su valor seguro por defecto en `DEFAULT_FEATURE_FLAGS` (`src/featureFlags/flags.ts`), y consúmela siempre por referencia (`useFeatureFlag(FEATURE_FLAGS.MY_FLAG)`), nunca con strings literales hardcodeados. Gestiona flags en `Test Environment` y `Production Environment` vía el MCP `configcat` respetando el límite de 10 flags del plan gratuito.
-- **Diseño y UI:** Uso obligatorio de las skills `impeccable` y `design-taste-frontend` para auditorías de diseño, contraste, tipografía, RWD móvil y evitar estética genérica (_AI slop_).
+- **Diseño, UI y plataforma web moderna (`modern-web-guidance`):**
+  - Uso obligatorio de las skills `impeccable` y `design-taste-frontend` para auditorías de diseño, contraste, tipografía, RWD móvil y evitar estética genérica (_AI slop_).
+  - Antes de implementar o modificar cualquier UI, CSS (layout, animaciones, diálogos/popovers, formularios, scroll) o API cliente del navegador, consulta la skill `modern-web-guidance` (`.agents/skills/modern-web-guidance/SKILL.md`) mediante `npx -y modern-web-guidance@latest search "<query>"` y `retrieve "<id>"`. No ejecutes `legacy-scan` en tareas puntuales ni como check bloqueante de CI (únicamente en auditorías amplias de modernización).
+  - **Browser Support (Baseline):** Las features **Baseline Widely Available** se usan directamente sin fallback. Las **Baseline Newly Available** se permiten con _progressive enhancement_ / degradación elegante ligera (sin añadir polyfills pesados ni dependencias externas). Features experimentales (`allowOriginTrials`, `allowVolatileFeatures`) permanecen desactivadas en `.mwgrc` salvo aprobación expresa.
 
 ---
 
