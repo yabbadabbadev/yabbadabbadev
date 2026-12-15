@@ -1,8 +1,8 @@
 import { mount } from '@yabbadabbadev/pepito/react'
 import { describe, expect, test, vi } from 'vitest'
-import { userEvent } from 'vitest/browser'
 
 import { App } from '../../App'
+import { clickOnBackToExplorer, clickOnSimulatedUpload } from './helpers'
 
 describe('Upload page flow', () => {
   test('renders placeholder at /upload, triggers alert on click, and navigates back to explorer', async () => {
@@ -20,14 +20,10 @@ describe('Upload page flow', () => {
         )
         .toBeVisible()
 
-      await userEvent.click(
-        screen.getByRole('button', { name: 'Subir Imagen (Simulado)' }),
-      )
+      await clickOnSimulatedUpload()
       expect(alertSpy).toHaveBeenCalledWith('¡Pronto disponible!')
 
-      await userEvent.click(
-        screen.getByRole('link', { name: /Volver al Explorador/i }),
-      )
+      await clickOnBackToExplorer()
 
       await expect
         .element(screen.getByRole('heading', { level: 1, name: 'Jump Around' }))

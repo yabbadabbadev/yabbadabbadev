@@ -1,6 +1,6 @@
 import { mount } from '@yabbadabbadev/pepito/react'
 import { describe, expect, test } from 'vitest'
-import { page, userEvent } from 'vitest/browser'
+import { page } from 'vitest/browser'
 
 import { App } from '../../App'
 import rawMetadata from '../../photos-metadata.json'
@@ -9,6 +9,21 @@ import {
   buildChronologicalStops,
   buildRouteLegs,
 } from '../../utils/routeGeometry'
+import {
+  clickOnFlightMode,
+  clickOnNextLeg,
+  clickOnPhotoPin,
+  clickOnPrevLeg,
+  closeFlightMode,
+  closeLightbox,
+  holdPenOnLightbox,
+  hoverOverLightboxHeading,
+  pauseFlightPlayback,
+  pressFlightModalPauseKey,
+  releasePenOutsideLightbox,
+  resumeFlightPlayback,
+  selectFlightLeg,
+} from './helpers'
 
 const photos = rawMetadata as PhotoMetadata[]
 const legs = buildRouteLegs(buildChronologicalStops(photos))
@@ -22,12 +37,12 @@ describe('Flight mode flow', () => {
     await page.viewport(1280, 800)
     const screen = await mount(<App />, { path: '/' })
 
-    await userEvent.click(screen.getByRole('button', { name: 'Modo vuelo' }))
+    await clickOnFlightMode()
 
     // Opening flight mode starts playback automatically at leg 1; pause immediately for deterministic manual checks
     const pauseBtn = screen.getByRole('button', { name: 'Pausar película' })
     await expect.element(pauseBtn).toBeVisible()
-    await userEvent.click(pauseBtn)
+    await pauseFlightPlayback()
 
     const playBtn = screen.getByRole('button', { name: 'Reproducir película' })
     await expect.element(playBtn).toBeVisible()
@@ -44,13 +59,13 @@ describe('Flight mode flow', () => {
     await expect.element(nextBtn).toBeEnabled()
 
     // Step forward and back
-    await userEvent.click(nextBtn)
+    await clickOnNextLeg()
     await expect
       .element(status.getByText(`2 / ${totalLegs}`, { exact: true }))
       .toBeVisible()
     await expect.element(prevBtn).toBeEnabled()
 
-    await userEvent.click(prevBtn)
+    await clickOnPrevLeg()
     await expect
       .element(status.getByText(`1 / ${totalLegs}`, { exact: true }))
       .toBeVisible()
@@ -61,7 +76,7 @@ describe('Flight mode flow', () => {
       name: 'Seleccionar salto de la ruta',
     })
     await expect.element(slider).toBeVisible()
-    await userEvent.fill(slider, String(totalLegs - 1))
+    await selectFlightLeg(totalLegs - 1)
     await expect
       .element(status.getByText(`${totalLegs} / ${totalLegs}`, { exact: true }))
       .toBeVisible()
@@ -69,7 +84,7 @@ describe('Flight mode flow', () => {
     await expect.element(prevBtn).toBeEnabled()
 
     // Step back from last leg
-    await userEvent.click(prevBtn)
+    await clickOnPrevLeg()
     await expect
       .element(
         status.getByText(`${totalLegs - 1} / ${totalLegs}`, { exact: true }),
@@ -77,20 +92,16 @@ describe('Flight mode flow', () => {
       .toBeVisible()
 
     // Resume playback, then click a photo pin to verify playback pauses and Lightbox opens
-    await userEvent.click(playBtn)
+    await resumeFlightPlayback()
     await expect.element(pauseBtn).toBeVisible()
 
-    const firstPin = document.getElementById(`pin-${photos[0].id}`)
-    expect(firstPin).not.toBeNull()
-    ;(firstPin as HTMLElement).click()
+    clickOnPhotoPin(photos[0].id)
     await expect.element(screen.getByRole('dialog')).toBeVisible()
-    await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }))
+    await closeLightbox()
     await expect.element(playBtn).toBeVisible()
 
     // Closing flight mode returns to the collapsed button
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Cerrar modo vuelo' }),
-    )
+    await closeFlightMode()
     await expect
       .element(screen.getByRole('button', { name: 'Modo vuelo' }))
       .toBeVisible()
@@ -103,10 +114,8 @@ describe('Flight mode flow', () => {
     await page.viewport(1280, 800)
     const screen = await mount(<App />, { path: '/' })
 
-    await userEvent.click(screen.getByRole('button', { name: 'Modo vuelo' }))
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Pausar película' }),
-    )
+    await clickOnFlightMode()
+    await pauseFlightPlayback()
 
     // Verify vintage DC-3 plane marker layers are rendered in the DOM
     await expect
@@ -116,10 +125,7 @@ describe('Flight mode flow', () => {
     expect(document.querySelector('.route-plane-rotator')).not.toBeNull()
 
     // Jump via slider to the Tenerife short hop (Taganana -> Roque de las bodegas)
-    const slider = screen.getByRole('slider', {
-      name: 'Seleccionar salto de la ruta',
-    })
-    await userEvent.fill(slider, String(tenerifeShortHop.index))
+    await selectFlightLeg(tenerifeShortHop.index)
 
     const status = screen.getByRole('status')
     await expect
@@ -144,9 +150,7 @@ describe('Flight mode flow', () => {
       document.getElementById(`pin-${tenerifeShortHop.to.id}`),
     ).not.toBeNull()
 
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Cerrar modo vuelo' }),
-    )
+    await closeFlightMode()
     await expect
       .poll(() => document.querySelector('.route-plane-stage'))
       .toBeNull()
@@ -156,7 +160,7 @@ describe('Flight mode flow', () => {
     await page.viewport(1280, 800)
     const screen = await mount(<App />, { path: '/' })
 
-    await userEvent.click(screen.getByRole('button', { name: 'Modo vuelo' }))
+    await clickOnFlightMode()
 
     // Wait for leg 1 landing + arrival delay to auto-open modal
     const dialog = screen.getByRole('dialog', { includeHidden: true })
@@ -168,7 +172,7 @@ describe('Flight mode flow', () => {
     await expect.element(timerBar).toBeVisible()
 
     // Hover over the Polaroid pauses the countdown
-    await userEvent.hover(dialog.getByRole('heading'))
+    await hoverOverLightboxHeading()
     await expect
       .poll(() =>
         document
@@ -191,7 +195,7 @@ describe('Flight mode flow', () => {
     expect(Math.abs(stillPausedValue - pausedValue)).toBeLessThanOrEqual(2)
 
     // Closing early skips immediately to leg 2 while keeping playback active
-    await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }))
+    await closeLightbox()
     await expect.element(dialog).not.toBeVisible()
 
     const status = screen.getByRole('status')
@@ -207,13 +211,10 @@ describe('Flight mode flow', () => {
     await page.viewport(1280, 800)
     const screen = await mount(<App />, { path: '/' })
 
-    await userEvent.click(screen.getByRole('button', { name: 'Modo vuelo' }))
+    await clickOnFlightMode()
 
     // Jump directly to the last leg while playing
-    const slider = screen.getByRole('slider', {
-      name: 'Seleccionar salto de la ruta',
-    })
-    await userEvent.fill(slider, String(totalLegs - 1))
+    await selectFlightLeg(totalLegs - 1)
 
     // Wait for landing + modal auto-open
     const dialog = screen.getByRole('dialog', { includeHidden: true })
@@ -230,10 +231,8 @@ describe('Flight mode flow', () => {
     await page.viewport(1280, 800)
     const screen = await mount(<App />, { path: '/' })
 
-    await userEvent.click(screen.getByRole('button', { name: 'Modo vuelo' }))
-    const firstPin = document.getElementById(`pin-${photos[0].id}`)
-    expect(firstPin).not.toBeNull()
-    ;(firstPin as HTMLElement).click()
+    await clickOnFlightMode()
+    clickOnPhotoPin(photos[0].id)
 
     await expect.element(screen.getByRole('dialog')).toBeVisible()
     await expect
@@ -252,13 +251,10 @@ describe('Flight mode flow', () => {
     await page.viewport(1280, 800)
     const screen = await mount(<App />, { path: '/' })
 
-    await userEvent.click(screen.getByRole('button', { name: 'Modo vuelo' }))
+    await clickOnFlightMode()
 
     const dialog = screen.getByRole('dialog', { includeHidden: true })
     await expect.element(dialog, { timeout: 10000 }).toBeVisible()
-
-    const dialogEl = document.querySelector('dialog.lightbox-dialog')
-    expect(dialogEl).not.toBeNull()
 
     const isTimerPaused = (): boolean =>
       document
@@ -266,36 +262,15 @@ describe('Flight mode flow', () => {
         ?.classList.contains('is-paused') ?? false
 
     // First non-repeated press of "p" pauses the countdown
-    dialogEl?.dispatchEvent(
-      new KeyboardEvent('keydown', {
-        key: 'p',
-        repeat: false,
-        bubbles: true,
-        cancelable: true,
-      }),
-    )
+    pressFlightModalPauseKey({ repeat: false })
     await expect.poll(isTimerPaused).toBe(true)
 
     // Repeated keydown while holding "p" keeps the countdown paused
-    dialogEl?.dispatchEvent(
-      new KeyboardEvent('keydown', {
-        key: 'p',
-        repeat: true,
-        bubbles: true,
-        cancelable: true,
-      }),
-    )
+    pressFlightModalPauseKey({ repeat: true })
     await expect.poll(isTimerPaused).toBe(true)
 
     // Second non-repeated press of "p" resumes the countdown
-    dialogEl?.dispatchEvent(
-      new KeyboardEvent('keydown', {
-        key: 'p',
-        repeat: false,
-        bubbles: true,
-        cancelable: true,
-      }),
-    )
+    pressFlightModalPauseKey({ repeat: false })
     await expect.poll(isTimerPaused).toBe(false)
   }, 20000)
 
@@ -303,13 +278,10 @@ describe('Flight mode flow', () => {
     await page.viewport(1280, 800)
     const screen = await mount(<App />, { path: '/' })
 
-    await userEvent.click(screen.getByRole('button', { name: 'Modo vuelo' }))
+    await clickOnFlightMode()
 
     const dialog = screen.getByRole('dialog', { includeHidden: true })
     await expect.element(dialog, { timeout: 10000 }).toBeVisible()
-
-    const wrapperEl = document.querySelector('.lightbox-wrapper')
-    expect(wrapperEl).not.toBeNull()
 
     const isTimerPaused = (): boolean =>
       document
@@ -317,14 +289,7 @@ describe('Flight mode flow', () => {
         ?.classList.contains('is-paused') ?? false
 
     // Pen pointerdown inside wrapper pauses the countdown
-    wrapperEl?.dispatchEvent(
-      new PointerEvent('pointerdown', {
-        pointerId: 7,
-        pointerType: 'pen',
-        bubbles: true,
-        cancelable: true,
-      }),
-    )
+    holdPenOnLightbox(7)
     await expect.poll(isTimerPaused).toBe(true)
 
     const pausedValue = Number(
@@ -334,14 +299,7 @@ describe('Flight mode flow', () => {
     )
 
     // Releasing the pen outside the frame (on window) clears the pause and resumes countdown
-    window.dispatchEvent(
-      new PointerEvent('pointerup', {
-        pointerId: 7,
-        pointerType: 'pen',
-        bubbles: true,
-        cancelable: true,
-      }),
-    )
+    releasePenOutsideLightbox(7)
     await expect.poll(isTimerPaused).toBe(false)
     await expect
       .poll(() =>
