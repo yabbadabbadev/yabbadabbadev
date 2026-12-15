@@ -7,5 +7,4 @@ reviews:
     enabled: true
     auto_incremental_review: false
     ignore_title_keywords:
-      - retire
-      - chore(feature-flags)
+      - 'chore(feature-flags): retire'
