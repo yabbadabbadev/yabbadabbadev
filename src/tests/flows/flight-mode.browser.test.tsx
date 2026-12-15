@@ -1,15 +1,8 @@
 import { mount } from '@yabbadabbadev/pepito/react'
-import { http, HttpResponse } from 'msw'
 import { describe, expect, test } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 
 import { App } from '../../App'
-import { FEATURE_FLAGS } from '../../featureFlags'
-import {
-  CONFIGCAT_CDN_URL_PATTERN,
-  TEST_CONFIGCAT_SDK_KEY,
-  createConfigCatPayload,
-} from '../../mocks/configcat'
 import rawMetadata from '../../photos-metadata.json'
 import type { PhotoMetadata } from '../../types'
 import {
@@ -159,26 +152,9 @@ describe('Flight mode flow', () => {
       .toBeNull()
   })
 
-  test('opens Polaroid modal with countdown bar on landing when flag is enabled, pauses on hover, and advances on early close', async () => {
+  test('opens Polaroid modal with countdown bar on landing, pauses on hover, and advances on early close', async () => {
     await page.viewport(1280, 800)
-    const screen = await mount(
-      <App
-        featureFlagsSdkKey={TEST_CONFIGCAT_SDK_KEY}
-        enableLocalFlagOverrides={false}
-      />,
-      {
-        path: '/',
-        network: [
-          http.get(CONFIGCAT_CDN_URL_PATTERN, () =>
-            HttpResponse.json(
-              createConfigCatPayload({
-                [FEATURE_FLAGS.FLIGHT_MODE_AUTO_MODAL_ENABLED]: true,
-              }),
-            ),
-          ),
-        ],
-      },
-    )
+    const screen = await mount(<App />, { path: '/' })
 
     await userEvent.click(screen.getByRole('button', { name: 'Modo vuelo' }))
 
@@ -229,24 +205,7 @@ describe('Flight mode flow', () => {
 
   test('auto-closes modal when countdown finishes and stops playback on the last leg', async () => {
     await page.viewport(1280, 800)
-    const screen = await mount(
-      <App
-        featureFlagsSdkKey={TEST_CONFIGCAT_SDK_KEY}
-        enableLocalFlagOverrides={false}
-      />,
-      {
-        path: '/',
-        network: [
-          http.get(CONFIGCAT_CDN_URL_PATTERN, () =>
-            HttpResponse.json(
-              createConfigCatPayload({
-                [FEATURE_FLAGS.FLIGHT_MODE_AUTO_MODAL_ENABLED]: true,
-              }),
-            ),
-          ),
-        ],
-      },
-    )
+    const screen = await mount(<App />, { path: '/' })
 
     await userEvent.click(screen.getByRole('button', { name: 'Modo vuelo' }))
 
@@ -269,24 +228,7 @@ describe('Flight mode flow', () => {
 
   test('does not show countdown bar when opening a pin manually during flight mode', async () => {
     await page.viewport(1280, 800)
-    const screen = await mount(
-      <App
-        featureFlagsSdkKey={TEST_CONFIGCAT_SDK_KEY}
-        enableLocalFlagOverrides={false}
-      />,
-      {
-        path: '/',
-        network: [
-          http.get(CONFIGCAT_CDN_URL_PATTERN, () =>
-            HttpResponse.json(
-              createConfigCatPayload({
-                [FEATURE_FLAGS.FLIGHT_MODE_AUTO_MODAL_ENABLED]: true,
-              }),
-            ),
-          ),
-        ],
-      },
-    )
+    const screen = await mount(<App />, { path: '/' })
 
     await userEvent.click(screen.getByRole('button', { name: 'Modo vuelo' }))
     const firstPin = document.getElementById(`pin-${photos[0].id}`)
@@ -308,24 +250,7 @@ describe('Flight mode flow', () => {
 
   test('ignores repeated keydown events when toggling countdown pause with p', async () => {
     await page.viewport(1280, 800)
-    const screen = await mount(
-      <App
-        featureFlagsSdkKey={TEST_CONFIGCAT_SDK_KEY}
-        enableLocalFlagOverrides={false}
-      />,
-      {
-        path: '/',
-        network: [
-          http.get(CONFIGCAT_CDN_URL_PATTERN, () =>
-            HttpResponse.json(
-              createConfigCatPayload({
-                [FEATURE_FLAGS.FLIGHT_MODE_AUTO_MODAL_ENABLED]: true,
-              }),
-            ),
-          ),
-        ],
-      },
-    )
+    const screen = await mount(<App />, { path: '/' })
 
     await userEvent.click(screen.getByRole('button', { name: 'Modo vuelo' }))
 
@@ -376,24 +301,7 @@ describe('Flight mode flow', () => {
 
   test('releases pen pointer pause when pointerup fires on window outside the Polaroid frame', async () => {
     await page.viewport(1280, 800)
-    const screen = await mount(
-      <App
-        featureFlagsSdkKey={TEST_CONFIGCAT_SDK_KEY}
-        enableLocalFlagOverrides={false}
-      />,
-      {
-        path: '/',
-        network: [
-          http.get(CONFIGCAT_CDN_URL_PATTERN, () =>
-            HttpResponse.json(
-              createConfigCatPayload({
-                [FEATURE_FLAGS.FLIGHT_MODE_AUTO_MODAL_ENABLED]: true,
-              }),
-            ),
-          ),
-        ],
-      },
-    )
+    const screen = await mount(<App />, { path: '/' })
 
     await userEvent.click(screen.getByRole('button', { name: 'Modo vuelo' }))
 
@@ -445,41 +353,4 @@ describe('Flight mode flow', () => {
       )
       .toBeLessThan(pausedValue)
   }, 20000)
-
-  // @ephemeral-ff: flightModeAutoModalEnabled
-  describe('[FF: flightModeAutoModalEnabled] flag disabled', () => {
-    test('does not open Polaroid modal on landing and advances normally when flag is disabled', async () => {
-      await page.viewport(1280, 800)
-      const screen = await mount(
-        <App
-          featureFlagsSdkKey={TEST_CONFIGCAT_SDK_KEY}
-          enableLocalFlagOverrides={false}
-        />,
-        {
-          path: '/',
-          network: [
-            http.get(CONFIGCAT_CDN_URL_PATTERN, () =>
-              HttpResponse.json(
-                createConfigCatPayload({
-                  [FEATURE_FLAGS.FLIGHT_MODE_AUTO_MODAL_ENABLED]: false,
-                }),
-              ),
-            ),
-          ],
-        },
-      )
-
-      await userEvent.click(screen.getByRole('button', { name: 'Modo vuelo' }))
-
-      const status = screen.getByRole('status')
-      await expect
-        .element(status.getByText(`2 / ${totalLegs}`, { exact: true }), {
-          timeout: 12000,
-        })
-        .toBeVisible()
-      await expect
-        .element(screen.getByRole('dialog', { includeHidden: true }))
-        .not.toBeVisible()
-    }, 20000)
-  })
 })
