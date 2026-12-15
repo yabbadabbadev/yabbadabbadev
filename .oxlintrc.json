@@ -19,5 +19,24 @@
       }
     ]
   },
-  "ignorePatterns": ["dist", "visual-tests", "public/mockServiceWorker.js"]
+  "ignorePatterns": ["dist", "visual-tests", "public/mockServiceWorker.js"],
+  "overrides": [
+    {
+      "files": ["src/tests/flows/**/*.browser.test.{ts,tsx}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "vitest/browser",
+                "importNames": ["userEvent"],
+                "message": "Extract UI interactions into semantic helpers in src/tests/flows/helpers.ts instead of calling userEvent inline in flow tests."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }

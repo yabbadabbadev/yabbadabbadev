@@ -29,7 +29,8 @@ export const Map: FC = () => {
 
   // Setup Leaflet Map
   useEffect(() => {
-    if (!meta.mapRef.current || meta.mapInstance.current) return
+    const mapInstanceRef = meta.mapInstance
+    if (!meta.mapRef.current || mapInstanceRef.current) return
 
     const container = meta.mapRef.current
     const initialMinZoom = computeMinCoverZoom(
@@ -50,7 +51,7 @@ export const Map: FC = () => {
       maxBoundsViscosity: 1.0,
       worldCopyJump: true,
     }).setView([25, 10], initialMinZoom)
-    meta.mapInstance.current = map
+    mapInstanceRef.current = map
 
     let resizeObserver: ResizeObserver | null = null
     if (typeof ResizeObserver !== 'undefined') {
@@ -107,7 +108,7 @@ export const Map: FC = () => {
       const mapWithZoomState = map as L.Map & { _animatingZoom?: boolean }
       mapWithZoomState._animatingZoom = false
       map.remove()
-      meta.mapInstance.current = null
+      mapInstanceRef.current = null
     }
   }, [actions, meta])
 
