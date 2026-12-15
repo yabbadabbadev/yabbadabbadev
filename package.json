@@ -9,7 +9,7 @@
     "qa:perf": "node scripts/qa-perf-audit.mjs",
     "test": "vitest",
     "build": "node scripts/process-images.js && tsc -b && vite build",
-    "lint": "oxlint",
+    "lint": "oxlint --deny-warnings",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "preview": "vite preview"
