@@ -22,7 +22,7 @@ Guía operativa detallada para features multi-slice en este repositorio. Referen
 ## 3. Flags CLI Exactos
 
 - Leer salida de worker: `orca orchestration worker-read --dispatch <id> --limit <n>`
-- Eliminar worktree y rama: `orca worktree rm --worktree path:<path> --force --delete-branch`
+- Eliminar worktree y rama: `orca worktree rm --worktree path:<path> --force --delete-branch` (si `gh pr merge --delete-branch` ya eliminó el child worktree local, omite este paso)
 - Archivos modificados en una PR: `gh pr diff --name-only`
 
 ## 4. PRs Apiladas (GitHub Native Stacked PRs) y Wakeups
