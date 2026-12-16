@@ -6,7 +6,7 @@ Interactive travel photography map for **Alex Fuentes** (`/`), featuring a hidde
 
 - **UI & Routing:** React 19, TypeScript 7, React Router DOM
 - **Build & Test:** Vite 8, Vitest, Testing Library, MSW, Oxlint, Oxfmt
-- **Map:** Leaflet + MapLibre GL (`@maplibre/maplibre-gl-leaflet`) with keyless OpenFreeMap Dark vector tiles
+- **Map:** Leaflet + MapLibre GL (`@maplibre/maplibre-gl-leaflet`) with keyless OpenFreeMap Positron vector tiles recolored client-side to a vintage parchment style (see `DEC-005`)
 - **Image Pipeline:** Sharp, ExifReader
 
 ## Getting Started
@@ -76,11 +76,9 @@ In development (`import.meta.env.DEV`), you can override any registered flag loc
 
 ### Adding and Retiring a Flag
 
-1. Create the flag in ConfigCat (via the `configcat` MCP or dashboard, keeping within the 10-flag Forever Free plan limit).
-2. Declare its constant in `FEATURE_FLAGS` and safe default value in `DEFAULT_FEATURE_FLAGS` (`src/featureFlags/flags.ts`).
-3. Consume it anywhere under `<FeatureFlagsProvider>` by constant reference: `useFeatureFlag(FEATURE_FLAGS.MY_FLAG)` (never hardcode the raw flag string).
-4. Test the feature outside-in in its own browser flow (`src/tests/flows/<feature>.browser.test.tsx`): keep positive (flag ON) tests permanent, and wrap negative (flag OFF) tests in an ephemeral block marked `// @ephemeral-ff: <FLAG_NAME>`.
-5. Always schedule a dedicated flag-removal slice: remove conditional branches, remove the flag from `src/featureFlags/flags.ts`, delete `@ephemeral-ff` test blocks, and tag the flag as `pending-delete` in ConfigCat with `retired-at: YYYY-MM-DD` in `hint` (do **not** delete it in ConfigCat before merge). Final deletion is handled automatically by the monthly Vercel Schedule (`api/schedules/cleanup-retired-flags.ts`, `0 4 1 * *` UTC), which runs in **dry-run** mode until both `CONFIGCAT_API_BASIC_AUTH` (Production Secret) and `FF_CLEANUP_ENABLED=true` are set in Vercel Production (after ≥72h of live client telemetry) and only deletes a flag once per-flag telemetry (`flagEvaluated` → Redis `ff:last_seen:production`) confirms **0 evaluations in the last 72 hours** (`FF_RETIRE_COOLDOWN_HOURS`), ≥72h have elapsed since `retired-at`, and the key is absent from `src/featureFlags/flags.ts` (never use config JSON download counts as a proxy).
+1. Create the flag in ConfigCat (`Test` and `Production` environments) and declare its key + safe default in `src/featureFlags/flags.ts`.
+2. Consume it under `<FeatureFlagsProvider>` via `useFeatureFlag(FEATURE_FLAGS.MY_FLAG)`.
+3. For the full agent lifecycle (outside-in testing, `pending-delete` tagging, and the 72h-cooldown automated cleanup in `api/schedules/cleanup-retired-flags.ts`), see [docs/agent-playbooks/feature-flags-lifecycle.md](docs/agent-playbooks/feature-flags-lifecycle.md).
 
 ## Deployment
 

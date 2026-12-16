@@ -37,12 +37,4 @@ Guía operativa detallada para features multi-slice en este repositorio. Referen
 
 ## 5. QA en Navegador Real e Informe Visual HTML
 
-Obligatorio para cualquier cambio que influya en la visual de la aplicación (fotos/pines, modales, CSS, RWD, `Map.tsx`, `vite.config.ts` o capas WebGL/Canvas):
-
-1. Verifica en navegador real con el MCP `chrome-devtools` (o Chrome headless vía CDP como respaldo), comprobando **desktop** e **iPhone** (`390x844` / `375x667`), **0 errores de consola** y teselas visibles.
-2. Genera siempre el informe HTML determinista y autosuficiente (compatible con `file://`, toggle **Deslizador vs Lado a lado**, vídeos sincronizados antes/después e índice automático `visual-tests/index.html`):
-   ```bash
-   node scripts/generate-visual-report.mjs --config <report.json> --out visual-tests/<YYYY-MM-DD>-<feature-o-slice>/index.html
-   ```
-3. La carpeta `visual-tests` vive en el repo principal (`git rev-parse --git-common-dir`/..) y se enlaza automáticamente vía symlink en cada worktree (`scripts/ensure-visual-tests-link.mjs`, ejecutado en `npm run dev`, `npm run qa:link` y al generar informes — sin usar `postinstall`), de modo que sigue gitignorada y **sobrevive al borrado de cualquier worktree**.
-4. Entrega siempre un enlace clicable `file:///.../visual-tests/<YYYY-MM-DD>-<feature-o-slice>/index.html` para abrirlo directamente en Chrome o en el navegador de Orca.
+Obligatorio para cualquier cambio que influya en la visual de la aplicación (fotos/pines, modales, CSS, RWD, `Map.tsx`, `vite.config.ts` o capas WebGL/Canvas). Sigue el procedimiento completo y el generador determinista en [visual-qa.md](../references/visual-qa.md).
