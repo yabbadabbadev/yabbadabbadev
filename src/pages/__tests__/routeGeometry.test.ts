@@ -44,7 +44,7 @@ describe('routeGeometry', () => {
   })
 
   describe('buildChronologicalStops', () => {
-    it('sorts photos ascending by date and deduplicates consecutive stops within 1 km', () => {
+    it('sorts photos ascending by date and preserves close consecutive stops', () => {
       const photos: PhotoMetadata[] = [
         makePhoto({
           id: 'lions-rock-2',
@@ -84,17 +84,24 @@ describe('routeGeometry', () => {
 
       const stops = buildChronologicalStops(photos)
 
-      expect(stops).toHaveLength(3)
+      expect(stops).toHaveLength(4)
+      expect(stops.map((stop) => stop.id)).toEqual([
+        'extremadura',
+        'colombia',
+        'lions-rock-1',
+        'lions-rock-2',
+      ])
       expect(stops.map((stop) => stop.label)).toEqual([
         'Extremadura',
         'Colombia',
         'Sri Lanka',
+        'Sri Lanka',
       ])
       expect(stops[0].year).toBe(2024)
-      expect(stops[2].year).toBe(2026)
+      expect(stops[3].year).toBe(2026)
     })
 
-    it('preserves close consecutive stops when deduplicateKm is 0 (e.g. Sri Lanka 0.529 km)', () => {
+    it('preserves close consecutive stops (e.g. Sri Lanka 0.529 km)', () => {
       const photos: PhotoMetadata[] = [
         makePhoto({
           id: 'IMG_3772',
@@ -116,9 +123,7 @@ describe('routeGeometry', () => {
         }),
       ]
 
-      expect(buildChronologicalStops(photos)).toHaveLength(1)
-
-      const allStops = buildChronologicalStops(photos, { deduplicateKm: 0 })
+      const allStops = buildChronologicalStops(photos)
       expect(allStops).toHaveLength(2)
       expect(allStops.map((stop) => stop.id)).toEqual(['IMG_3772', 'IMG_3789'])
     })

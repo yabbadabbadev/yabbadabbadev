@@ -1,11 +1,8 @@
-import { get } from '@yabbadabbadev/pepito'
 import { mount } from '@yabbadabbadev/pepito/react'
 import { describe, expect, test } from 'vitest'
 import { page } from 'vitest/browser'
 
 import { App } from '@/App'
-import { FEATURE_FLAGS } from '@/featureFlags'
-import { TEST_CONFIGCAT_SDK_KEY, TEST_CONFIGCAT_URL } from '@/mocks/configcat'
 import rawMetadata from '@/photos-metadata.json'
 import type { PhotoMetadata } from '@/types'
 import { buildChronologicalStops, buildRouteLegs } from '@/utils/routeGeometry'
@@ -24,20 +21,15 @@ import {
   releasePenOutsideLightbox,
   resumeFlightPlayback,
   selectFlightLeg,
-  withFeatureFlags,
 } from './helpers'
 
 const photos = rawMetadata as PhotoMetadata[]
 const legs = buildRouteLegs(buildChronologicalStops(photos))
 const totalLegs = legs.length
-const legsWithCloseWaypoints = buildRouteLegs(
-  buildChronologicalStops(photos, { deduplicateKm: 0 }),
-)
-const totalLegsWithCloseWaypoints = legsWithCloseWaypoints.length
 const tenerifeShortHop = legs.find(
   (leg) => leg.from.id === 'IMG_5309' && leg.to.id === 'IMG_5383',
 )
-const sriLankaMicroHop = legsWithCloseWaypoints.find(
+const sriLankaMicroHop = legs.find(
   (leg) => leg.from.id === 'IMG_3772' && leg.to.id === 'IMG_3789',
 )
 
@@ -48,7 +40,7 @@ describe('Flight mode flow', () => {
 
     await clickOnFlightMode()
 
-    // Opening flight mode starts playback automatically at leg 1; pause immediately for deterministic manual checks
+    // Opening flight mode starts playback automatically at initial stop (0 / N); pause immediately for deterministic manual checks
     const pauseBtn = screen.getByRole('button', { name: 'Pausar película' })
     await expect.element(pauseBtn).toBeVisible()
     await pauseFlightPlayback()
@@ -59,7 +51,7 @@ describe('Flight mode flow', () => {
     const status = screen.getByRole('status')
     await expect.element(status).toBeVisible()
     await expect
-      .element(status.getByText(`1 / ${totalLegs}`, { exact: true }))
+      .element(status.getByText(`0 / ${totalLegs}`, { exact: true }))
       .toBeVisible()
 
     const prevBtn = screen.getByRole('button', { name: 'Salto anterior' })
@@ -67,7 +59,13 @@ describe('Flight mode flow', () => {
     await expect.element(prevBtn).toBeDisabled()
     await expect.element(nextBtn).toBeEnabled()
 
-    // Step forward and back
+    // Step forward from initial stop to leg 1, then leg 2, and back to leg 1
+    await clickOnNextLeg()
+    await expect
+      .element(status.getByText(`1 / ${totalLegs}`, { exact: true }))
+      .toBeVisible()
+    await expect.element(prevBtn).toBeDisabled()
+
     await clickOnNextLeg()
     await expect
       .element(status.getByText(`2 / ${totalLegs}`, { exact: true }))
@@ -126,15 +124,15 @@ describe('Flight mode flow', () => {
     await clickOnFlightMode()
     await pauseFlightPlayback()
 
+    // Jump via slider to the Tenerife short hop (Taganana -> Roque de las bodegas)
+    await selectFlightLeg(tenerifeShortHop.index)
+
     // Verify vintage DC-3 plane marker layers are rendered in the DOM
     await expect
       .poll(() => document.querySelector('.route-plane-stage'))
       .not.toBeNull()
     expect(document.querySelector('.route-plane-shadow')).not.toBeNull()
     expect(document.querySelector('.route-plane-rotator')).not.toBeNull()
-
-    // Jump via slider to the Tenerife short hop (Taganana -> Roque de las bodegas)
-    await selectFlightLeg(tenerifeShortHop.index)
 
     const status = screen.getByRole('status')
     await expect
@@ -203,13 +201,13 @@ describe('Flight mode flow', () => {
     )
     expect(Math.abs(stillPausedValue - pausedValue)).toBeLessThanOrEqual(2)
 
-    // Closing early skips immediately to leg 2 while keeping playback active
+    // Closing early skips immediately to leg 1 while keeping playback active
     await closeLightbox()
     await expect.element(dialog).not.toBeVisible()
 
     const status = screen.getByRole('status')
     await expect
-      .element(status.getByText(`2 / ${totalLegs}`, { exact: true }))
+      .element(status.getByText(`1 / ${totalLegs}`, { exact: true }))
       .toBeVisible()
     await expect
       .element(screen.getByRole('button', { name: 'Pausar película' }))
@@ -321,27 +319,15 @@ describe('Flight mode flow', () => {
       .toBeLessThan(pausedValue)
   }, 20000)
 
-  test('focuses the initial stop, opens IMG_2298 modal first, and advances to leg 1 when feature flag is enabled', async () => {
+  test('focuses the initial stop, opens IMG_2298 modal first, and advances to leg 1', async () => {
     await page.viewport(1280, 800)
-    const screen = await mount(
-      <App featureFlagsSdkKey={TEST_CONFIGCAT_SDK_KEY} />,
-      {
-        path: '/',
-        network: withFeatureFlags([
-          FEATURE_FLAGS.FLIGHT_MODE_INIT_AND_CLOSE_WAYPOINTS_ENABLED,
-        ]),
-      },
-    )
-
-    await expect(get(TEST_CONFIGCAT_URL)).toHaveRespondedWith(200)
+    const screen = await mount(<App />, { path: '/' })
 
     await clickOnFlightMode()
 
     const status = screen.getByRole('status')
     await expect
-      .element(
-        status.getByText(`0 / ${totalLegsWithCloseWaypoints}`, { exact: true }),
-      )
+      .element(status.getByText(`0 / ${totalLegs}`, { exact: true }))
       .toBeVisible()
     await expect.element(status.getByText(/\(Inicio\)$/)).toBeVisible()
 
@@ -377,9 +363,7 @@ describe('Flight mode flow', () => {
     await closeLightbox()
     await expect.element(dialog).not.toBeVisible()
     await expect
-      .element(
-        status.getByText(`1 / ${totalLegsWithCloseWaypoints}`, { exact: true }),
-      )
+      .element(status.getByText(`1 / ${totalLegs}`, { exact: true }))
       .toBeVisible()
     await expect
       .element(screen.getByRole('button', { name: 'Pausar película' }))
@@ -388,32 +372,19 @@ describe('Flight mode flow', () => {
     await closeFlightMode()
   }, 20000)
 
-  test('includes close waypoints and flies the Sri Lanka micro-hop with agile timing when feature flag is enabled', async () => {
-    expect(totalLegs).toBe(15)
-    expect(totalLegsWithCloseWaypoints).toBe(16)
+  test('includes close waypoints and flies the Sri Lanka micro-hop with agile timing', async () => {
+    expect(totalLegs).toBe(16)
     expect(sriLankaMicroHop).toBeDefined()
     if (!sriLankaMicroHop) return
 
     await page.viewport(1280, 800)
-    const screen = await mount(
-      <App featureFlagsSdkKey={TEST_CONFIGCAT_SDK_KEY} />,
-      {
-        path: '/',
-        network: withFeatureFlags([
-          FEATURE_FLAGS.FLIGHT_MODE_INIT_AND_CLOSE_WAYPOINTS_ENABLED,
-        ]),
-      },
-    )
-
-    await expect(get(TEST_CONFIGCAT_URL)).toHaveRespondedWith(200)
+    const screen = await mount(<App />, { path: '/' })
 
     await clickOnFlightMode()
 
     const status = screen.getByRole('status')
     await expect
-      .element(
-        status.getByText(`0 / ${totalLegsWithCloseWaypoints}`, { exact: true }),
-      )
+      .element(status.getByText(`0 / ${totalLegs}`, { exact: true }))
       .toBeVisible()
 
     // Select the Sri Lanka micro-hop (IMG_3772 -> IMG_3789, ~0.53 km) while playing
@@ -422,10 +393,9 @@ describe('Flight mode flow', () => {
 
     await expect
       .element(
-        status.getByText(
-          `${sriLankaMicroHop.index + 1} / ${totalLegsWithCloseWaypoints}`,
-          { exact: true },
-        ),
+        status.getByText(`${sriLankaMicroHop.index + 1} / ${totalLegs}`, {
+          exact: true,
+        }),
       )
       .toBeVisible()
     await expect
@@ -449,86 +419,6 @@ describe('Flight mode flow', () => {
       .toBeVisible()
     await expect
       .element(dialog.getByText("Lion's Rock", { exact: true }))
-      .toBeVisible()
-
-    await closeLightbox()
-    await closeFlightMode()
-  }, 20000)
-})
-
-// @ephemeral-ff: FLIGHT_MODE_INIT_AND_CLOSE_WAYPOINTS_ENABLED
-describe('[FF: FLIGHT_MODE_INIT_AND_CLOSE_WAYPOINTS_ENABLED] legacy behavior when disabled', () => {
-  test('keeps legacy 15-leg deduplicated route without IMG_3789 when feature flag is disabled', async () => {
-    await page.viewport(1280, 800)
-    const screen = await mount(
-      <App featureFlagsSdkKey={TEST_CONFIGCAT_SDK_KEY} />,
-      {
-        path: '/',
-        network: withFeatureFlags([]),
-      },
-    )
-
-    await expect(get(TEST_CONFIGCAT_URL)).toHaveRespondedWith(200)
-
-    await clickOnFlightMode()
-    await pauseFlightPlayback()
-
-    const status = screen.getByRole('status')
-    await expect
-      .element(status.getByText(`1 / ${totalLegs}`, { exact: true }))
-      .toBeVisible()
-    await expect
-      .element(status.getByText(legs[0].label, { exact: true }))
-      .toBeVisible()
-
-    const slider = screen.getByRole('slider', {
-      name: 'Seleccionar salto de la ruta',
-    })
-    await expect.element(slider).toHaveAttribute('max', String(totalLegs - 1))
-
-    // Jumping to the Sri Lanka leg in legacy mode goes directly from IMG_3772 to Kandy (IMG_3909), skipping IMG_3789
-    const legacySriLankaIndex = legs.findIndex(
-      (leg) => leg.from.id === 'IMG_3772',
-    )
-    expect(legacySriLankaIndex).toBeGreaterThanOrEqual(0)
-    expect(legs[legacySriLankaIndex]?.to.id).not.toBe('IMG_3789')
-
-    await selectFlightLeg(legacySriLankaIndex)
-    await expect
-      .element(
-        status.getByText(legs[legacySriLankaIndex].label, { exact: true }),
-      )
-      .toBeVisible()
-
-    await closeFlightMode()
-  })
-
-  test('starts directly at leg 1 / 15 without opening initial stop modal when feature flag is disabled', async () => {
-    await page.viewport(1280, 800)
-    const screen = await mount(
-      <App featureFlagsSdkKey={TEST_CONFIGCAT_SDK_KEY} />,
-      {
-        path: '/',
-        network: withFeatureFlags([]),
-      },
-    )
-
-    await expect(get(TEST_CONFIGCAT_URL)).toHaveRespondedWith(200)
-
-    await clickOnFlightMode()
-
-    const status = screen.getByRole('status')
-    await expect
-      .element(status.getByText(`1 / ${totalLegs}`, { exact: true }))
-      .toBeVisible()
-
-    // First auto-opened modal is leg 1 destination (Suiza / IMG_5583), not initial stop IMG_2298
-    const dialog = screen.getByRole('dialog', { includeHidden: true })
-    await expect.element(dialog, { timeout: 10000 }).toBeVisible()
-    await expect
-      .element(
-        dialog.getByRole('heading', { level: 2, name: legs[0].to.label }),
-      )
       .toBeVisible()
 
     await closeLightbox()

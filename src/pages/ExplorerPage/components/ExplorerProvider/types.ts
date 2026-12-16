@@ -21,7 +21,7 @@ export interface ExplorerActions {
   setSelectedPhoto: (photo: PhotoMetadata | null) => void
   openFlightArrivalModal: (photo: PhotoMetadata) => void
   completeFlightModal: () => void
-  openFlightMode: (withInitialStop?: boolean) => void
+  openFlightMode: () => void
   closeFlightMode: () => void
   togglePlay: () => void
   setIsPlaying: (playing: boolean) => void

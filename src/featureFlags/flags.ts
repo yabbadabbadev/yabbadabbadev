@@ -1,11 +1,6 @@
-export const FEATURE_FLAGS = {
-  FLIGHT_MODE_INIT_AND_CLOSE_WAYPOINTS_ENABLED:
-    'flightModeInitAndCloseWaypointsEnabled',
-} as const
+export const FEATURE_FLAGS = {} as const
 
-export const DEFAULT_FEATURE_FLAGS = {
-  [FEATURE_FLAGS.FLIGHT_MODE_INIT_AND_CLOSE_WAYPOINTS_ENABLED]: false,
-} as const
+export const DEFAULT_FEATURE_FLAGS = {} as const
 
 export type SupportedFeatureFlagValue = boolean | number | string
 

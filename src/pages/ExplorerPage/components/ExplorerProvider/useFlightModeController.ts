@@ -8,7 +8,7 @@ export interface FlightModeController {
   legPlayRequestId: number
   totalLegs: number
   currentLegLabel: string | null
-  openFlightMode: (withInitialStop?: boolean) => void
+  openFlightMode: () => void
   closeFlightMode: () => void
   togglePlay: () => void
   setIsPlaying: (playing: boolean) => void
@@ -69,19 +69,16 @@ export const useFlightModeController = (
     [onCloseAutoModal, setShowingInitialStop],
   )
 
-  const openFlightMode = useCallback(
-    (withInitialStop = false): void => {
-      setShowingInitialStop(withInitialStop)
-      flightModeOpenRef.current = true
-      setFlightModeOpenState(true)
-      activeLegRef.current = 0
-      setActiveLegIndex(0)
-      isPlayingRef.current = true
-      setIsPlayingState(true)
-      setLegPlayRequestId((n) => n + 1)
-    },
-    [setShowingInitialStop],
-  )
+  const openFlightMode = useCallback((): void => {
+    setShowingInitialStop(true)
+    flightModeOpenRef.current = true
+    setFlightModeOpenState(true)
+    activeLegRef.current = 0
+    setActiveLegIndex(0)
+    isPlayingRef.current = true
+    setIsPlayingState(true)
+    setLegPlayRequestId((n) => n + 1)
+  }, [setShowingInitialStop])
 
   const closeFlightMode = useCallback((): void => {
     onCloseAutoModal()

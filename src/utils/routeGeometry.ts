@@ -12,10 +12,6 @@ export interface RouteStop extends RoutePoint {
   label: string
 }
 
-export interface BuildStopsOptions {
-  deduplicateKm?: number
-}
-
 export interface RouteLeg {
   index: number
   from: RouteStop
@@ -57,7 +53,6 @@ export interface FlightFrameState {
 }
 
 const EARTH_RADIUS_KM = 6371
-const DEDUPLICATION_DISTANCE_KM = 1
 export const MICRO_HOP_KM = 5
 export const MAX_MICRO_HOP_ZOOM = 15.5
 const MICRO_HOP_MIN_ENDPOINT_ZOOM = 12.5
@@ -103,38 +98,20 @@ export const haversineKm = (a: RoutePoint, b: RoutePoint): number => {
 
 export const buildChronologicalStops = (
   photos: PhotoMetadata[],
-  { deduplicateKm = DEDUPLICATION_DISTANCE_KM }: BuildStopsOptions = {},
 ): RouteStop[] => {
   const sorted = photos.toSorted((a, b) => {
     const byDate = a.date.localeCompare(b.date)
     return byDate !== 0 ? byDate : a.id.localeCompare(b.id)
   })
 
-  const stops: RouteStop[] = []
-
-  for (const photo of sorted) {
-    const candidate: RouteStop = {
-      id: photo.id,
-      lat: photo.lat,
-      lon: photo.lon,
-      date: photo.date,
-      year: photo.year,
-      label: photo.place?.trim() || photo.comment?.trim() || photo.filename,
-    }
-
-    const previous = stops[stops.length - 1]
-    if (
-      previous &&
-      deduplicateKm > 0 &&
-      haversineKm(previous, candidate) < deduplicateKm
-    ) {
-      continue
-    }
-
-    stops.push(candidate)
-  }
-
-  return stops
+  return sorted.map((photo) => ({
+    id: photo.id,
+    lat: photo.lat,
+    lon: photo.lon,
+    date: photo.date,
+    year: photo.year,
+    label: photo.place?.trim() || photo.comment?.trim() || photo.filename,
+  }))
 }
 
 export const interpolateRouteArc = (

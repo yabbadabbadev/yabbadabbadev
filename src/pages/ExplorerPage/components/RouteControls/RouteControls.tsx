@@ -1,7 +1,5 @@
 import type { ChangeEvent, FC } from 'react'
 
-import { FEATURE_FLAGS, useFeatureFlag } from '@/featureFlags'
-
 import { useExplorer } from '../ExplorerProvider'
 
 import './RouteControls.css'
@@ -76,9 +74,6 @@ const CloseIcon: FC = () => (
 
 export const RouteControls: FC = () => {
   const { state, actions } = useExplorer()
-  const initAndCloseEnabled = useFeatureFlag(
-    FEATURE_FLAGS.FLIGHT_MODE_INIT_AND_CLOSE_WAYPOINTS_ENABLED,
-  )
   const {
     flightModeOpen,
     showingInitialStop,
@@ -91,10 +86,6 @@ export const RouteControls: FC = () => {
   const maxLegIndex = Math.max(0, totalLegs - 1)
   const isFirstLeg = activeLegIndex <= 0
   const isLastLeg = activeLegIndex >= maxLegIndex
-
-  const handleOpenFlightMode = (): void => {
-    actions.openFlightMode(initAndCloseEnabled)
-  }
 
   const handleSliderChange = (event: ChangeEvent<HTMLInputElement>): void => {
     actions.goToLeg(Number(event.target.value))
@@ -111,7 +102,7 @@ export const RouteControls: FC = () => {
           type="button"
           className="route-btn route-btn-primary"
           data-testid="route-open-btn"
-          onClick={handleOpenFlightMode}
+          onClick={actions.openFlightMode}
         >
           <PlaneIcon />
           <span>Modo vuelo</span>
