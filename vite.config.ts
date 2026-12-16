@@ -46,6 +46,9 @@ export default defineConfig({
     projects: [
       {
         extends: true,
+        optimizeDeps: {
+          include: ['react-dom/client'],
+        },
         test: {
           name: 'browser',
           setupFiles: ['./setupBrowserTests.ts'],

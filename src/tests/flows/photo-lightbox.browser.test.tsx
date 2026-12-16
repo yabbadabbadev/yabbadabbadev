@@ -1,10 +1,16 @@
 import { mount } from '@yabbadabbadev/pepito/react'
 import { describe, expect, test } from 'vitest'
-import { page, userEvent } from 'vitest/browser'
+import { page } from 'vitest/browser'
 
 import { App } from '../../App'
 import rawMetadata from '../../photos-metadata.json'
 import type { PhotoMetadata } from '../../types'
+import {
+  clickOnLightboxHeading,
+  clickOnPhotoPin,
+  closeLightbox,
+  pressEscapeToCloseLightbox,
+} from './helpers'
 
 const photos = rawMetadata as PhotoMetadata[]
 const annotatedPhoto =
@@ -28,9 +34,7 @@ describe('Photo lightbox flow', () => {
       .element(screen.getByRole('heading', { level: 1, name: /Jump Around/ }))
       .toBeVisible()
 
-    const pin = document.getElementById(`pin-${annotatedPhoto.id}`)
-    expect(pin).not.toBeNull()
-    ;(pin as HTMLElement).click()
+    clickOnPhotoPin(annotatedPhoto.id)
 
     const expectedTitle = annotatedPhoto.place || annotatedPhoto.filename
     const dialog = screen.getByRole('dialog', { name: expectedTitle })
@@ -75,19 +79,17 @@ describe('Photo lightbox flow', () => {
       )
 
     // Clicking inside the Polaroid heading must not dismiss the modal
-    await userEvent.click(
-      screen.getByRole('heading', { level: 2, name: expectedTitle }),
-    )
+    await clickOnLightboxHeading(expectedTitle)
     await expect.element(dialog).toBeVisible()
 
     // Clicking the close button dismisses the dialog
-    await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }))
+    await closeLightbox()
     await expect.element(dialog).not.toBeInTheDocument()
 
     // Re-opening and pressing Escape dismisses the native dialog
-    ;(pin as HTMLElement).click()
+    clickOnPhotoPin(annotatedPhoto.id)
     await expect.element(dialog).toBeVisible()
-    await userEvent.keyboard('{Escape}')
+    await pressEscapeToCloseLightbox()
     await expect.element(dialog).not.toBeInTheDocument()
   })
 })
