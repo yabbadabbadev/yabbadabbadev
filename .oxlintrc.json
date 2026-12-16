@@ -32,6 +32,22 @@
                 "name": "vitest/browser",
                 "importNames": ["userEvent"],
                 "message": "Extract UI interactions into semantic helpers in src/tests/flows/helpers.ts instead of calling userEvent inline in flow tests."
+              },
+              {
+                "name": "@/mocks/configcat",
+                "importNames": [
+                  "createConfigCatPayload",
+                  "CONFIGCAT_CDN_URL_PATTERN"
+                ],
+                "message": "Use withFeatureFlags([...]) instead of raw createConfigCatPayload or CONFIGCAT_CDN_URL_PATTERN in flow tests."
+              },
+              {
+                "name": "../../mocks/configcat",
+                "importNames": [
+                  "createConfigCatPayload",
+                  "CONFIGCAT_CDN_URL_PATTERN"
+                ],
+                "message": "Use withFeatureFlags([...]) instead of raw createConfigCatPayload or CONFIGCAT_CDN_URL_PATTERN in flow tests."
               }
             ]
           }
