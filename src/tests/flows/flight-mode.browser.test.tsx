@@ -1,8 +1,17 @@
+import { get } from '@yabbadabbadev/pepito'
 import { mount } from '@yabbadabbadev/pepito/react'
+import { http, HttpResponse } from 'msw'
 import { describe, expect, test } from 'vitest'
 import { page } from 'vitest/browser'
 
 import { App } from '../../App'
+import { FEATURE_FLAGS } from '../../featureFlags'
+import {
+  CONFIGCAT_CDN_URL_PATTERN,
+  createConfigCatPayload,
+  TEST_CONFIGCAT_SDK_KEY,
+  TEST_CONFIGCAT_URL,
+} from '../../mocks/configcat'
 import rawMetadata from '../../photos-metadata.json'
 import type { PhotoMetadata } from '../../types'
 import {
@@ -28,8 +37,15 @@ import {
 const photos = rawMetadata as PhotoMetadata[]
 const legs = buildRouteLegs(buildChronologicalStops(photos))
 const totalLegs = legs.length
+const legsWithCloseWaypoints = buildRouteLegs(
+  buildChronologicalStops(photos, { deduplicateKm: 0 }),
+)
+const totalLegsWithCloseWaypoints = legsWithCloseWaypoints.length
 const tenerifeShortHop = legs.find(
   (leg) => leg.from.id === 'IMG_5309' && leg.to.id === 'IMG_5383',
+)
+const sriLankaMicroHop = legsWithCloseWaypoints.find(
+  (leg) => leg.from.id === 'IMG_3772' && leg.to.id === 'IMG_3789',
 )
 
 describe('Flight mode flow', () => {
@@ -311,4 +327,130 @@ describe('Flight mode flow', () => {
       )
       .toBeLessThan(pausedValue)
   }, 20000)
+
+  test('includes close waypoints and flies the Sri Lanka micro-hop with agile timing when feature flag is enabled', async () => {
+    expect(totalLegs).toBe(15)
+    expect(totalLegsWithCloseWaypoints).toBe(16)
+    expect(sriLankaMicroHop).toBeDefined()
+    if (!sriLankaMicroHop) return
+
+    await page.viewport(1280, 800)
+    const screen = await mount(
+      <App featureFlagsSdkKey={TEST_CONFIGCAT_SDK_KEY} />,
+      {
+        path: '/',
+        network: [
+          http.get(CONFIGCAT_CDN_URL_PATTERN, () =>
+            HttpResponse.json(
+              createConfigCatPayload({
+                [FEATURE_FLAGS.FLIGHT_MODE_INIT_AND_CLOSE_WAYPOINTS_ENABLED]: true,
+              }),
+            ),
+          ),
+        ],
+      },
+    )
+
+    await expect(get(TEST_CONFIGCAT_URL)).toHaveRespondedWith(200)
+
+    await clickOnFlightMode()
+
+    const status = screen.getByRole('status')
+    await expect
+      .element(
+        status.getByText(`1 / ${totalLegsWithCloseWaypoints}`, { exact: true }),
+      )
+      .toBeVisible()
+
+    // Select the Sri Lanka micro-hop (IMG_3772 -> IMG_3789, ~0.53 km) while playing
+    const startMs = performance.now()
+    await selectFlightLeg(sriLankaMicroHop.index)
+
+    await expect
+      .element(
+        status.getByText(
+          `${sriLankaMicroHop.index + 1} / ${totalLegsWithCloseWaypoints}`,
+          { exact: true },
+        ),
+      )
+      .toBeVisible()
+    await expect
+      .element(status.getByText(sriLankaMicroHop.label, { exact: true }))
+      .toBeVisible()
+
+    // Micro-hop completes agilely (< 2s flight + 500ms arrival delay, well under a 3.5s+ standard leg)
+    const dialog = screen.getByRole('dialog', { includeHidden: true })
+    await expect.element(dialog, { timeout: 3500 }).toBeVisible()
+    const elapsedMs = performance.now() - startMs
+    expect(elapsedMs).toBeLessThan(3200)
+
+    // Arrival modal shows IMG_3789 (Sri Lanka — Lion's Rock)
+    const modalImage = dialog.getByRole('img', { name: 'Sri Lanka' })
+    await expect.element(modalImage).toBeVisible()
+    await expect
+      .element(modalImage)
+      .toHaveAttribute('src', '/images/display/IMG_3789.jpeg')
+    await expect
+      .element(dialog.getByRole('heading', { level: 2, name: 'Sri Lanka' }))
+      .toBeVisible()
+    await expect
+      .element(dialog.getByText("Lion's Rock", { exact: true }))
+      .toBeVisible()
+
+    await closeLightbox()
+    await closeFlightMode()
+  }, 20000)
+})
+
+// @ephemeral-ff: FLIGHT_MODE_INIT_AND_CLOSE_WAYPOINTS_ENABLED
+describe('[FF: FLIGHT_MODE_INIT_AND_CLOSE_WAYPOINTS_ENABLED] legacy behavior when disabled', () => {
+  test('keeps legacy 15-leg deduplicated route without IMG_3789 when feature flag is disabled', async () => {
+    await page.viewport(1280, 800)
+    const screen = await mount(
+      <App featureFlagsSdkKey={TEST_CONFIGCAT_SDK_KEY} />,
+      {
+        path: '/',
+        network: [
+          http.get(CONFIGCAT_CDN_URL_PATTERN, () =>
+            HttpResponse.json(
+              createConfigCatPayload({
+                [FEATURE_FLAGS.FLIGHT_MODE_INIT_AND_CLOSE_WAYPOINTS_ENABLED]: false,
+              }),
+            ),
+          ),
+        ],
+      },
+    )
+
+    await expect(get(TEST_CONFIGCAT_URL)).toHaveRespondedWith(200)
+
+    await clickOnFlightMode()
+    await pauseFlightPlayback()
+
+    const status = screen.getByRole('status')
+    await expect
+      .element(status.getByText(`1 / ${totalLegs}`, { exact: true }))
+      .toBeVisible()
+
+    const slider = screen.getByRole('slider', {
+      name: 'Seleccionar salto de la ruta',
+    })
+    await expect.element(slider).toHaveAttribute('max', String(totalLegs - 1))
+
+    // Jumping to the Sri Lanka leg in legacy mode goes directly from IMG_3772 to Kandy (IMG_3909), skipping IMG_3789
+    const legacySriLankaIndex = legs.findIndex(
+      (leg) => leg.from.id === 'IMG_3772',
+    )
+    expect(legacySriLankaIndex).toBeGreaterThanOrEqual(0)
+    expect(legs[legacySriLankaIndex]?.to.id).not.toBe('IMG_3789')
+
+    await selectFlightLeg(legacySriLankaIndex)
+    await expect
+      .element(
+        status.getByText(legs[legacySriLankaIndex].label, { exact: true }),
+      )
+      .toBeVisible()
+
+    await closeFlightMode()
+  })
 })
