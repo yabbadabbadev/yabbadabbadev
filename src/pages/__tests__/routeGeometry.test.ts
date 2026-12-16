@@ -94,6 +94,35 @@ describe('routeGeometry', () => {
       expect(stops[2].year).toBe(2026)
     })
 
+    it('preserves close consecutive stops when deduplicateKm is 0 (e.g. Sri Lanka 0.529 km)', () => {
+      const photos: PhotoMetadata[] = [
+        makePhoto({
+          id: 'IMG_3772',
+          date: '2026-10-06T08:00:00',
+          year: 2026,
+          lat: 7.95742,
+          lon: 80.75505,
+          place: 'Sri Lanka',
+          comment: "Lion's Rock",
+        }),
+        makePhoto({
+          id: 'IMG_3789',
+          date: '2026-10-06T09:00:00',
+          year: 2026,
+          lat: 7.95628,
+          lon: 80.75971,
+          place: 'Sri Lanka',
+          comment: "Lion's Rock",
+        }),
+      ]
+
+      expect(buildChronologicalStops(photos)).toHaveLength(1)
+
+      const allStops = buildChronologicalStops(photos, { deduplicateKm: 0 })
+      expect(allStops).toHaveLength(2)
+      expect(allStops.map((stop) => stop.id)).toEqual(['IMG_3772', 'IMG_3789'])
+    })
+
     it('falls back to filename when place is missing', () => {
       const photos: PhotoMetadata[] = [
         makePhoto({
@@ -223,6 +252,15 @@ describe('routeGeometry', () => {
   })
 
   describe('computeLegDurationMs', () => {
+    it('uses agile micro-hop durations between 1200ms and 1800ms for legs under 5 km', () => {
+      expect(computeLegDurationMs(0)).toBe(1200)
+      expect(computeLegDurationMs(2.5)).toBe(1500)
+      expect(computeLegDurationMs(4.9)).toBeLessThan(1800)
+      expect(computeLegDurationMs(4.9)).toBeGreaterThan(1500)
+      expect(computeLegDurationMs(5)).toBeGreaterThanOrEqual(3500)
+      expect(computeLegDurationMs(10)).toBeGreaterThanOrEqual(3500)
+    })
+
     it('scales duration smoothly between 3500ms and 5500ms', () => {
       expect(computeLegDurationMs(20)).toBeGreaterThanOrEqual(3500)
       expect(computeLegDurationMs(20)).toBeLessThanOrEqual(3600)
@@ -253,13 +291,42 @@ describe('routeGeometry', () => {
     })
 
     it('caps short hop zoom at MAX_FIT_ZOOM (13.5) and respects minZoom', () => {
-      const ultraClose = computeFlightZoomProfile({
-        distanceKm: 1.5,
+      const closeShortHop = computeFlightZoomProfile({
+        distanceKm: 15,
         minZoom: 2,
         fitZoom: 16,
       })
-      expect(ultraClose.endpointZoom).toBe(13.5)
-      expect(ultraClose.cruiseZoom).toBe(13.15)
+      expect(closeShortHop.endpointZoom).toBe(13.5)
+      expect(closeShortHop.cruiseZoom).toBe(13.15)
+    })
+
+    it('uses closer zoom and minimal cruise drop for micro-hops under 5 km', () => {
+      const sriLankaMicroHop = computeFlightZoomProfile({
+        distanceKm: 0.529,
+        minZoom: 2,
+        fitZoom: 15.2,
+      })
+      expect(sriLankaMicroHop.isShortHop).toBe(true)
+      expect(sriLankaMicroHop.endpointZoom).toBeCloseTo(15.2, 2)
+      expect(sriLankaMicroHop.cruiseZoom).toBeCloseTo(15.05, 2)
+
+      const cappedMicroHop = computeFlightZoomProfile({
+        distanceKm: 0.2,
+        minZoom: 2,
+        fitZoom: 18,
+      })
+      expect(cappedMicroHop.isShortHop).toBe(true)
+      expect(cappedMicroHop.endpointZoom).toBe(15.5)
+      expect(cappedMicroHop.cruiseZoom).toBeCloseTo(15.35, 2)
+
+      const flooredMicroHop = computeFlightZoomProfile({
+        distanceKm: 0.5,
+        minZoom: 2,
+        fitZoom: 10,
+      })
+      expect(flooredMicroHop.isShortHop).toBe(true)
+      expect(flooredMicroHop.endpointZoom).toBe(12.5)
+      expect(flooredMicroHop.cruiseZoom).toBeCloseTo(12.35, 2)
     })
 
     it('zooms in at endpoints and pulls back smoothly for medium and intercontinental legs', () => {

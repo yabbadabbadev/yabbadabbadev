@@ -1,9 +1,12 @@
 import L from 'leaflet'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 
+import { FEATURE_FLAGS, useFeatureFlag } from '../featureFlags'
 import { useExplorer } from '../pages/ExplorerPage/components/ExplorerProvider'
 import type { PhotoMetadata } from '../types'
 import {
+  MAX_MICRO_HOP_ZOOM,
+  MICRO_HOP_KM,
   buildChronologicalStops,
   buildRouteLegs,
   calculateBearing,
@@ -36,6 +39,9 @@ const easeInOutCubic = (t: number): number =>
 
 export const useRouteAnimation = (photos: PhotoMetadata[]): void => {
   const { state, actions, meta } = useExplorer()
+  const initAndCloseEnabled = useFeatureFlag(
+    FEATURE_FLAGS.FLIGHT_MODE_INIT_AND_CLOSE_WAYPOINTS_ENABLED,
+  )
   const rafIdRef = useRef<number | null>(null)
   const landingTimerRef = useRef<number | null>(null)
   const layerGroupRef = useRef<L.LayerGroup | null>(null)
@@ -50,8 +56,14 @@ export const useRouteAnimation = (photos: PhotoMetadata[]): void => {
   )
 
   const legs = useMemo(
-    () => buildRouteLegs(buildChronologicalStops(photos), ARC_STEPS),
-    [photos],
+    () =>
+      buildRouteLegs(
+        buildChronologicalStops(photos, {
+          deduplicateKm: initAndCloseEnabled ? 0 : undefined,
+        }),
+        ARC_STEPS,
+      ),
+    [photos, initAndCloseEnabled],
   )
 
   useEffect(() => {
@@ -88,7 +100,11 @@ export const useRouteAnimation = (photos: PhotoMetadata[]): void => {
     }
 
     wasOpenRef.current = true
-    if (!map || legs.length === 0) return
+    if (!map) return
+    if (legs.length === 0) {
+      cleanupAnimation()
+      return
+    }
 
     const leg = legs[Math.min(state.activeLegIndex, legs.length - 1)]
     if (!leg) return
@@ -111,10 +127,14 @@ export const useRouteAnimation = (photos: PhotoMetadata[]): void => {
       map.getSize().x || map.getContainer().clientWidth || window.innerWidth,
     )
     const rawFitZoom = map.getBoundsZoom(legBounds, false, boundsPadding)
+    const fallbackFitZoom =
+      initAndCloseEnabled && leg.distanceKm < MICRO_HOP_KM
+        ? MAX_MICRO_HOP_ZOOM
+        : minZoom
     const profile = computeFlightZoomProfile({
       distanceKm: leg.distanceKm,
       minZoom,
-      fitZoom: Number.isFinite(rawFitZoom) ? rawFitZoom : minZoom,
+      fitZoom: Number.isFinite(rawFitZoom) ? rawFitZoom : fallbackFitZoom,
     })
 
     if (
@@ -213,6 +233,7 @@ export const useRouteAnimation = (photos: PhotoMetadata[]): void => {
     state.legPlayRequestId,
     legs,
     photosById,
+    initAndCloseEnabled,
     actions,
     meta,
     cleanupAnimation,
