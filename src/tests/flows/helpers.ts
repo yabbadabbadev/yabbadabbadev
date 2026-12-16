@@ -1,6 +1,8 @@
 import { expect } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 
+export { withFeatureFlags } from '@/mocks/configcat'
+
 // Flight mode interactions
 export const clickOnFlightMode = async (): Promise<void> => {
   await userEvent.click(page.getByRole('button', { name: 'Modo vuelo' }))

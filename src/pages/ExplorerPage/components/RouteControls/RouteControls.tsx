@@ -1,5 +1,7 @@
 import type { ChangeEvent, FC } from 'react'
 
+import { FEATURE_FLAGS, useFeatureFlag } from '@/featureFlags'
+
 import { useExplorer } from '../ExplorerProvider'
 
 import './RouteControls.css'
@@ -74,8 +76,12 @@ const CloseIcon: FC = () => (
 
 export const RouteControls: FC = () => {
   const { state, actions } = useExplorer()
+  const initAndCloseEnabled = useFeatureFlag(
+    FEATURE_FLAGS.FLIGHT_MODE_INIT_AND_CLOSE_WAYPOINTS_ENABLED,
+  )
   const {
     flightModeOpen,
+    showingInitialStop,
     isPlaying,
     activeLegIndex,
     totalLegs,
@@ -85,6 +91,10 @@ export const RouteControls: FC = () => {
   const maxLegIndex = Math.max(0, totalLegs - 1)
   const isFirstLeg = activeLegIndex <= 0
   const isLastLeg = activeLegIndex >= maxLegIndex
+
+  const handleOpenFlightMode = (): void => {
+    actions.openFlightMode(initAndCloseEnabled)
+  }
 
   const handleSliderChange = (event: ChangeEvent<HTMLInputElement>): void => {
     actions.goToLeg(Number(event.target.value))
@@ -101,7 +111,7 @@ export const RouteControls: FC = () => {
           type="button"
           className="route-btn route-btn-primary"
           data-testid="route-open-btn"
-          onClick={actions.openFlightMode}
+          onClick={handleOpenFlightMode}
         >
           <PlaneIcon />
           <span>Modo vuelo</span>
@@ -118,7 +128,7 @@ export const RouteControls: FC = () => {
               <span className="route-leg-dot" aria-hidden="true" />
               <span className="route-leg-counter">
                 {totalLegs > 0
-                  ? `${activeLegIndex + 1} / ${totalLegs}`
+                  ? `${showingInitialStop ? 0 : activeLegIndex + 1} / ${totalLegs}`
                   : '0 / 0'}
               </span>
               {currentLegLabel && (
@@ -143,7 +153,7 @@ export const RouteControls: FC = () => {
                 className="flight-icon-btn"
                 aria-label="Salto anterior"
                 data-testid="route-prev-btn"
-                disabled={isFirstLeg}
+                disabled={isFirstLeg || showingInitialStop}
                 onClick={actions.prevLeg}
               >
                 <ChevronIcon direction="prev" />
@@ -164,7 +174,7 @@ export const RouteControls: FC = () => {
                 className="flight-icon-btn"
                 aria-label="Siguiente salto"
                 data-testid="route-next-btn"
-                disabled={isLastLeg}
+                disabled={totalLegs === 0 || (!showingInitialStop && isLastLeg)}
                 onClick={actions.nextLeg}
               >
                 <ChevronIcon direction="next" />

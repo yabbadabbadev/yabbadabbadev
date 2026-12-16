@@ -1,7 +1,7 @@
 import type L from 'leaflet'
 import type React from 'react'
 
-import type { PhotoMetadata } from '../../../../types'
+import type { PhotoMetadata } from '@/types'
 
 export type PhotoModalSource = 'manual' | 'flight-auto' | null
 
@@ -9,6 +9,7 @@ export interface ExplorerState {
   selectedPhoto: PhotoMetadata | null
   photoModalSource: PhotoModalSource
   flightModeOpen: boolean
+  showingInitialStop: boolean
   isPlaying: boolean
   activeLegIndex: number
   legPlayRequestId: number
@@ -20,7 +21,7 @@ export interface ExplorerActions {
   setSelectedPhoto: (photo: PhotoMetadata | null) => void
   openFlightArrivalModal: (photo: PhotoMetadata) => void
   completeFlightModal: () => void
-  openFlightMode: () => void
+  openFlightMode: (withInitialStop?: boolean) => void
   closeFlightMode: () => void
   togglePlay: () => void
   setIsPlaying: (playing: boolean) => void

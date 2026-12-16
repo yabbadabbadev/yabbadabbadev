@@ -1,7 +1,10 @@
+import { http, HttpResponse, type HttpHandler } from 'msw'
+
 import {
   DEFAULT_FEATURE_FLAGS,
+  type FeatureFlagKey,
   type FeatureFlagValues,
-} from '../featureFlags/flags'
+} from '@/featureFlags/flags'
 
 export const CONFIGCAT_CDN_URL_PATTERN =
   /^https:\/\/cdn-(global|eu)\.configcat\.com\/configuration-files\/.+\/config_v6\.json$/
@@ -50,4 +53,18 @@ export const createConfigCatPayload = (
     s: [],
     f,
   }
+}
+
+export const withFeatureFlags = (
+  flags: readonly FeatureFlagKey[] = [],
+): HttpHandler[] => {
+  const overrides = Object.fromEntries(
+    flags.map((flag) => [flag, true]),
+  ) as Partial<FeatureFlagValues>
+
+  return [
+    http.get(CONFIGCAT_CDN_URL_PATTERN, () =>
+      HttpResponse.json(createConfigCatPayload(overrides)),
+    ),
+  ]
 }
