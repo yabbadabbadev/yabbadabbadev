@@ -4,7 +4,7 @@ import {
   DEFAULT_FEATURE_FLAGS,
   type FeatureFlagKey,
   type FeatureFlagValues,
-} from '@/featureFlags/flags'
+} from '@/services/featureFlags/flags'
 
 export const CONFIGCAT_CDN_URL_PATTERN =
   /^https:\/\/cdn-(global|eu)\.configcat\.com\/configuration-files\/.+\/config_v6\.json$/

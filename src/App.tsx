@@ -5,8 +5,8 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
 
 const SentryRoutes = Sentry.withSentryReactRouterV7Routing(Routes)
 
-import { FeatureFlagsProvider } from './featureFlags'
 import { ExplorerPage } from './pages/ExplorerPage'
+import { FeatureFlagsProvider } from './services/featureFlags'
 
 const UploadPage = lazy(() =>
   import('./pages/UploadPage').then((module) => ({
