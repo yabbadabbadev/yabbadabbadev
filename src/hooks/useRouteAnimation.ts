@@ -1,9 +1,9 @@
 import L from 'leaflet'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 
-import { FEATURE_FLAGS, useFeatureFlag } from '../featureFlags'
-import { useExplorer } from '../pages/ExplorerPage/components/ExplorerProvider'
-import type { PhotoMetadata } from '../types'
+import { FEATURE_FLAGS, useFeatureFlag } from '@/featureFlags'
+import { useExplorer } from '@/pages/ExplorerPage/components/ExplorerProvider'
+import type { PhotoMetadata } from '@/types'
 import {
   MAX_MICRO_HOP_ZOOM,
   MICRO_HOP_KM,
@@ -14,7 +14,8 @@ import {
   computeLegDurationMs,
   evaluateFlightFrame,
   sampleArcPoint,
-} from '../utils/routeGeometry'
+} from '@/utils/routeGeometry'
+
 import {
   ROUTE_POLYLINE_OPTIONS,
   createPlaneIcon,
@@ -25,6 +26,8 @@ import {
 
 const ARC_STEPS = 96
 const ARRIVAL_MODAL_DELAY_MS = 500
+const INITIAL_STOP_FOCUS_MS = 900
+const INITIAL_STOP_ZOOM = 10.2
 const REDUCED_MOTION_MAX_ZOOM = 13.5
 
 const getLegFramePadding = (
@@ -55,16 +58,15 @@ export const useRouteAnimation = (photos: PhotoMetadata[]): void => {
     [photos],
   )
 
-  const legs = useMemo(
+  const stops = useMemo(
     () =>
-      buildRouteLegs(
-        buildChronologicalStops(photos, {
-          deduplicateKm: initAndCloseEnabled ? 0 : undefined,
-        }),
-        ARC_STEPS,
-      ),
+      buildChronologicalStops(photos, {
+        deduplicateKm: initAndCloseEnabled ? 0 : undefined,
+      }),
     [photos, initAndCloseEnabled],
   )
+
+  const legs = useMemo(() => buildRouteLegs(stops, ARC_STEPS), [stops])
 
   useEffect(() => {
     actions.setTotalLegs(legs.length)
@@ -101,6 +103,80 @@ export const useRouteAnimation = (photos: PhotoMetadata[]): void => {
 
     wasOpenRef.current = true
     if (!map) return
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    if (state.showingInitialStop) {
+      const firstStop = stops[0]
+      if (!firstStop) {
+        cleanupAnimation()
+        return
+      }
+
+      cleanupAnimation()
+      actions.setCurrentLegLabel(
+        `${firstStop.year} · ${firstStop.label} (Inicio)`,
+      )
+
+      const routeGroup = L.layerGroup().addTo(map)
+      layerGroupRef.current = routeGroup
+      createStopDot(firstStop).addTo(routeGroup)
+      setActivePinHighlight(firstStop.id)
+
+      const firstPhoto = photosById.get(firstStop.id)
+
+      if (prefersReducedMotion) {
+        map.setView([firstStop.lat, firstStop.lon], INITIAL_STOP_ZOOM, {
+          animate: false,
+        })
+        return
+      }
+
+      const startCenter = map.getCenter()
+      const startZoom = map.getZoom()
+      let startTime: number | null = null
+
+      const stepInitialFocus = (timestamp: number): void => {
+        if (startTime === null) startTime = timestamp
+        const rawProgress = Math.min(
+          1,
+          (timestamp - startTime) / INITIAL_STOP_FOCUS_MS,
+        )
+        const eased = easeInOutCubic(rawProgress)
+        const lat = startCenter.lat + (firstStop.lat - startCenter.lat) * eased
+        const lon = startCenter.lng + (firstStop.lon - startCenter.lng) * eased
+        const zoom = startZoom + (INITIAL_STOP_ZOOM - startZoom) * eased
+
+        map.setView([lat, lon], zoom, { animate: false })
+
+        if (rawProgress < 1) {
+          rafIdRef.current = window.requestAnimationFrame(stepInitialFocus)
+          return
+        }
+
+        rafIdRef.current = null
+        landingTimerRef.current = window.setTimeout(() => {
+          landingTimerRef.current = null
+          if (!isPlayingRef.current) return
+          if (firstPhoto) {
+            actions.openFlightArrivalModal(firstPhoto)
+            return
+          }
+          if (legs.length > 0) {
+            actions.goToLeg(0)
+          } else {
+            actions.setIsPlaying(false)
+          }
+        }, ARRIVAL_MODAL_DELAY_MS)
+      }
+
+      rafIdRef.current = window.requestAnimationFrame(stepInitialFocus)
+      return
+    }
+
     if (legs.length === 0) {
       cleanupAnimation()
       return
@@ -137,11 +213,7 @@ export const useRouteAnimation = (photos: PhotoMetadata[]): void => {
       fitZoom: Number.isFinite(rawFitZoom) ? rawFitZoom : fallbackFitZoom,
     })
 
-    if (
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
+    if (prefersReducedMotion) {
       L.polyline(leg.arc, ROUTE_POLYLINE_OPTIONS).addTo(routeGroup)
       createStopDot(leg.from).addTo(routeGroup)
       createStopDot(leg.to).addTo(routeGroup)
@@ -229,8 +301,10 @@ export const useRouteAnimation = (photos: PhotoMetadata[]): void => {
     rafIdRef.current = window.requestAnimationFrame(step)
   }, [
     state.flightModeOpen,
+    state.showingInitialStop,
     state.activeLegIndex,
     state.legPlayRequestId,
+    stops,
     legs,
     photosById,
     initAndCloseEnabled,

@@ -1,7 +1,8 @@
 import type React from 'react'
 import { useCallback, useMemo, useRef, useState } from 'react'
 
-import type { PhotoMetadata } from '../../../../types'
+import type { PhotoMetadata } from '@/types'
+
 import type { ExplorerActions, ExplorerState, PhotoModalSource } from './types'
 import { useFlightModeController } from './useFlightModeController'
 
@@ -34,6 +35,7 @@ export const useExplorerController = (
 
   const {
     flightModeOpen,
+    showingInitialStop,
     isPlaying,
     activeLegIndex,
     legPlayRequestId,
@@ -84,6 +86,7 @@ export const useExplorerController = (
       selectedPhoto,
       photoModalSource,
       flightModeOpen,
+      showingInitialStop,
       isPlaying,
       activeLegIndex,
       legPlayRequestId,
@@ -94,6 +97,7 @@ export const useExplorerController = (
       selectedPhoto,
       photoModalSource,
       flightModeOpen,
+      showingInitialStop,
       isPlaying,
       activeLegIndex,
       legPlayRequestId,

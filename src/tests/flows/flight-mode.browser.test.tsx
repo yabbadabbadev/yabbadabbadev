@@ -1,23 +1,15 @@
 import { get } from '@yabbadabbadev/pepito'
 import { mount } from '@yabbadabbadev/pepito/react'
-import { http, HttpResponse } from 'msw'
 import { describe, expect, test } from 'vitest'
 import { page } from 'vitest/browser'
 
-import { App } from '../../App'
-import { FEATURE_FLAGS } from '../../featureFlags'
-import {
-  CONFIGCAT_CDN_URL_PATTERN,
-  createConfigCatPayload,
-  TEST_CONFIGCAT_SDK_KEY,
-  TEST_CONFIGCAT_URL,
-} from '../../mocks/configcat'
-import rawMetadata from '../../photos-metadata.json'
-import type { PhotoMetadata } from '../../types'
-import {
-  buildChronologicalStops,
-  buildRouteLegs,
-} from '../../utils/routeGeometry'
+import { App } from '@/App'
+import { FEATURE_FLAGS } from '@/featureFlags'
+import { TEST_CONFIGCAT_SDK_KEY, TEST_CONFIGCAT_URL } from '@/mocks/configcat'
+import rawMetadata from '@/photos-metadata.json'
+import type { PhotoMetadata } from '@/types'
+import { buildChronologicalStops, buildRouteLegs } from '@/utils/routeGeometry'
+
 import {
   clickOnFlightMode,
   clickOnNextLeg,
@@ -32,6 +24,7 @@ import {
   releasePenOutsideLightbox,
   resumeFlightPlayback,
   selectFlightLeg,
+  withFeatureFlags,
 } from './helpers'
 
 const photos = rawMetadata as PhotoMetadata[]
@@ -328,6 +321,73 @@ describe('Flight mode flow', () => {
       .toBeLessThan(pausedValue)
   }, 20000)
 
+  test('focuses the initial stop, opens IMG_2298 modal first, and advances to leg 1 when feature flag is enabled', async () => {
+    await page.viewport(1280, 800)
+    const screen = await mount(
+      <App featureFlagsSdkKey={TEST_CONFIGCAT_SDK_KEY} />,
+      {
+        path: '/',
+        network: withFeatureFlags([
+          FEATURE_FLAGS.FLIGHT_MODE_INIT_AND_CLOSE_WAYPOINTS_ENABLED,
+        ]),
+      },
+    )
+
+    await expect(get(TEST_CONFIGCAT_URL)).toHaveRespondedWith(200)
+
+    await clickOnFlightMode()
+
+    const status = screen.getByRole('status')
+    await expect
+      .element(
+        status.getByText(`0 / ${totalLegsWithCloseWaypoints}`, { exact: true }),
+      )
+      .toBeVisible()
+    await expect.element(status.getByText(/\(Inicio\)$/)).toBeVisible()
+
+    const prevBtn = screen.getByRole('button', { name: 'Salto anterior' })
+    const nextBtn = screen.getByRole('button', { name: 'Siguiente salto' })
+    await expect.element(prevBtn).toBeDisabled()
+    await expect.element(nextBtn).toBeEnabled()
+
+    // Initial stop focus (~900ms) + arrival delay (500ms) auto-opens IMG_2298 (Extremadura)
+    const dialog = screen.getByRole('dialog', { includeHidden: true })
+    await expect.element(dialog, { timeout: 5000 }).toBeVisible()
+
+    const modalImage = dialog.getByRole('img', { name: 'Extremadura' })
+    await expect.element(modalImage).toBeVisible()
+    await expect
+      .element(modalImage)
+      .toHaveAttribute('src', '/images/display/IMG_2298.jpeg')
+    await expect
+      .element(dialog.getByRole('heading', { level: 2, name: 'Extremadura' }))
+      .toBeVisible()
+    await expect
+      .element(dialog.getByText('Malpartida de Plasencia', { exact: true }))
+      .toBeVisible()
+    await expect
+      .element(
+        screen.getByRole('progressbar', {
+          name: 'Tiempo restante antes del siguiente destino',
+        }),
+      )
+      .toBeVisible()
+
+    // Closing the initial modal advances directly to leg 1 / 16 while keeping playback active
+    await closeLightbox()
+    await expect.element(dialog).not.toBeVisible()
+    await expect
+      .element(
+        status.getByText(`1 / ${totalLegsWithCloseWaypoints}`, { exact: true }),
+      )
+      .toBeVisible()
+    await expect
+      .element(screen.getByRole('button', { name: 'Pausar película' }))
+      .toBeVisible()
+
+    await closeFlightMode()
+  }, 20000)
+
   test('includes close waypoints and flies the Sri Lanka micro-hop with agile timing when feature flag is enabled', async () => {
     expect(totalLegs).toBe(15)
     expect(totalLegsWithCloseWaypoints).toBe(16)
@@ -339,15 +399,9 @@ describe('Flight mode flow', () => {
       <App featureFlagsSdkKey={TEST_CONFIGCAT_SDK_KEY} />,
       {
         path: '/',
-        network: [
-          http.get(CONFIGCAT_CDN_URL_PATTERN, () =>
-            HttpResponse.json(
-              createConfigCatPayload({
-                [FEATURE_FLAGS.FLIGHT_MODE_INIT_AND_CLOSE_WAYPOINTS_ENABLED]: true,
-              }),
-            ),
-          ),
-        ],
+        network: withFeatureFlags([
+          FEATURE_FLAGS.FLIGHT_MODE_INIT_AND_CLOSE_WAYPOINTS_ENABLED,
+        ]),
       },
     )
 
@@ -358,7 +412,7 @@ describe('Flight mode flow', () => {
     const status = screen.getByRole('status')
     await expect
       .element(
-        status.getByText(`1 / ${totalLegsWithCloseWaypoints}`, { exact: true }),
+        status.getByText(`0 / ${totalLegsWithCloseWaypoints}`, { exact: true }),
       )
       .toBeVisible()
 
@@ -410,15 +464,7 @@ describe('[FF: FLIGHT_MODE_INIT_AND_CLOSE_WAYPOINTS_ENABLED] legacy behavior whe
       <App featureFlagsSdkKey={TEST_CONFIGCAT_SDK_KEY} />,
       {
         path: '/',
-        network: [
-          http.get(CONFIGCAT_CDN_URL_PATTERN, () =>
-            HttpResponse.json(
-              createConfigCatPayload({
-                [FEATURE_FLAGS.FLIGHT_MODE_INIT_AND_CLOSE_WAYPOINTS_ENABLED]: false,
-              }),
-            ),
-          ),
-        ],
+        network: withFeatureFlags([]),
       },
     )
 
@@ -430,6 +476,9 @@ describe('[FF: FLIGHT_MODE_INIT_AND_CLOSE_WAYPOINTS_ENABLED] legacy behavior whe
     const status = screen.getByRole('status')
     await expect
       .element(status.getByText(`1 / ${totalLegs}`, { exact: true }))
+      .toBeVisible()
+    await expect
+      .element(status.getByText(legs[0].label, { exact: true }))
       .toBeVisible()
 
     const slider = screen.getByRole('slider', {
@@ -453,4 +502,36 @@ describe('[FF: FLIGHT_MODE_INIT_AND_CLOSE_WAYPOINTS_ENABLED] legacy behavior whe
 
     await closeFlightMode()
   })
+
+  test('starts directly at leg 1 / 15 without opening initial stop modal when feature flag is disabled', async () => {
+    await page.viewport(1280, 800)
+    const screen = await mount(
+      <App featureFlagsSdkKey={TEST_CONFIGCAT_SDK_KEY} />,
+      {
+        path: '/',
+        network: withFeatureFlags([]),
+      },
+    )
+
+    await expect(get(TEST_CONFIGCAT_URL)).toHaveRespondedWith(200)
+
+    await clickOnFlightMode()
+
+    const status = screen.getByRole('status')
+    await expect
+      .element(status.getByText(`1 / ${totalLegs}`, { exact: true }))
+      .toBeVisible()
+
+    // First auto-opened modal is leg 1 destination (Suiza / IMG_5583), not initial stop IMG_2298
+    const dialog = screen.getByRole('dialog', { includeHidden: true })
+    await expect.element(dialog, { timeout: 10000 }).toBeVisible()
+    await expect
+      .element(
+        dialog.getByRole('heading', { level: 2, name: legs[0].to.label }),
+      )
+      .toBeVisible()
+
+    await closeLightbox()
+    await closeFlightMode()
+  }, 20000)
 })
