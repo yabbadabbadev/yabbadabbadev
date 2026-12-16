@@ -22,7 +22,7 @@ Antes de cerrar cualquier tarea:
 - **TypeScript estricto:** Tipos explícitos en parámetros y retornos; evita `any` (`unknown` + narrowing).
 - **Testing outside-in (`@yabbadabbadev/pepito`):** Toda slice con comportamiento observable incluye su test de flujo en `src/tests/flows/*.browser.test.tsx` usando `mount(<App />)` y helpers en `src/tests/flows/helpers.ts` (sin red real ni mocks internos) → [testing-outside-in.md](docs/references/testing-outside-in.md).
 - **Componentes pequeños:** Responsabilidad única (~150–200 líneas), estilos en `.css` local y Providers `{ state, actions, meta }` → [component-architecture.md](docs/references/component-architecture.md).
-- **Feature Flags (ConfigCat):** Declara flags en `src/featureFlags/flags.ts`; toda feature con flag incluye slice final de retirada (`pending-delete`, nunca borrar antes de validar en prod) → [feature-flags-lifecycle.md](docs/agent-playbooks/feature-flags-lifecycle.md).
+- **Feature Flags (ConfigCat):** Declara flags en `src/services/featureFlags/flags.ts`; toda feature con flag incluye slice final de retirada (`pending-delete`, nunca borrar antes de validar en prod) → [feature-flags-lifecycle.md](docs/agent-playbooks/feature-flags-lifecycle.md).
 - **UI y plataforma web:** Usa `impeccable`, `design-taste-frontend` y `modern-web-guidance` (Baseline _Widely Available_; sin `legacy-scan`).
 
 ## 4. Flujo Multi-Slice y Orquestación en Orca

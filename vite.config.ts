@@ -1,3 +1,4 @@
+import { sentryVitePlugin } from '@sentry/vite-plugin'
 import react from '@vitejs/plugin-react'
 import { playwright } from '@vitest/browser-playwright'
 import { defineConfig } from 'vitest/config'
@@ -9,7 +10,19 @@ const NODE_TEST_FILES = [
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  envDir: './config/env',
+  plugins: [
+    react(),
+    ...(process.env.SENTRY_AUTH_TOKEN
+      ? [
+          sentryVitePlugin({
+            org: 'yabbadabbadev',
+            project: 'yabbadabbadev',
+            authToken: process.env.SENTRY_AUTH_TOKEN,
+          }),
+        ]
+      : []),
+  ],
   resolve: {
     tsconfigPaths: true,
     alias: {

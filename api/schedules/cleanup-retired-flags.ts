@@ -1,6 +1,6 @@
 import { handleSchedule } from '@vercel/schedules'
 
-import { FEATURE_FLAG_KEYS } from '../../src/featureFlags/flags.ts'
+import { FEATURE_FLAG_KEYS } from '../../src/services/featureFlags/flags.ts'
 import {
   cleanupRetiredFlags,
   parseCooldownHours,

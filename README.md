@@ -50,18 +50,18 @@ Feature flags are managed with **ConfigCat** (`@configcat/sdk/browser`) using th
 
 ### Local Setup
 
-1. Copy `.env.example` to `.env.local` (gitignored):
+1. Copy `config/env/.env.example` to `config/env/.env.local` (gitignored):
 
    ```bash
-   cp .env.example .env.local
+   cp config/env/.env.example config/env/.env.local
    ```
 
-2. Set `VITE_CONFIGCAT_SDK_KEY` in `.env.local` to your ConfigCat **Test** environment SDK key.
-   - If `VITE_CONFIGCAT_SDK_KEY` is omitted or empty, the app falls back to `DEFAULT_FEATURE_FLAGS` (`src/featureFlags/flags.ts`) without making any network requests.
+2. Set `VITE_CONFIGCAT_SDK_KEY` in `config/env/.env.local` to your ConfigCat **Test** environment SDK key.
+   - If `VITE_CONFIGCAT_SDK_KEY` is omitted or empty, the app falls back to `DEFAULT_FEATURE_FLAGS` (`src/services/featureFlags/flags.ts`) without making any network requests.
 
 ### Active Flags
 
-None currently active (`FEATURE_FLAGS` / `DEFAULT_FEATURE_FLAGS` in `src/featureFlags/flags.ts` are empty).
+None currently active (`FEATURE_FLAGS` / `DEFAULT_FEATURE_FLAGS` in `src/services/featureFlags/flags.ts` are empty).
 
 ### Local Dev Overrides
 
@@ -76,7 +76,7 @@ In development (`import.meta.env.DEV`), you can override any registered flag loc
 
 ### Adding and Retiring a Flag
 
-1. Create the flag in ConfigCat (`Test` and `Production` environments) and declare its key + safe default in `src/featureFlags/flags.ts`.
+1. Create the flag in ConfigCat (`Test` and `Production` environments) and declare its key + safe default in `src/services/featureFlags/flags.ts`.
 2. Consume it under `<FeatureFlagsProvider>` via `useFeatureFlag(FEATURE_FLAGS.MY_FLAG)`.
 3. For the full agent lifecycle (outside-in testing, `pending-delete` tagging, and the 72h-cooldown automated cleanup in `api/schedules/cleanup-retired-flags.ts`), see [docs/agent-playbooks/feature-flags-lifecycle.md](docs/agent-playbooks/feature-flags-lifecycle.md).
 
