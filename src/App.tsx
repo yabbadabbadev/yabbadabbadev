@@ -1,6 +1,9 @@
+import * as Sentry from '@sentry/react'
 import { Component, lazy, Suspense } from 'react'
 import type React from 'react'
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
+
+const SentryRoutes = Sentry.withSentryReactRouterV7Routing(Routes)
 
 import { FeatureFlagsProvider } from './featureFlags'
 import { ExplorerPage } from './pages/ExplorerPage'
@@ -27,6 +30,12 @@ class LazyRouteErrorBoundary extends Component<
 
   static getDerivedStateFromError(): LazyRouteErrorBoundaryState {
     return { hasError: true }
+  }
+
+  componentDidCatch(error: Error, errorInfo: React.ErrorInfo): void {
+    Sentry.captureException(error, {
+      extra: { componentStack: errorInfo.componentStack },
+    })
   }
 
   render(): React.ReactNode {
@@ -65,7 +74,7 @@ const App = ({
       enableLocalOverrides={enableLocalFlagOverrides}
     >
       <Router>
-        <Routes>
+        <SentryRoutes>
           <Route path="/" element={<ExplorerPage />} />
           <Route
             path="/upload"
@@ -77,7 +86,7 @@ const App = ({
               </LazyRouteErrorBoundary>
             }
           />
-        </Routes>
+        </SentryRoutes>
       </Router>
     </FeatureFlagsProvider>
   )

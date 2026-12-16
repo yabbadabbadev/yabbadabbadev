@@ -32,4 +32,11 @@ dist-ssr
 # Local visual QA reports (HTML + screenshots/videos, real dir in main repo or symlink in worktrees)
 visual-tests
 
+# Sentry build plugin token
+.env.sentry-build-plugin
 
+
+# Environment files (keep .env.example tracked)
+.env*
+!.env.example
+!config/env/.env.example
