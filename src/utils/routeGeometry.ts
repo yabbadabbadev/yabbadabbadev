@@ -12,6 +12,10 @@ export interface RouteStop extends RoutePoint {
   label: string
 }
 
+export interface BuildStopsOptions {
+  deduplicateKm?: number
+}
+
 export interface RouteLeg {
   index: number
   from: RouteStop
@@ -54,6 +58,12 @@ export interface FlightFrameState {
 
 const EARTH_RADIUS_KM = 6371
 const DEDUPLICATION_DISTANCE_KM = 1
+export const MICRO_HOP_KM = 5
+export const MAX_MICRO_HOP_ZOOM = 15.5
+const MICRO_HOP_MIN_ENDPOINT_ZOOM = 12.5
+const MICRO_HOP_CRUISE_DROP = 0.15
+const MICRO_HOP_MIN_MS = 1200
+const MICRO_HOP_MAX_MS = 1800
 const SHORT_HOP_KM = 120
 const MAX_FIT_ZOOM = 13.5
 const SHORT_HOP_MIN_ENDPOINT_ZOOM = 8.5
@@ -93,6 +103,7 @@ export const haversineKm = (a: RoutePoint, b: RoutePoint): number => {
 
 export const buildChronologicalStops = (
   photos: PhotoMetadata[],
+  { deduplicateKm = DEDUPLICATION_DISTANCE_KM }: BuildStopsOptions = {},
 ): RouteStop[] => {
   const sorted = photos.toSorted((a, b) => {
     const byDate = a.date.localeCompare(b.date)
@@ -114,7 +125,8 @@ export const buildChronologicalStops = (
     const previous = stops[stops.length - 1]
     if (
       previous &&
-      haversineKm(previous, candidate) < DEDUPLICATION_DISTANCE_KM
+      deduplicateKm > 0 &&
+      haversineKm(previous, candidate) < deduplicateKm
     ) {
       continue
     }
@@ -218,6 +230,13 @@ export const computeLegZoom = (distanceKm: number, minZoom: number): number => {
 }
 
 export const computeLegDurationMs = (distanceKm: number): number => {
+  if (distanceKm < MICRO_HOP_KM) {
+    const ratio = clamp(distanceKm / MICRO_HOP_KM, 0, 1)
+    return Math.round(
+      MICRO_HOP_MIN_MS + ratio * (MICRO_HOP_MAX_MS - MICRO_HOP_MIN_MS),
+    )
+  }
+
   const MIN_MS = 3500
   const MAX_MS = 5500
   const clampedRatio = clamp(distanceKm / 10000, 0, 1)
@@ -229,11 +248,20 @@ export const computeFlightZoomProfile = ({
   minZoom,
   fitZoom,
 }: FlightZoomProfileInput): FlightZoomProfile => {
-  const safeFitZoom = clamp(
-    Number.isFinite(fitZoom) ? fitZoom : minZoom,
-    minZoom,
-    MAX_FIT_ZOOM,
-  )
+  const finiteFitZoom = Number.isFinite(fitZoom) ? fitZoom : minZoom
+
+  if (distanceKm < MICRO_HOP_KM) {
+    const safeFitZoom = clamp(finiteFitZoom, minZoom, MAX_MICRO_HOP_ZOOM)
+    const endpointZoom = clamp(
+      safeFitZoom,
+      Math.max(minZoom, MICRO_HOP_MIN_ENDPOINT_ZOOM),
+      MAX_MICRO_HOP_ZOOM,
+    )
+    const cruiseZoom = Math.max(minZoom, endpointZoom - MICRO_HOP_CRUISE_DROP)
+    return { endpointZoom, cruiseZoom, isShortHop: true }
+  }
+
+  const safeFitZoom = clamp(finiteFitZoom, minZoom, MAX_FIT_ZOOM)
 
   if (distanceKm < SHORT_HOP_KM) {
     const endpointZoom = clamp(
