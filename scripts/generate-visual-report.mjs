@@ -48,13 +48,15 @@ function renderComparisonSection(section, index) {
         </div>
 
         <div class="view-slider ${isMobile ? 'is-mobile' : ''}" data-view-slider="${id}">
+          <div class="slider-labels">
+            <span class="pill pill-left">ANTES · ${escapeHtml(section.beforeLabel)}</span>
+            <span class="pill pill-right">DESPUÉS · ${escapeHtml(section.afterLabel)}</span>
+          </div>
           <div class="slider-stage" data-slider-stage>
             <img class="slider-img slider-after" src="${escapeHtml(section.afterSrc)}" alt="${escapeHtml(section.afterLabel)}" draggable="false" />
             <div class="slider-before-clip" data-slider-clip>
               <img class="slider-img slider-before" src="${escapeHtml(section.beforeSrc)}" alt="${escapeHtml(section.beforeLabel)}" draggable="false" />
             </div>
-            <span class="pill pill-left">ANTES · ${escapeHtml(section.beforeLabel)}</span>
-            <span class="pill pill-right">DESPUÉS · ${escapeHtml(section.afterLabel)}</span>
             <div class="slider-divider" data-slider-divider aria-hidden="true">
               <div class="slider-knob">⇄</div>
             </div>
@@ -328,23 +330,30 @@ export function buildVisualReportHtml(config) {
         opacity: 0;
         cursor: ew-resize;
       }
+      .slider-labels {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px 12px;
+        margin-block-end: 8px;
+      }
       .pill {
-        position: absolute;
-        top: 12px;
+        display: inline-flex;
+        align-items: center;
+        min-inline-size: 0;
+        max-inline-size: 100%;
         padding: 4px 10px;
         border-radius: 999px;
-        background: rgba(23, 20, 17, 0.86);
-        color: #f5ebd6;
-        border: 1px solid rgba(255, 255, 255, 0.22);
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--border);
         font-size: 12px;
         font-weight: 600;
-        pointer-events: none;
-      }
-      .pill-left {
-        left: 12px;
+        overflow-wrap: anywhere;
       }
       .pill-right {
-        right: 12px;
+        margin-inline-start: auto;
       }
       .grid-2 {
         display: grid;
