@@ -1,11 +1,15 @@
 import type L from 'leaflet'
-import { useMemo, useRef, type FC, type ReactNode } from 'react'
+import { useMemo, useRef, type ReactElement, type ReactNode } from 'react'
 
 import { ExplorerContext } from './context'
 import type { ExplorerContextValue, ExplorerMeta } from './types'
 import { useExplorerController } from './useExplorerController'
 
-export const ExplorerProvider: FC<{ children: ReactNode }> = ({ children }) => {
+export const ExplorerProvider = ({
+  children,
+}: {
+  children: ReactNode
+}): ReactElement => {
   const mapRef = useRef<HTMLDivElement>(null)
   const mapInstance = useRef<L.Map | null>(null)
   const markersRef = useRef<{ [key: string]: L.Marker }>({})

@@ -20,6 +20,7 @@ Antes de cerrar cualquier tarea:
 ## 3. Estándares de Código, Testing y UI
 
 - **TypeScript estricto:** Tipos explícitos en parámetros y retornos; evita `any` (`unknown` + narrowing).
+- **Imports y componentes React:** Usa el alias `@/` para imports dentro de `src/` en lugar de rutas relativas multi-nivel (`../../`, `../../..`), sin cambiar imports que salgan fuera de `src/` (`scripts/`, `.agents/`, `package.json`). Evita `React.FC`/`FC` y declara componentes como funciones flecha con props tipadas y retorno explícito (`ReactElement` / `React.ReactElement`, como en `src/App.tsx`).
 - **Testing outside-in (`@yabbadabbadev/pepito`):** Toda slice con comportamiento observable incluye su test de flujo en `src/tests/flows/*.browser.test.tsx` usando `mount(<App />)` y helpers en `src/tests/flows/helpers.ts` (sin red real ni mocks internos) → [testing-outside-in.md](docs/references/testing-outside-in.md).
 - **Componentes pequeños:** Responsabilidad única (~150–200 líneas), estilos en `.css` local y Providers `{ state, actions, meta }` → [component-architecture.md](docs/references/component-architecture.md).
 - **Feature Flags (ConfigCat):** Declara flags en `src/services/featureFlags/flags.ts`; toda feature con flag incluye slice final de retirada (`pending-delete`, nunca borrar antes de validar en prod) → [feature-flags-lifecycle.md](docs/agent-playbooks/feature-flags-lifecycle.md).

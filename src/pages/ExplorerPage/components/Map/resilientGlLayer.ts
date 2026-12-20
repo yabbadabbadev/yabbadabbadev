@@ -1,7 +1,8 @@
 import L from 'leaflet'
 import type { StyleSpecification } from 'maplibre-gl'
 
-import { attachMapResilience } from '../../../../hooks/useMapResilience'
+import { attachMapResilience } from '@/hooks/useMapResilience'
+
 import {
   isVintageFallbackStyle,
   loadVintageMapStyle,

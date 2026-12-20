@@ -8,7 +8,7 @@ import { RouteControls } from './components/RouteControls'
 
 import './ExplorerPage.css'
 
-export const ExplorerPage: React.FC = () => {
+export const ExplorerPage = (): React.ReactElement => {
   return (
     <ExplorerProvider>
       <div className="explorer-page-layout">

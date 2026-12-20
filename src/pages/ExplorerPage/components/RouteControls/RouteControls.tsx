@@ -1,10 +1,10 @@
-import type { ChangeEvent, FC } from 'react'
+import type { ChangeEvent, ReactElement } from 'react'
 
 import { useExplorer } from '../ExplorerProvider'
 
 import './RouteControls.css'
 
-const PlaneIcon: FC = () => (
+const PlaneIcon = (): ReactElement => (
   <svg
     viewBox="0 0 24 24"
     width="16"
@@ -16,7 +16,7 @@ const PlaneIcon: FC = () => (
   </svg>
 )
 
-const PlayIcon: FC = () => (
+const PlayIcon = (): ReactElement => (
   <svg
     viewBox="0 0 24 24"
     width="15"
@@ -28,7 +28,7 @@ const PlayIcon: FC = () => (
   </svg>
 )
 
-const PauseIcon: FC = () => (
+const PauseIcon = (): ReactElement => (
   <svg
     viewBox="0 0 24 24"
     width="15"
@@ -41,7 +41,11 @@ const PauseIcon: FC = () => (
   </svg>
 )
 
-const ChevronIcon: FC<{ direction: 'prev' | 'next' }> = ({ direction }) => (
+const ChevronIcon = ({
+  direction,
+}: {
+  direction: 'prev' | 'next'
+}): ReactElement => (
   <svg
     viewBox="0 0 24 24"
     width="16"
@@ -57,7 +61,7 @@ const ChevronIcon: FC<{ direction: 'prev' | 'next' }> = ({ direction }) => (
   </svg>
 )
 
-const CloseIcon: FC = () => (
+const CloseIcon = (): ReactElement => (
   <svg
     viewBox="0 0 24 24"
     width="14"
@@ -72,7 +76,7 @@ const CloseIcon: FC = () => (
   </svg>
 )
 
-export const RouteControls: FC = () => {
+export const RouteControls = (): ReactElement => {
   const { state, actions } = useExplorer()
   const {
     flightModeOpen,

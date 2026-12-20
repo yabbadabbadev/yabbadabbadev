@@ -1,14 +1,14 @@
-import type { FC } from 'react'
+import type { ReactElement } from 'react'
 
 interface FlightModalTimerBarProps {
   progress: number
   paused: boolean
 }
 
-export const FlightModalTimerBar: FC<FlightModalTimerBarProps> = ({
+export const FlightModalTimerBar = ({
   progress,
   paused,
-}) => {
+}: FlightModalTimerBarProps): ReactElement => {
   const clamped = Math.min(1, Math.max(0, progress))
   const percent = Math.round(clamped * 100)
 

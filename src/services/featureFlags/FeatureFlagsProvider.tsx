@@ -20,11 +20,11 @@ import {
 } from './telemetry'
 import { buildConfigCatUser, getOrCreateAnonymousUserId } from './userContext'
 
-export const FeatureFlagsProvider: React.FC<FeatureFlagsProviderProps> = ({
+export const FeatureFlagsProvider = ({
   children,
   sdkKey,
   enableLocalOverrides,
-}) => {
+}: FeatureFlagsProviderProps): React.ReactElement => {
   const resolvedSdkKey =
     sdkKey !== undefined
       ? sdkKey

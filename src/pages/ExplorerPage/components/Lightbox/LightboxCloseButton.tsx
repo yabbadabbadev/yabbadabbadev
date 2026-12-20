@@ -1,12 +1,12 @@
-import type { FC } from 'react'
+import type { ReactElement } from 'react'
 
 interface LightboxCloseButtonProps {
   onClick: () => void
 }
 
-export const LightboxCloseButton: FC<LightboxCloseButtonProps> = ({
+export const LightboxCloseButton = ({
   onClick,
-}) => (
+}: LightboxCloseButtonProps): ReactElement => (
   <button
     type="button"
     onClick={onClick}

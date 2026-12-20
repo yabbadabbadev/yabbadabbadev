@@ -2,9 +2,10 @@ import { mount } from '@yabbadabbadev/pepito/react'
 import { describe, expect, test } from 'vitest'
 import { page } from 'vitest/browser'
 
-import { App } from '../../App'
-import rawMetadata from '../../photos-metadata.json'
-import type { PhotoMetadata } from '../../types'
+import { App } from '@/App'
+import rawMetadata from '@/photos-metadata.json'
+import type { PhotoMetadata } from '@/types'
+
 import {
   clickOnLightboxHeading,
   clickOnPhotoPin,

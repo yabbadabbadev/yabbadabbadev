@@ -22,6 +22,30 @@
   "ignorePatterns": ["dist", "visual-tests", "public/mockServiceWorker.js"],
   "overrides": [
     {
+      "files": ["src/**/*.{ts,tsx,js,jsx,mjs}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "../../*",
+                  "../../*/**",
+                  "../../..",
+                  "!../../../scripts/**",
+                  "!../../../.agents/**",
+                  "!../../../package.json",
+                  "!../../../../package.json"
+                ],
+                "message": "Use the '@/' alias for imports within src/ instead of multi-level relative paths (e.g. ../../)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["src/tests/flows/**/*.browser.test.{ts,tsx}"],
       "rules": {
         "no-restricted-imports": [
@@ -48,6 +72,20 @@
                   "CONFIGCAT_CDN_URL_PATTERN"
                 ],
                 "message": "Use withFeatureFlags([...]) instead of raw createConfigCatPayload or CONFIGCAT_CDN_URL_PATTERN in flow tests."
+              }
+            ],
+            "patterns": [
+              {
+                "group": [
+                  "../../*",
+                  "../../*/**",
+                  "../../..",
+                  "!../../../scripts/**",
+                  "!../../../.agents/**",
+                  "!../../../package.json",
+                  "!../../../../package.json"
+                ],
+                "message": "Use the '@/' alias for imports within src/ instead of multi-level relative paths (e.g. ../../)."
               }
             ]
           }

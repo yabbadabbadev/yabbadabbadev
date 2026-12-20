@@ -1,13 +1,14 @@
 import L from 'leaflet'
 import { setWorkerCount, setWorkerUrl } from 'maplibre-gl'
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
-import { useEffect, type FC } from 'react'
+import { useEffect, type ReactElement } from 'react'
 import '@maplibre/maplibre-gl-leaflet'
 
-import { useRouteAnimation } from '../../../../hooks/useRouteAnimation'
-import rawMetadata from '../../../../photos-metadata.json'
-import type { PhotoMetadata } from '../../../../types'
-import { computeMinCoverZoom } from '../../../../utils/mapViewport'
+import { useRouteAnimation } from '@/hooks/useRouteAnimation'
+import rawMetadata from '@/photos-metadata.json'
+import type { PhotoMetadata } from '@/types'
+import { computeMinCoverZoom } from '@/utils/mapViewport'
+
 import { useExplorer } from '../ExplorerProvider'
 import { buildPinElement } from './pinElement'
 import { mountResilientMapLibreLayer } from './resilientGlLayer'
@@ -23,7 +24,7 @@ const photos: PhotoMetadata[] = rawMetadata as PhotoMetadata[]
 const MAP_ATTRIBUTION =
   '&copy; <a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 
-export const Map: FC = () => {
+export const Map = (): ReactElement => {
   const { state, actions, meta } = useExplorer()
   useRouteAnimation(photos)
 

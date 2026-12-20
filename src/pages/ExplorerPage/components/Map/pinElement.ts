@@ -1,4 +1,4 @@
-import type { PhotoMetadata } from '../../../../types'
+import type { PhotoMetadata } from '@/types'
 
 export const buildPinElement = (
   photo: PhotoMetadata,

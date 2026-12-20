@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { PhotoMetadata } from '../../types'
+import type { PhotoMetadata } from '@/types'
 import {
   haversineKm,
   buildChronologicalStops,
@@ -12,7 +12,7 @@ import {
   evaluateFlightFrame,
   interpolateRouteArc,
   calculateBearing,
-} from '../../utils/routeGeometry'
+} from '@/utils/routeGeometry'
 
 const makePhoto = (overrides: Partial<PhotoMetadata>): PhotoMetadata => ({
   id: 'photo-1',

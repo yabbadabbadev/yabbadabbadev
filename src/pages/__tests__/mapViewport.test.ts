@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { computeMinCoverZoom } from '../../utils/mapViewport'
+import { computeMinCoverZoom } from '@/utils/mapViewport'
 
 describe('computeMinCoverZoom', () => {
   it('returns zoom that covers a portrait iPhone 14 viewport (844px tall)', () => {
