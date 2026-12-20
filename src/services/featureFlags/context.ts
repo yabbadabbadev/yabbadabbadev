@@ -1,5 +1,4 @@
-import type React from 'react'
-import { createContext, useContext } from 'react'
+import { createContext, useContext, type ReactNode } from 'react'
 
 import type { FeatureFlagKey, FeatureFlagValues } from './flags'
 
@@ -20,7 +19,7 @@ export interface FeatureFlagsContextValue {
 }
 
 export interface FeatureFlagsProviderProps {
-  children: React.ReactNode
+  children: ReactNode
   sdkKey?: string
   enableLocalOverrides?: boolean
 }

@@ -1,6 +1,6 @@
-import type { FC } from 'react'
+import type { ReactElement } from 'react'
 
-import type { PhotoMetadata } from '../../../../types'
+import type { PhotoMetadata } from '@/types'
 
 const formatDate = (dateStr: string): string =>
   new Date(dateStr).toLocaleDateString('es-ES', {
@@ -13,7 +13,7 @@ interface PolaroidStampProps {
   photo: PhotoMetadata
 }
 
-export const PolaroidStamp: FC<PolaroidStampProps> = ({ photo }) => (
+export const PolaroidStamp = ({ photo }: PolaroidStampProps): ReactElement => (
   <div className="polaroid-stamp">
     <div className="polaroid-stamp-meta">
       <span className="polaroid-date">

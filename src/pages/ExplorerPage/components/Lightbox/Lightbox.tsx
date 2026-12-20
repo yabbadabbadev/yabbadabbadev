@@ -2,13 +2,14 @@ import {
   useCallback,
   useId,
   useState,
-  type FC,
   type MouseEvent,
+  type ReactElement,
   type TransitionEvent,
 } from 'react'
 
-import { useAutoAdvanceTimer } from '../../../../hooks/useAutoAdvanceTimer'
-import type { PhotoMetadata } from '../../../../types'
+import { useAutoAdvanceTimer } from '@/hooks/useAutoAdvanceTimer'
+import type { PhotoMetadata } from '@/types'
+
 import { useExplorer } from '../ExplorerProvider'
 import { FlightModalTimerBar } from './FlightModalTimerBar'
 import { LightboxCloseButton } from './LightboxCloseButton'
@@ -34,7 +35,7 @@ const isOutsideDialogBounds = (
   )
 }
 
-export const Lightbox: FC = () => {
+export const Lightbox = (): ReactElement => {
   const { state, actions, meta } = useExplorer()
   const titleId = useId()
   const [closingPhoto, setClosingPhoto] = useState<PhotoMetadata | null>(null)

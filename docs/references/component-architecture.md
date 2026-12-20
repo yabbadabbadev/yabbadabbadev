@@ -2,8 +2,9 @@
 
 Carga este documento cuando crees, dividas o refactorices componentes React en `src/`.
 
-## 1. Tamaño y Responsabilidad Única
+## 1. Tamaño, Firma y Responsabilidad Única
 
+- Declara componentes como funciones flecha con props tipadas y retorno explícito `ReactElement`, importando tipos y utilidades directamente desde `'react'` (`ReactElement`, `ReactNode`, `Fragment`, `ErrorInfo`, `RefObject`, etc.). Sin `FC`/`React.FC` ni namespace `React.*` (validado por `.oxlintrc.json`).
 - Mantén cada componente pequeño y con una única responsabilidad (~150–200 líneas orientativas).
 - Extrae lógica de estado compleja, timers o efectos a custom hooks en `src/hooks/` o hooks locales del componente.
 

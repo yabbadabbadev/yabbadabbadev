@@ -17,10 +17,68 @@
       {
         "allowConstantExport": true
       }
+    ],
+    "react/function-component-definition": [
+      "error",
+      {
+        "namedComponents": "arrow-function",
+        "unnamedComponents": "arrow-function"
+      }
+    ],
+    "typescript/no-restricted-types": [
+      "error",
+      {
+        "types": {
+          "FC": "Use a typed arrow function with an explicit ReactElement return type instead of FC.",
+          "React.FC": "Use a typed arrow function with an explicit ReactElement return type instead of React.FC.",
+          "FunctionComponent": "Use a typed arrow function with an explicit ReactElement return type instead of FunctionComponent.",
+          "React.FunctionComponent": "Use a typed arrow function with an explicit ReactElement return type instead of React.FunctionComponent.",
+          "VFC": "Use a typed arrow function with an explicit ReactElement return type instead of VFC.",
+          "React.VFC": "Use a typed arrow function with an explicit ReactElement return type instead of React.VFC."
+        }
+      }
+    ],
+    "no-restricted-properties": [
+      "error",
+      {
+        "object": "React",
+        "message": "Import utilities and types directly from 'react' instead of using the React.* namespace."
+      }
     ]
   },
   "ignorePatterns": ["dist", "visual-tests", "public/mockServiceWorker.js"],
   "overrides": [
+    {
+      "files": ["src/**/*.{ts,tsx,js,jsx,mjs}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "react",
+                "importNames": ["default", "FC", "FunctionComponent", "VFC"],
+                "message": "Use direct named imports from 'react' (e.g. ReactElement, ReactNode, Fragment) instead of default React or FC."
+              }
+            ],
+            "patterns": [
+              {
+                "group": [
+                  "../../*",
+                  "../../*/**",
+                  "../../..",
+                  "!../../../scripts/**",
+                  "!../../../.agents/**",
+                  "!../../../package.json",
+                  "!../../../../package.json"
+                ],
+                "message": "Use the '@/' alias for imports within src/ instead of multi-level relative paths (e.g. ../../)."
+              }
+            ]
+          }
+        ]
+      }
+    },
     {
       "files": ["src/tests/flows/**/*.browser.test.{ts,tsx}"],
       "rules": {
@@ -28,6 +86,11 @@
           "error",
           {
             "paths": [
+              {
+                "name": "react",
+                "importNames": ["default", "FC", "FunctionComponent", "VFC"],
+                "message": "Use direct named imports from 'react' (e.g. ReactElement, ReactNode, Fragment) instead of default React or FC."
+              },
               {
                 "name": "vitest/browser",
                 "importNames": ["userEvent"],
@@ -48,6 +111,20 @@
                   "CONFIGCAT_CDN_URL_PATTERN"
                 ],
                 "message": "Use withFeatureFlags([...]) instead of raw createConfigCatPayload or CONFIGCAT_CDN_URL_PATTERN in flow tests."
+              }
+            ],
+            "patterns": [
+              {
+                "group": [
+                  "../../*",
+                  "../../*/**",
+                  "../../..",
+                  "!../../../scripts/**",
+                  "!../../../.agents/**",
+                  "!../../../package.json",
+                  "!../../../../package.json"
+                ],
+                "message": "Use the '@/' alias for imports within src/ instead of multi-level relative paths (e.g. ../../)."
               }
             ]
           }

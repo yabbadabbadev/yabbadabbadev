@@ -1,6 +1,12 @@
 import type { IConfigCatClient } from '@configcat/sdk/browser'
-import type React from 'react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactElement,
+} from 'react'
 
 import {
   areFlagsEqual,
@@ -20,11 +26,11 @@ import {
 } from './telemetry'
 import { buildConfigCatUser, getOrCreateAnonymousUserId } from './userContext'
 
-export const FeatureFlagsProvider: React.FC<FeatureFlagsProviderProps> = ({
+export const FeatureFlagsProvider = ({
   children,
   sdkKey,
   enableLocalOverrides,
-}) => {
+}: FeatureFlagsProviderProps): ReactElement => {
   const resolvedSdkKey =
     sdkKey !== undefined
       ? sdkKey

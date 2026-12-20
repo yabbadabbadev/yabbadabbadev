@@ -1,7 +1,8 @@
 import { mount } from '@yabbadabbadev/pepito/react'
 import { describe, expect, test, vi } from 'vitest'
 
-import { App } from '../../App'
+import { App } from '@/App'
+
 import { clickOnBackToExplorer, clickOnSimulatedUpload } from './helpers'
 
 describe('Upload page flow', () => {

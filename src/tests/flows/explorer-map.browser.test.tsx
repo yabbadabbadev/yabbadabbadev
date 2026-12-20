@@ -4,13 +4,13 @@ import { delay, http, HttpResponse } from 'msw'
 import { describe, expect, test } from 'vitest'
 import { page } from 'vitest/browser'
 
-import { App } from '../../App'
+import { App } from '@/App'
 import {
   isVintageFallbackStyle,
   loadVintageMapStyle,
   OPENFREEMAP_BASE_STYLE_URL,
-} from '../../pages/ExplorerPage/components/Map/vintageMapStyle'
-import rawMetadata from '../../photos-metadata.json'
+} from '@/pages/ExplorerPage/components/Map/vintageMapStyle'
+import rawMetadata from '@/photos-metadata.json'
 
 describe('Explorer map flow', () => {
   test('renders the antique map, brand header without upload link, photo pins, and intercepts the OpenFreeMap style', async () => {
