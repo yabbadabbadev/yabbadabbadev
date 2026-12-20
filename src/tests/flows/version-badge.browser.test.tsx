@@ -18,7 +18,10 @@ describe('Version badge flow', () => {
     expect(badge.element().textContent).not.toContain('+')
     expect(getComputedStyle(badge.element()).pointerEvents).toBe('none')
 
-    const header = screen.getByRole('heading', { level: 1, name: 'Jump Around' })
+    const header = screen.getByRole('heading', {
+      level: 1,
+      name: 'Jump Around',
+    })
     const headerRect = header.element().getBoundingClientRect()
     const badgeRect = badge.element().getBoundingClientRect()
     expect(badgeRect.right).toBeLessThanOrEqual(window.innerWidth)

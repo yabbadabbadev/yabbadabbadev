@@ -33,12 +33,12 @@ Mostrar de un vistazo qué versión de la web se está ejecutando en la UI (por 
 
 ## Enfoques considerados
 
-1. **Import directo de `package.json` (`import { version } from '../../../../package.json'`)** *(elegido)*
-   - *Pros:* Solución mínima; cero cambios en `vite.config.ts`, `src/vite-env.d.ts` ni `.oxlintrc.json`.
-   - *Contras:* Depende del tree-shaking de Vite/Rolldown para que solo entre el string de `version` en el bundle (se verifica explícitamente sobre `dist/`).
+1. **Import directo de `package.json` (`import { version } from '../../../../package.json'`)** _(elegido)_
+   - _Pros:_ Solución mínima; cero cambios en `vite.config.ts`, `src/vite-env.d.ts` ni `.oxlintrc.json`.
+   - _Contras:_ Depende del tree-shaking de Vite/Rolldown para que solo entre el string de `version` en el bundle (se verifica explícitamente sobre `dist/`).
 2. **`define` en `vite.config.ts` (`__APP_VERSION__`)**
-   - *Pros:* Garantiza por construcción que solo entra el string en el bundle.
-   - *Contras:* Añade configuración de build, lectura con `fs`, una global y su declaración de tipos innecesarias para este caso.
+   - _Pros:_ Garantiza por construcción que solo entra el string en el bundle.
+   - _Contras:_ Añade configuración de build, lectura con `fs`, una global y su declaración de tipos innecesarias para este caso.
 
 ## Diseño aprobado
 

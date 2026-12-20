@@ -32,6 +32,7 @@
 ### Task 1: Add `VersionBadge` component, mount in `App.tsx`, and verify flow test
 
 **Files:**
+
 - Create: `src/app/components/VersionBadge/VersionBadge.tsx`
 - Create: `src/app/components/VersionBadge/VersionBadge.css`
 - Create: `src/app/components/VersionBadge/index.ts`
@@ -39,6 +40,7 @@
 - Test: `src/tests/flows/version-badge.browser.test.tsx`
 
 **Interfaces:**
+
 - Produces: `export const VersionBadge: React.FC` from `src/app/components/VersionBadge/index.ts` (renders `<span className="version-badge" title={`Versión v${version}`}>v{version}</span>`).
 - Consumes: `version` from `../../../../package.json` and existing CSS custom properties in `src/index.css` (`--color-bg-leaflet`, `--color-text-muted`, `--color-border-leaflet`).
 
@@ -67,7 +69,10 @@ describe('Version badge flow', () => {
     expect(badge.element().textContent).not.toContain('+')
     expect(getComputedStyle(badge.element()).pointerEvents).toBe('none')
 
-    const header = screen.getByRole('heading', { level: 1, name: 'Jump Around' })
+    const header = screen.getByRole('heading', {
+      level: 1,
+      name: 'Jump Around',
+    })
     const headerRect = header.element().getBoundingClientRect()
     const badgeRect = badge.element().getBoundingClientRect()
     expect(badgeRect.right).toBeLessThanOrEqual(window.innerWidth)
@@ -125,10 +130,12 @@ git commit -m "feat: show app version badge in top-right corner"
 ### Task 2: Verify full suite, bundle tree-shaking, and real-browser visual QA
 
 **Files:**
+
 - Inspect: `dist/assets/*.js` (generated build output)
 - Generate: `visual-tests/2026-12-20-version-badge/index.html` (gitignored via symlink)
 
 **Interfaces:**
+
 - Consumes: built bundle from `npm run build` and live preview server from `npm run preview`.
 
 - [ ] **Step 1: Run full deterministic verification**
@@ -144,5 +151,6 @@ Expected: `{ hits: [] }`, exit code 0. (If any key leaks, switch to Vite `define
 - [ ] **Step 3: Perform real-browser visual QA (desktop + iPhone) and generate HTML report**
 
 Follow `docs/references/visual-qa.md`:
+
 - Capture before (`master`) vs after (`print-version`) screenshots on desktop (`1280x720`) and iPhone (`390x844` / `375x667`), plus confirm `v0.1.0` visibility, non-overlap with `Header`, 0 console errors, and visible map tiles.
 - Generate report via `node scripts/generate-visual-report.mjs --config <report.json> --out visual-tests/2026-12-20-version-badge/index.html` and share the `file://` link.
