@@ -1,9 +1,9 @@
-import type React from 'react'
+import type { ReactElement } from 'react'
 import { Link } from 'react-router-dom'
 
 import './UploadPage.css'
 
-export const UploadPage = (): React.ReactElement => {
+export const UploadPage = (): ReactElement => {
   return (
     <div className="upload-page-layout">
       <div className="glass-panel upload-card">

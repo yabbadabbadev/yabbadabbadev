@@ -1,6 +1,12 @@
 import * as Sentry from '@sentry/react'
-import { Component, lazy, Suspense } from 'react'
-import type React from 'react'
+import {
+  Component,
+  lazy,
+  Suspense,
+  type ErrorInfo,
+  type ReactElement,
+  type ReactNode,
+} from 'react'
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
 
 const SentryRoutes = Sentry.withSentryReactRouterV7Routing(Routes)
@@ -16,7 +22,7 @@ const UploadPage = lazy(() =>
 )
 
 interface LazyRouteErrorBoundaryProps {
-  children: React.ReactNode
+  children: ReactNode
 }
 
 interface LazyRouteErrorBoundaryState {
@@ -33,13 +39,13 @@ class LazyRouteErrorBoundary extends Component<
     return { hasError: true }
   }
 
-  componentDidCatch(error: Error, errorInfo: React.ErrorInfo): void {
+  componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
     Sentry.captureException(error, {
       extra: { componentStack: errorInfo.componentStack },
     })
   }
 
-  render(): React.ReactNode {
+  render(): ReactNode {
     if (this.state.hasError) {
       return (
         <main role="alert">
@@ -68,7 +74,7 @@ export interface AppProps {
 const App = ({
   featureFlagsSdkKey,
   enableLocalFlagOverrides,
-}: AppProps): React.ReactElement => {
+}: AppProps): ReactElement => {
   return (
     <FeatureFlagsProvider
       sdkKey={featureFlagsSdkKey}

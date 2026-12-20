@@ -1,5 +1,4 @@
-import type React from 'react'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState, type RefObject } from 'react'
 
 import type { PhotoMetadata } from '@/types'
 
@@ -12,7 +11,7 @@ interface ExplorerControllerResult {
 }
 
 export const useExplorerController = (
-  dialogRef: React.RefObject<HTMLDialogElement | null>,
+  dialogRef: RefObject<HTMLDialogElement | null>,
 ): ExplorerControllerResult => {
   const [selectedPhoto, setSelectedPhotoState] = useState<PhotoMetadata | null>(
     null,
