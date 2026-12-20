@@ -5,6 +5,7 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
 
 const SentryRoutes = Sentry.withSentryReactRouterV7Routing(Routes)
 
+import { VersionBadge } from './app/components/VersionBadge'
 import { ExplorerPage } from './pages/ExplorerPage'
 import { FeatureFlagsProvider } from './services/featureFlags'
 
@@ -87,6 +88,7 @@ const App = ({
             }
           />
         </SentryRoutes>
+        <VersionBadge />
       </Router>
     </FeatureFlagsProvider>
   )
