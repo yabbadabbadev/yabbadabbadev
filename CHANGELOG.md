@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.0](https://github.com/yabbadabbadev/yabbadabbadev/compare/v0.1.0...v0.2.0) (2026-12-20)
+
+
+### Features
+
+* show app version badge in top-right corner ([#232](https://github.com/yabbadabbadev/yabbadabbadev/issues/232)) ([738fd72](https://github.com/yabbadabbadev/yabbadabbadev/commit/738fd72e1b99ebd561c55004261e3879f8fc62fc))
+
+
+### Bug Fixes
+
+* **visual-qa:** move ANTES/DESPUÉS pills outside slider stage ([#233](https://github.com/yabbadabbadev/yabbadabbadev/issues/233)) ([1d286a8](https://github.com/yabbadabbadev/yabbadabbadev/commit/1d286a890ad359e359dc48bb87bc67c7f09d39a0))
+
 ## 0.1.0 (2026-12-20)
 
 
