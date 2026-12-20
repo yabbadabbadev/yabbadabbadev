@@ -5,7 +5,10 @@ import path from 'node:path'
 import { describe, expect, it, afterEach } from 'vitest'
 
 import { ensureVisualTestsLink } from '../../../scripts/ensure-visual-tests-link.mjs'
-import { updateVisualTestsIndex } from '../../../scripts/generate-visual-report.mjs'
+import {
+  buildVisualReportHtml,
+  updateVisualTestsIndex,
+} from '../../../scripts/generate-visual-report.mjs'
 
 const tempDirs = []
 
@@ -93,5 +96,62 @@ describe('updateVisualTestsIndex', () => {
     expect(html.indexOf('2026-12-12-second')).toBeLessThan(
       html.indexOf('2026-12-10-first'),
     )
+  })
+})
+
+describe('buildVisualReportHtml', () => {
+  it('places ANTES and DESPUÉS pills in a bar outside .slider-stage for desktop and mobile comparisons', () => {
+    const html = buildVisualReportHtml({
+      title: 'Visual QA Test',
+      subtitle: 'Before vs After',
+      badges: ['0 console errors'],
+      comparisons: [
+        {
+          title: 'Desktop',
+          description: 'Full viewport',
+          layout: 'desktop',
+          beforeSrc: 'before-desktop.png',
+          afterSrc: 'after-desktop.png',
+          beforeLabel: 'master (sin badge)',
+          afterLabel: 'PR (v0.1.0)',
+        },
+        {
+          title: 'Mobile',
+          description: 'iPhone 390x844',
+          layout: 'mobile',
+          beforeSrc: 'before-mobile.png',
+          afterSrc: 'after-mobile.png',
+          beforeLabel: 'master',
+          afterLabel: 'PR',
+        },
+      ],
+    })
+
+    const sliderStageMatches = [
+      ...html.matchAll(/<div class="slider-stage"[\s\S]*?<\/div>\s*<\/div>/g),
+    ]
+    expect(sliderStageMatches).toHaveLength(2)
+
+    const pillPositions = [
+      ...html.matchAll(
+        /<div class="slider-labels">([\s\S]*?)<\/div>\s*<div class="slider-stage"/g,
+      ),
+    ]
+    expect(pillPositions).toHaveLength(2)
+    expect(pillPositions[0][1]).toContain('ANTES · master (sin badge)')
+    expect(pillPositions[0][1]).toContain('DESPUÉS · PR (v0.1.0)')
+    expect(pillPositions[1][1]).toContain('ANTES · master')
+    expect(pillPositions[1][1]).toContain('DESPUÉS · PR')
+
+    const stageBlocks = html.split('<div class="slider-stage"').slice(1)
+    for (const block of stageBlocks) {
+      const stageContent = block.split('data-view-side=')[0]
+      expect(stageContent).not.toContain('pill-left')
+      expect(stageContent).not.toContain('pill-right')
+    }
+
+    const pillRuleMatch = html.match(/\.pill\s*\{([^}]*)\}/)
+    expect(pillRuleMatch).not.toBeNull()
+    expect(pillRuleMatch[1]).not.toMatch(/position\s*:\s*absolute/)
   })
 })
