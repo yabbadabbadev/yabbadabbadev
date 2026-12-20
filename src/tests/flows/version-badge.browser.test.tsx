@@ -2,8 +2,9 @@ import { mount } from '@yabbadabbadev/pepito/react'
 import { describe, expect, test } from 'vitest'
 import { page } from 'vitest/browser'
 
+import { App } from '@/App'
+
 import { version } from '../../../package.json'
-import { App } from '../../App'
 import { clickOnBackToExplorer, clickOnPhotoPin } from './helpers'
 
 const EXPECTED_LABEL = `v${version}`

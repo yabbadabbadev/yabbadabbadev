@@ -6,6 +6,6 @@ import './VersionBadge.css'
 
 const VERSION_LABEL = `v${version}`
 
-export const VersionBadge: React.FC = () => {
+export const VersionBadge = (): React.ReactElement => {
   return <span className="version-badge">{VERSION_LABEL}</span>
 }
