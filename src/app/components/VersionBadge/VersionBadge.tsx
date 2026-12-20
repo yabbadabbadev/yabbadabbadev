@@ -7,9 +7,5 @@ import './VersionBadge.css'
 const VERSION_LABEL = `v${version}`
 
 export const VersionBadge: React.FC = () => {
-  return (
-    <span className="version-badge" title={`Versión ${VERSION_LABEL}`}>
-      {VERSION_LABEL}
-    </span>
-  )
+  return <span className="version-badge">{VERSION_LABEL}</span>
 }

@@ -2,7 +2,7 @@
 
 **Fecha:** 2026-12-20
 **Tamaño:** Cambio pequeño (single-slice, sin feature flag)
-**Estado:** Pendiente de aprobación del documento
+**Estado:** Aprobado
 
 ## Intención y por qué
 
@@ -43,9 +43,9 @@ Mostrar de un vistazo qué versión de la web se está ejecutando en la UI (por 
 ## Diseño aprobado
 
 - **Componente:** `src/app/components/VersionBadge/`
-  - `VersionBadge.tsx`: importa `version` desde `../../../../package.json` y renderiza un `<span>` con clase `version-badge`, `title={`Versión v${version}`}` y texto `` `v${version}` ``.
+  - `VersionBadge.tsx`: importa `version` desde `../../../../package.json` y renderiza un `<span>` con clase `version-badge` y texto `` `v${version}` `` (sin `title` porque `pointer-events: none` impide mostrar tooltips en hover).
   - `VersionBadge.css`:
-    - `position: fixed` en `top: max(14px, env(safe-area-inset-top))` y `right: max(14px, env(safe-area-inset-right))` (ajustado a `10px` en `<= 640px` si conviene para alineación visual).
+    - `position: fixed` en `top: max(14px, env(safe-area-inset-top))` y `right: max(14px, env(safe-area-inset-right))` (alineado con `Header.css` tanto en desktop como en móvil).
     - `z-index: 900` (sobre el mapa, por debajo de `Lightbox` y controles prioritarios si hubiera solape).
     - `pointer-events: none; user-select: none;`.
     - Estética pergamino acorde con `.leaflet-control-attribution`: `background: var(--color-bg-leaflet)`, `color: var(--color-text-muted)`, `border: 1px solid var(--color-border-leaflet)`, `border-radius: 6px`, `backdrop-filter: blur(8px)`, `font-size: 10px`, `line-height: 1.2`, `padding: 2px 6px`, `font-variant-numeric: tabular-nums`.
