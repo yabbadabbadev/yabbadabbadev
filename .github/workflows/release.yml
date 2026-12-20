@@ -1,0 +1,26 @@
+name: release
+
+# Maintains a release PR on master carrying the semver bump and CHANGELOG.md.
+# Merging that PR creates the git tag and GitHub Release. There is no npm
+# publish step because this repository is a web application deployed
+# continuously by Vercel on every push to master.
+on:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      # release-please opens and updates the release PR, labels it via the
+      # issues API, and creates the tag and GitHub Release on merge.
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        id: release
