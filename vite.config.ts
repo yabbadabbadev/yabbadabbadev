@@ -1,7 +1,27 @@
+import { execSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+
 import { sentryVitePlugin } from '@sentry/vite-plugin'
 import react from '@vitejs/plugin-react'
 import { playwright } from '@vitest/browser-playwright'
 import { defineConfig } from 'vitest/config'
+
+import { resolveSentryRelease } from './scripts/resolve-sentry-release.ts'
+
+const { version: appVersion } = JSON.parse(
+  readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
+) as { version: string }
+
+const readGitSha = (): string | undefined => {
+  try {
+    return execSync('git rev-parse --short=7 HEAD', {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim()
+  } catch {
+    return undefined
+  }
+}
 
 const NODE_TEST_FILES = [
   'src/pages/__tests__/**/*.{test,spec}.{js,ts}',
@@ -19,6 +39,13 @@ export default defineConfig({
             org: 'yabbadabbadev',
             project: 'yabbadabbadev',
             authToken: process.env.SENTRY_AUTH_TOKEN,
+            release: {
+              name: resolveSentryRelease({
+                version: appVersion,
+                env: process.env,
+                readGitSha,
+              }),
+            },
           }),
         ]
       : []),
