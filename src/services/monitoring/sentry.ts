@@ -13,7 +13,6 @@ if (typeof dsn === 'string' && dsn.trim().length > 0) {
   Sentry.init({
     dsn,
     environment: import.meta.env.MODE,
-    release: import.meta.env.VITE_SENTRY_RELEASE || undefined,
     integrations: [
       Sentry.reactRouterV7BrowserTracingIntegration({
         useEffect,
