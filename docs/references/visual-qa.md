@@ -26,7 +26,9 @@ node scripts/generate-visual-report.mjs --config <report.json> --out visual-test
 - `--markdown-out <artifact.md>`: genera el Markdown compañero para publicar vídeos (y opcionalmente capturas con `--markdown-include-images`) vía `--attach`.
 - `--image-format webp|webp-lossless|png|jpeg` (por defecto `webp`) y `--image-quality <1-100>` (por defecto `90`).
 
-## 3. Publicar en GitHub Pull Request Artifacts
+## 3. Publicar en GitHub Pull Request Artifacts (obligatorio en PRs visuales)
+
+En toda PR con cambios visuales, **publica automáticamente** el informe en la pestaña **Artifacts** justo después de abrir la PR en Draft (sin pedir confirmación previa; esta política autoriza explícitamente el `gh pr-artifact publish` del informe QA de la PR). Si hay cambios visuales posteriores en la misma PR, vuelve a ejecutarlo para actualizar el artefacto en el nuevo `HEAD`.
 
 Requisitos únicos por máquina/cuenta:
 
@@ -37,11 +39,13 @@ Requisitos únicos por máquina/cuenta:
    gh skill install github/gh-pr-artifact
    ```
 
-Publicación recomendada (genera `artifact.html` deduplicado en WebP q90 y, si hay vídeos, `artifact.md` con `--attach` automático):
+Comando (genera `artifact.html` deduplicado en WebP q90 y, si hay vídeos, `artifact.md` con `--attach` automático):
 
 ```bash
 npm run qa:artifact -- --pr <numero-o-url> --config visual-tests/<YYYY-MM-DD>-<feature-o-slice>/report.json
 ```
+
+> Si en una máquina o token concreto `gh-pr-artifact` no está instalado o devuelve un error de permisos/preview, informa del error y entrega igualmente el enlace local `file:///...` sin bloquear la PR.
 
 Opciones útiles:
 
