@@ -11,18 +11,6 @@ import path from 'node:path'
 
 import { ensureVisualTestsLink } from './ensure-visual-tests-link.mjs'
 
-function parseArgs(argv) {
-  const args = {}
-  for (let i = 2; i < argv.length; i += 1) {
-    const key = argv[i]
-    if (key.startsWith('--') && argv[i + 1]) {
-      args[key.slice(2)] = argv[i + 1]
-      i += 1
-    }
-  }
-  return args
-}
-
 function escapeHtml(value) {
   return String(value)
     .replaceAll('&', '&amp;')
@@ -31,7 +19,17 @@ function escapeHtml(value) {
     .replaceAll('"', '&quot;')
 }
 
-function renderComparisonSection(section, index) {
+function renderImgTag({ src, alt, className, draggable, assetKeyMap }) {
+  const classAttr = className ? ` class="${escapeHtml(className)}"` : ''
+  const draggableAttr = draggable === false ? ' draggable="false"' : ''
+  const key = assetKeyMap?.get(src)
+  if (key) {
+    return `<img${classAttr} data-qa-asset="${escapeHtml(key)}" alt="${escapeHtml(alt)}"${draggableAttr} />`
+  }
+  return `<img${classAttr} src="${escapeHtml(src)}" alt="${escapeHtml(alt)}"${draggableAttr} />`
+}
+
+function renderComparisonSection(section, index, assetKeyMap) {
   const isMobile = section.layout === 'mobile'
   const id = `cmp-${index}`
   return `
@@ -53,9 +51,21 @@ function renderComparisonSection(section, index) {
             <span class="pill pill-right">DESPUÉS · ${escapeHtml(section.afterLabel)}</span>
           </div>
           <div class="slider-stage" data-slider-stage>
-            <img class="slider-img slider-after" src="${escapeHtml(section.afterSrc)}" alt="${escapeHtml(section.afterLabel)}" draggable="false" />
+            ${renderImgTag({
+              src: section.afterSrc,
+              alt: section.afterLabel,
+              className: 'slider-img slider-after',
+              draggable: false,
+              assetKeyMap,
+            })}
             <div class="slider-before-clip" data-slider-clip>
-              <img class="slider-img slider-before" src="${escapeHtml(section.beforeSrc)}" alt="${escapeHtml(section.beforeLabel)}" draggable="false" />
+              ${renderImgTag({
+                src: section.beforeSrc,
+                alt: section.beforeLabel,
+                className: 'slider-img slider-before',
+                draggable: false,
+                assetKeyMap,
+              })}
             </div>
             <div class="slider-divider" data-slider-divider aria-hidden="true">
               <div class="slider-knob">⇄</div>
@@ -75,18 +85,41 @@ function renderComparisonSection(section, index) {
         <div class="view-side ${isMobile ? 'mobile-grid' : 'grid-2'} hidden" data-view-side="${id}">
           <div class="card">
             <div class="card-label"><span>ANTES</span><strong>${escapeHtml(section.beforeLabel)}</strong></div>
-            <img src="${escapeHtml(section.beforeSrc)}" alt="${escapeHtml(section.beforeLabel)}" />
+            ${renderImgTag({
+              src: section.beforeSrc,
+              alt: section.beforeLabel,
+              assetKeyMap,
+            })}
           </div>
           <div class="card">
             <div class="card-label"><span>DESPUÉS</span><strong>${escapeHtml(section.afterLabel)}</strong></div>
-            <img src="${escapeHtml(section.afterSrc)}" alt="${escapeHtml(section.afterLabel)}" />
+            ${renderImgTag({
+              src: section.afterSrc,
+              alt: section.afterLabel,
+              assetKeyMap,
+            })}
           </div>
         </div>
       </section>`
 }
 
-function renderVideoSection(video, index) {
+function renderVideoSection(video, index, { omitVideos = false } = {}) {
   const id = `vid-${index}`
+  if (omitVideos) {
+    return `
+      <section class="qa-section">
+        <div class="section-head">
+          <div>
+            <h2>${escapeHtml(video.title)}</h2>
+            <p class="section-desc">${escapeHtml(video.description)}</p>
+          </div>
+        </div>
+        <div class="video-notice">
+          <strong>Vídeo disponible en el artefacto Markdown compañero.</strong>
+          Los vídeos no se incrustan en Base64 dentro del informe HTML para respetar el límite de tamaño de GitHub PR Artifacts.
+        </div>
+      </section>`
+  }
   return `
       <section class="qa-section">
         <div class="section-head">
@@ -112,7 +145,34 @@ function renderVideoSection(video, index) {
       </section>`
 }
 
-export function buildVisualReportHtml(config) {
+function buildAssetMap(config, inlineAssets) {
+  if (!inlineAssets) {
+    return { assetKeyMap: null, serializedAssets: null }
+  }
+  const assetKeyMap = new Map()
+  const serializedAssets = {}
+  let nextIndex = 0
+  for (const section of config.comparisons || []) {
+    for (const src of [section.beforeSrc, section.afterSrc]) {
+      if (!src || assetKeyMap.has(src)) continue
+      const dataUri = inlineAssets.get(src) ?? inlineAssets[src]
+      if (!dataUri) continue
+      const key = `asset-${nextIndex}`
+      nextIndex += 1
+      assetKeyMap.set(src, key)
+      serializedAssets[key] = dataUri
+    }
+  }
+  if (assetKeyMap.size === 0) {
+    return { assetKeyMap: null, serializedAssets: null }
+  }
+  return { assetKeyMap, serializedAssets }
+}
+
+export function buildVisualReportHtml(config, options = {}) {
+  const { inlineAssets = null, omitVideos = false } = options
+  const { assetKeyMap, serializedAssets } = buildAssetMap(config, inlineAssets)
+
   const badgesHtml = (config.badges || [])
     .map(
       (badge) =>
@@ -121,12 +181,23 @@ export function buildVisualReportHtml(config) {
     .join('\n          ')
 
   const comparisonsHtml = (config.comparisons || [])
-    .map((section, idx) => renderComparisonSection(section, idx))
+    .map((section, idx) => renderComparisonSection(section, idx, assetKeyMap))
     .join('\n')
 
   const videosHtml = (config.videos || [])
-    .map((video, idx) => renderVideoSection(video, idx))
+    .map((video, idx) => renderVideoSection(video, idx, { omitVideos }))
     .join('\n')
+
+  const assetHydrationScript = serializedAssets
+    ? `const QA_ASSETS = ${JSON.stringify(serializedAssets).replaceAll('<', '\\u003c')}
+      document.querySelectorAll('[data-qa-asset]').forEach((img) => {
+        const key = img.getAttribute('data-qa-asset')
+        const uri = key && Object.prototype.hasOwnProperty.call(QA_ASSETS, key) ? QA_ASSETS[key] : null
+        if (uri) img.setAttribute('src', uri)
+      })
+
+      `
+    : ''
 
   return `<!doctype html>
 <html lang="es">
@@ -391,6 +462,18 @@ export function buildVisualReportHtml(config) {
         height: auto;
         background: #0c0b0a;
       }
+      .video-notice {
+        padding: 16px 18px;
+        border-radius: 12px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .video-notice strong {
+        color: var(--text);
+        margin-right: 6px;
+      }
       @media (max-width: 900px) {
         .grid-2,
         .mobile-grid {
@@ -422,7 +505,7 @@ export function buildVisualReportHtml(config) {
     </div>
 
     <script>
-      function setSectionMode(targetId, mode) {
+      ${assetHydrationScript}function setSectionMode(targetId, mode) {
         const sliderEl = document.querySelector('[data-view-slider="' + targetId + '"]')
         const sideEl = document.querySelector('[data-view-side="' + targetId + '"]')
         if (!sliderEl || !sideEl) return
@@ -603,20 +686,308 @@ ${itemsHtml}
   return indexPath
 }
 
+const MIME_BY_EXT = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.svg': 'image/svg+xml',
+}
+
+export const SUPPORTED_IMAGE_FORMATS = new Set([
+  'webp',
+  'webp-lossless',
+  'png',
+  'jpeg',
+])
+
+export async function encodeImageAsDataUri(
+  filePath,
+  { imageFormat = 'webp', quality = 90 } = {},
+) {
+  if (!SUPPORTED_IMAGE_FORMATS.has(imageFormat)) {
+    throw new Error(
+      `Unsupported image format "${imageFormat}". Use: ${[...SUPPORTED_IMAGE_FORMATS].join(', ')}.`,
+    )
+  }
+  const raw = await fs.readFile(filePath)
+  const ext = path.extname(filePath).toLowerCase()
+
+  if (ext === '.svg' || ext === '.gif') {
+    const mime = MIME_BY_EXT[ext] ?? 'application/octet-stream'
+    return {
+      dataUri: `data:${mime};base64,${raw.toString('base64')}`,
+      bytes: raw.length,
+      mime,
+    }
+  }
+
+  if (imageFormat === 'png' && ext === '.png') {
+    return {
+      dataUri: `data:image/png;base64,${raw.toString('base64')}`,
+      bytes: raw.length,
+      mime: 'image/png',
+    }
+  }
+
+  const { default: sharp } = await import('sharp')
+  let buffer
+  let mime
+  if (imageFormat === 'webp') {
+    buffer = await sharp(raw).webp({ quality }).toBuffer()
+    mime = 'image/webp'
+  } else if (imageFormat === 'webp-lossless') {
+    buffer = await sharp(raw).webp({ lossless: true }).toBuffer()
+    mime = 'image/webp'
+  } else if (imageFormat === 'jpeg') {
+    buffer = await sharp(raw).jpeg({ quality, mozjpeg: true }).toBuffer()
+    mime = 'image/jpeg'
+  } else {
+    buffer = await sharp(raw).png({ compressionLevel: 9 }).toBuffer()
+    mime = 'image/png'
+  }
+
+  return {
+    dataUri: `data:${mime};base64,${buffer.toString('base64')}`,
+    bytes: buffer.length,
+    mime,
+  }
+}
+
+export async function buildInlineAssetsMap(
+  config,
+  baseDir,
+  { imageFormat = 'webp', quality = 90, fallbackDir = null } = {},
+) {
+  const uniqueSources = new Set()
+  for (const section of config.comparisons || []) {
+    if (section.beforeSrc) uniqueSources.add(section.beforeSrc)
+    if (section.afterSrc) uniqueSources.add(section.afterSrc)
+  }
+
+  const assets = new Map()
+  let originalBytes = 0
+  let encodedBytes = 0
+
+  for (const src of uniqueSources) {
+    if (/^(data:|https?:)/i.test(src)) continue
+    let resolved = path.resolve(baseDir, src)
+    let stat
+    try {
+      stat = await fs.stat(resolved)
+    } catch (error) {
+      if (fallbackDir) {
+        resolved = path.resolve(fallbackDir, src)
+        stat = await fs.stat(resolved)
+      } else {
+        throw error
+      }
+    }
+    originalBytes += stat.size
+    const encoded = await encodeImageAsDataUri(resolved, {
+      imageFormat,
+      quality,
+    })
+    encodedBytes += encoded.bytes
+    assets.set(src, encoded.dataUri)
+  }
+
+  return {
+    assets,
+    count: assets.size,
+    originalBytes,
+    encodedBytes,
+  }
+}
+
+export function buildVisualReportMarkdown(
+  config,
+  { includeComparisons = false, includeVideos = true } = {},
+) {
+  const lines = [`# ${config.title}`, '']
+  if (config.subtitle) {
+    lines.push(config.subtitle, '')
+  }
+  if ((config.badges || []).length > 0) {
+    lines.push(config.badges.map((badge) => `- ${badge}`).join('\n'), '')
+  }
+
+  const attachmentSet = new Set()
+
+  if (includeVideos && (config.videos || []).length > 0) {
+    for (const video of config.videos) {
+      lines.push(`## ${video.title}`, '')
+      if (video.description) {
+        lines.push(video.description, '')
+      }
+      if (video.beforeSrc) {
+        lines.push(`### ANTES — ${video.beforeLabel}`, '')
+        lines.push(`![](${video.beforeSrc})`, '')
+        attachmentSet.add(video.beforeSrc)
+      }
+      if (video.afterSrc) {
+        lines.push(`### DESPUÉS — ${video.afterLabel}`, '')
+        lines.push(`![](${video.afterSrc})`, '')
+        attachmentSet.add(video.afterSrc)
+      }
+    }
+  }
+
+  if (includeComparisons && (config.comparisons || []).length > 0) {
+    for (const section of config.comparisons) {
+      lines.push(`## ${section.title}`, '')
+      if (section.description) {
+        lines.push(section.description, '')
+      }
+      if (section.beforeSrc) {
+        lines.push(
+          `### ANTES — ${section.beforeLabel}`,
+          '',
+          `![${section.beforeLabel}](${section.beforeSrc})`,
+          '',
+        )
+        attachmentSet.add(section.beforeSrc)
+      }
+      if (section.afterSrc) {
+        lines.push(
+          `### DESPUÉS — ${section.afterLabel}`,
+          '',
+          `![${section.afterLabel}](${section.afterSrc})`,
+          '',
+        )
+        attachmentSet.add(section.afterSrc)
+      }
+    }
+  }
+
+  return {
+    markdown: `${lines.join('\n').trim()}\n`,
+    attachments: [...attachmentSet],
+  }
+}
+
+export function sanitizeArtifactName(name) {
+  const cleaned = String(name)
+    .replace(/[^\p{L}\p{N}\p{M} ._-]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^[ ._-]+|[ ._-]+$/g, '')
+  if (!cleaned || /^\d+$/.test(cleaned)) {
+    return 'Visual QA'
+  }
+  return cleaned
+}
+
+function hasBooleanFlag(argv, flag) {
+  return argv.slice(2).includes(`--${flag}`)
+}
+
+function parseCliArgs(argv) {
+  const args = {}
+  const booleanFlags = new Set([
+    'inline',
+    'no-index',
+    'markdown-include-images',
+  ])
+  for (let i = 2; i < argv.length; i += 1) {
+    const key = argv[i]
+    if (!key.startsWith('--')) continue
+    const name = key.slice(2)
+    if (booleanFlags.has(name)) {
+      args[name] = true
+      continue
+    }
+    if (argv[i + 1] && !argv[i + 1].startsWith('--')) {
+      args[name] = argv[i + 1]
+      i += 1
+    }
+  }
+  return args
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const args = parseArgs(process.argv)
+  const args = parseCliArgs(process.argv)
   if (!args.config || !args.out) {
     console.error(
-      'Usage: node scripts/generate-visual-report.mjs --config <report.json> --out <index.html>',
+      'Usage: node scripts/generate-visual-report.mjs --config <report.json> --out <index.html> [--inline] [--artifact-out <artifact.html>] [--markdown-out <artifact.md>] [--markdown-include-images] [--image-format webp|webp-lossless|png|jpeg] [--image-quality 90] [--no-index]',
     )
     process.exit(1)
   }
-  const { sharedDir } = await ensureVisualTestsLink(process.cwd())
-  const raw = await fs.readFile(args.config, 'utf8')
+
+  const imageFormat = args['image-format'] || 'webp'
+  const imageQuality = args['image-quality']
+    ? Number.parseInt(args['image-quality'], 10)
+    : 90
+  const isInlineOut =
+    Boolean(args.inline) || hasBooleanFlag(process.argv, 'inline')
+  const shouldUpdateIndex = !args['no-index']
+
+  const { sharedDir } = shouldUpdateIndex
+    ? await ensureVisualTestsLink(process.cwd())
+    : { sharedDir: null }
+
+  const configPath = path.resolve(args.config)
+  const configDir = path.dirname(configPath)
+  const outDir = path.dirname(path.resolve(args.out))
+  const raw = await fs.readFile(configPath, 'utf8')
   const config = JSON.parse(raw)
-  const html = buildVisualReportHtml(config)
-  await fs.mkdir(path.dirname(args.out), { recursive: true })
-  await fs.writeFile(args.out, html, 'utf8')
-  await updateVisualTestsIndex(sharedDir)
-  console.log(`Generated visual QA report: ${args.out}`)
+
+  if (isInlineOut) {
+    const inlineResult = await buildInlineAssetsMap(config, configDir, {
+      imageFormat,
+      quality: imageQuality,
+      fallbackDir: outDir,
+    })
+    const html = buildVisualReportHtml(config, {
+      inlineAssets: inlineResult.assets,
+      omitVideos: Boolean((config.videos || []).length > 0),
+    })
+    await fs.mkdir(path.dirname(args.out), { recursive: true })
+    await fs.writeFile(args.out, html, 'utf8')
+    console.log(
+      `Generated inline visual QA report: ${args.out} (${inlineResult.count} unique images, ${(inlineResult.originalBytes / 1024).toFixed(0)} KB raw -> ${(inlineResult.encodedBytes / 1024).toFixed(0)} KB ${imageFormat}, ${(Buffer.byteLength(html, 'utf8') / 1024).toFixed(0)} KB HTML)`,
+    )
+  } else {
+    const html = buildVisualReportHtml(config)
+    await fs.mkdir(path.dirname(args.out), { recursive: true })
+    await fs.writeFile(args.out, html, 'utf8')
+    console.log(`Generated visual QA report: ${args.out}`)
+  }
+
+  if (args['artifact-out']) {
+    const inlineResult = await buildInlineAssetsMap(config, configDir, {
+      imageFormat,
+      quality: imageQuality,
+      fallbackDir: outDir,
+    })
+    const artifactHtml = buildVisualReportHtml(config, {
+      inlineAssets: inlineResult.assets,
+      omitVideos: Boolean((config.videos || []).length > 0),
+    })
+    await fs.mkdir(path.dirname(args['artifact-out']), { recursive: true })
+    await fs.writeFile(args['artifact-out'], artifactHtml, 'utf8')
+    console.log(
+      `Generated PR artifact HTML: ${args['artifact-out']} (${inlineResult.count} unique images, ${(inlineResult.originalBytes / 1024).toFixed(0)} KB raw -> ${(inlineResult.encodedBytes / 1024).toFixed(0)} KB ${imageFormat}, ${(Buffer.byteLength(artifactHtml, 'utf8') / 1024).toFixed(0)} KB HTML)`,
+    )
+  }
+
+  if (args['markdown-out']) {
+    const includeComparisons =
+      Boolean(args['markdown-include-images']) ||
+      (config.videos || []).length === 0
+    const { markdown, attachments } = buildVisualReportMarkdown(config, {
+      includeComparisons,
+      includeVideos: true,
+    })
+    await fs.mkdir(path.dirname(args['markdown-out']), { recursive: true })
+    await fs.writeFile(args['markdown-out'], markdown, 'utf8')
+    console.log(
+      `Generated PR artifact Markdown: ${args['markdown-out']} (${attachments.length} attachment(s))`,
+    )
+  }
+
+  if (shouldUpdateIndex && sharedDir) {
+    await updateVisualTestsIndex(sharedDir)
+  }
 }

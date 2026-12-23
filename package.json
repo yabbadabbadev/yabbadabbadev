@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node scripts/ensure-visual-tests-link.mjs && node scripts/process-images.js && vite",
     "qa:link": "node scripts/ensure-visual-tests-link.mjs",
+    "qa:artifact": "node scripts/publish-visual-artifact.mjs",
     "qa:perf": "node scripts/qa-perf-audit.mjs",
     "test": "vitest",
     "build": "node scripts/process-images.js && tsc -b && vite build",
