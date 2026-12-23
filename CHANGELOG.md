@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/yabbadabbadev/yabbadabbadev/compare/v0.2.0...v0.2.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **monitoring:** use semver+sha7 for Sentry release names ([#239](https://github.com/yabbadabbadev/yabbadabbadev/issues/239)) ([d9a677a](https://github.com/yabbadabbadev/yabbadabbadev/commit/d9a677a2f3a33774ce1a53366ebef548df8e1d57))
+
 ## [0.2.0](https://github.com/yabbadabbadev/yabbadabbadev/compare/v0.1.0...v0.2.0) (2026-12-20)
 
 
