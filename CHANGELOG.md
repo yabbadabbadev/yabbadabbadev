@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/yabbadabbadev/yabbadabbadev/compare/v0.2.1...v0.3.0) (2026-12-23)
+
+
+### Features
+
+* **visual-qa:** support deduplicated WebP GitHub PR Artifacts ([#241](https://github.com/yabbadabbadev/yabbadabbadev/issues/241)) ([9ca8ee7](https://github.com/yabbadabbadev/yabbadabbadev/commit/9ca8ee7e0ba1455cd916d6934a9e65998e07e400))
+
 ## [0.2.1](https://github.com/yabbadabbadev/yabbadabbadev/compare/v0.2.0...v0.2.1) (2026-12-23)
 
 
