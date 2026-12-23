@@ -9,7 +9,7 @@ Antes de cerrar cualquier tarea:
 - **Tests:** `npm test -- --run`
 - **Lint, Format & Build:** `npm run lint && npm run format:check && npm run build` (`oxlint --deny-warnings` + `oxfmt`, nunca `npx prettier`).
 - **Fotos (`src/originals/`):** sigue `.agents/skills/upload-photos/SKILL.md` (`node scripts/process-images.js` y pregunta al usuario por `place` + `comment` opcional).
-- **Cambios visuales:** verifica en navegador real (desktop + iPhone, 0 errores de consola, teselas visibles) y genera el informe HTML → [visual-qa.md](docs/references/visual-qa.md).
+- **Cambios visuales:** verifica en navegador real (desktop + iPhone, 0 errores de consola, teselas visibles), genera el informe HTML y **publícalo automáticamente en la PR** con `npm run qa:artifact` (sin pedir confirmación previa) → [visual-qa.md](docs/references/visual-qa.md).
 - **CodeRabbit / PRs:** **no ejecutes** `coderabbit review` en local salvo petición expresa (nunca `--use-credits`); abre PRs en **Draft** y pasa a Ready una sola vez → [coderabbit-pr-workflow.md](docs/references/coderabbit-pr-workflow.md).
 
 ## 2. Decision Guards (`DECISIONS.md`)

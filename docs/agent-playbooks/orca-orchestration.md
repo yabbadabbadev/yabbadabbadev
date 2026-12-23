@@ -37,4 +37,8 @@ Guía operativa detallada para features multi-slice en este repositorio. Referen
 
 ## 5. QA en Navegador Real e Informe Visual HTML
 
-Obligatorio para cualquier cambio que influya en la visual de la aplicación (fotos/pines, modales, CSS, RWD, `Map.tsx`, `vite.config.ts` o capas WebGL/Canvas). Sigue el procedimiento completo y el generador determinista en [visual-qa.md](../references/visual-qa.md).
+Obligatorio para cualquier cambio que influya en la visual de la aplicación (fotos/pines, modales, CSS, RWD, `Map.tsx`, `vite.config.ts` o capas WebGL/Canvas):
+
+1. Genera el informe local antes (`master`) vs después (rama PR) siguiendo [visual-qa.md](../references/visual-qa.md).
+2. Inmediatamente después de abrir la PR en Draft, **publica automáticamente** el informe en la pestaña **Artifacts** con `npm run qa:artifact -- --pr <num> --config visual-tests/<slug>/report.json` (sin esperar a que el usuario lo pida).
+3. Si tras feedback o fixes cambian las capturas, **re-publica** con el mismo `--name-prefix` para actualizar el artefacto en el nuevo `HEAD`.
