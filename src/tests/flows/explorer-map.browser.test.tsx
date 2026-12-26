@@ -210,4 +210,41 @@ describe('Explorer map flow', () => {
       await page.viewport(1280, 720)
     }
   })
+
+  test('does not throw Invalid LatLng when mounted in a viewport smaller than fitBounds padding', async () => {
+    const unhandledErrors: unknown[] = []
+    const onError = (event: ErrorEvent): void => {
+      unhandledErrors.push(event.error ?? event.message)
+    }
+    window.addEventListener('error', onError)
+
+    try {
+      await page.viewport(80, 80)
+      const screen = await mount(<App />, { path: '/' })
+
+      await expect(get(OPENFREEMAP_BASE_STYLE_URL)).toHaveRespondedWith(200)
+      expect(unhandledErrors).toEqual([])
+
+      await page.viewport(1280, 720)
+      await expect
+        .element(screen.getByRole('region', { name: 'Mapa de viajes' }))
+        .toBeVisible()
+      await expect
+        .element(screen.getByRole('region', { name: 'Map' }))
+        .toBeVisible()
+      const firstPhoto = rawMetadata[0]
+      expect(firstPhoto).toBeDefined()
+      await expect
+        .element(
+          screen.getByRole('img', {
+            name: firstPhoto.place || firstPhoto.filename,
+          }),
+        )
+        .toBeVisible()
+      expect(unhandledErrors).toEqual([])
+    } finally {
+      window.removeEventListener('error', onError)
+      await page.viewport(1280, 720)
+    }
+  })
 })

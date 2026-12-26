@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react'
 
 import { useExplorer } from '@/pages/ExplorerPage/components/ExplorerProvider'
 import type { PhotoMetadata } from '@/types'
+import { canFitBoundsInViewport } from '@/utils/mapViewport'
 import {
   MAX_MICRO_HOP_ZOOM,
   MICRO_HOP_KM,
@@ -85,7 +86,15 @@ export const useRouteAnimation = (photos: PhotoMetadata[]): void => {
     if (!state.flightModeOpen) {
       cleanupAnimation()
       if (wasOpenRef.current && map && meta.boundsRef.current) {
-        map.fitBounds(meta.boundsRef.current, { padding: [50, 50] })
+        const size = map.getSize()
+        if (
+          canFitBoundsInViewport(size.x, size.y, {
+            horizontal: 100,
+            vertical: 100,
+          })
+        ) {
+          map.fitBounds(meta.boundsRef.current, { padding: [50, 50] })
+        }
       }
       wasOpenRef.current = false
       return
@@ -185,12 +194,13 @@ export const useRouteAnimation = (photos: PhotoMetadata[]): void => {
       typeof map.getMinZoom === 'function' ? map.getMinZoom() : 1.75
     const legBounds = L.latLngBounds(leg.arc)
     const boundsCenter = legBounds.getCenter()
+    const mapSize = map.getSize()
     const {
       topLeft,
       bottomRight,
       bounds: boundsPadding,
     } = getLegFramePadding(
-      map.getSize().x || map.getContainer().clientWidth || window.innerWidth,
+      mapSize.x || map.getContainer().clientWidth || window.innerWidth,
     )
     const rawFitZoom = map.getBoundsZoom(legBounds, false, boundsPadding)
     const fallbackFitZoom =
@@ -206,12 +216,19 @@ export const useRouteAnimation = (photos: PhotoMetadata[]): void => {
       createStopDot(leg.from).addTo(routeGroup)
       createStopDot(leg.to).addTo(routeGroup)
       setActivePinHighlight(leg.to.id)
-      map.fitBounds(legBounds, {
-        paddingTopLeft: topLeft,
-        paddingBottomRight: bottomRight,
-        maxZoom: REDUCED_MOTION_MAX_ZOOM,
-        animate: false,
-      })
+      if (
+        canFitBoundsInViewport(mapSize.x, mapSize.y, {
+          horizontal: boundsPadding.x,
+          vertical: boundsPadding.y,
+        })
+      ) {
+        map.fitBounds(legBounds, {
+          paddingTopLeft: topLeft,
+          paddingBottomRight: bottomRight,
+          maxZoom: REDUCED_MOTION_MAX_ZOOM,
+          animate: false,
+        })
+      }
       return
     }
 

@@ -7,7 +7,10 @@ import '@maplibre/maplibre-gl-leaflet'
 import { useRouteAnimation } from '@/hooks/useRouteAnimation'
 import rawMetadata from '@/photos-metadata.json'
 import type { PhotoMetadata } from '@/types'
-import { computeMinCoverZoom } from '@/utils/mapViewport'
+import {
+  canFitBoundsInViewport,
+  computeMinCoverZoom,
+} from '@/utils/mapViewport'
 
 import { useExplorer } from '../ExplorerProvider'
 import { buildPinElement } from './pinElement'
@@ -23,6 +26,12 @@ setWorkerCount(1)
 const photos: PhotoMetadata[] = rawMetadata as PhotoMetadata[]
 const MAP_ATTRIBUTION =
   '&copy; <a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+const MAX_MAP_ZOOM = 18
+const INITIAL_BOUNDS_PADDING: [number, number] = [50, 50]
+const INITIAL_BOUNDS_PADDING_TOTALS = {
+  horizontal: INITIAL_BOUNDS_PADDING[0] * 2,
+  vertical: INITIAL_BOUNDS_PADDING[1] * 2,
+}
 
 export const Map = (): ReactElement => {
   const { state, actions, meta } = useExplorer()
@@ -48,11 +57,13 @@ export const Map = (): ReactElement => {
       zoomSnap: 0,
       zoomDelta: 0.5,
       minZoom: initialMinZoom,
+      maxZoom: MAX_MAP_ZOOM,
       maxBounds: verticalWorldBounds,
       maxBoundsViscosity: 1.0,
       worldCopyJump: true,
     }).setView([25, 10], initialMinZoom)
     mapInstanceRef.current = map
+    let pendingInitialFit = false
 
     let resizeObserver: ResizeObserver | null = null
     if (typeof ResizeObserver !== 'undefined') {
@@ -63,6 +74,23 @@ export const Map = (): ReactElement => {
         map.invalidateSize({ animate: false })
         const nextMinZoom = computeMinCoverZoom(nextHeight)
         map.setMinZoom(nextMinZoom)
+        if (pendingInitialFit && meta.boundsRef.current) {
+          const size = map.getSize()
+          if (
+            canFitBoundsInViewport(
+              size.x,
+              size.y,
+              INITIAL_BOUNDS_PADDING_TOTALS,
+            )
+          ) {
+            pendingInitialFit = false
+            map.fitBounds(meta.boundsRef.current, {
+              padding: INITIAL_BOUNDS_PADDING,
+              animate: false,
+            })
+            return
+          }
+        }
         if (map.getZoom() < nextMinZoom) {
           map.setZoom(nextMinZoom, { animate: false })
         }
@@ -99,7 +127,18 @@ export const Map = (): ReactElement => {
     if (photos.length > 0) {
       const bounds = markerGroup.getBounds()
       meta.boundsRef.current = bounds
-      map.fitBounds(bounds, { padding: [50, 50], animate: false })
+      const size = map.getSize()
+      // Leaflet yields zoom=Infinity -> NaN LatLng when viewport <= total padding.
+      if (
+        canFitBoundsInViewport(size.x, size.y, INITIAL_BOUNDS_PADDING_TOTALS)
+      ) {
+        map.fitBounds(bounds, {
+          padding: INITIAL_BOUNDS_PADDING,
+          animate: false,
+        })
+      } else {
+        pendingInitialFit = true
+      }
     }
 
     return () => {
