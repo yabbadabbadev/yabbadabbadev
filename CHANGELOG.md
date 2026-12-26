@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/yabbadabbadev/yabbadabbadev/compare/v0.3.0...v0.3.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **map:** cancel pending _transitionEnd rAF on MaplibreGL removal ([#252](https://github.com/yabbadabbadev/yabbadabbadev/issues/252)) ([b0d2f1f](https://github.com/yabbadabbadev/yabbadabbadev/commit/b0d2f1f3619887e2155a8e10aa45042225630281))
+
 ## [0.3.0](https://github.com/yabbadabbadev/yabbadabbadev/compare/v0.2.1...v0.3.0) (2026-12-23)
 
 
