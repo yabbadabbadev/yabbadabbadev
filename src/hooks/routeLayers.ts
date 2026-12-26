@@ -39,7 +39,7 @@ export const createPlaneIcon = (bearing: number): L.DivIcon =>
     className: 'route-plane-icon',
     iconSize: [PLANE_ICON_SIZE, PLANE_ICON_SIZE],
     iconAnchor: [PLANE_ICON_ANCHOR, PLANE_ICON_ANCHOR],
-    html: `<div class="route-plane-stage">
+    html: `<div class="route-plane-stage" role="img" aria-label="Avión de la ruta">
       <div class="route-plane-shadow" style="transform: translate(2px, 3px) rotate(${bearing.toFixed(1)}deg) scale(0.9)">
         <svg class="route-plane-shadow-svg" viewBox="0 0 64 64" width="${PLANE_ICON_SIZE}" height="${PLANE_ICON_SIZE}" aria-hidden="true">
           <path d="${PLANE_SILHOUETTE_PATH}" fill="#2b1d12" />

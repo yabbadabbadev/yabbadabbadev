@@ -127,12 +127,9 @@ describe('Flight mode flow', () => {
     // Jump via slider to the Tenerife short hop (Taganana -> Roque de las bodegas)
     await selectFlightLeg(tenerifeShortHop.index)
 
-    // Verify vintage DC-3 plane marker layers are rendered in the DOM
-    await expect
-      .poll(() => document.querySelector('.route-plane-stage'))
-      .not.toBeNull()
-    expect(document.querySelector('.route-plane-shadow')).not.toBeNull()
-    expect(document.querySelector('.route-plane-rotator')).not.toBeNull()
+    // Verify vintage DC-3 plane marker is rendered with accessible label
+    const planeMarker = screen.getByRole('img', { name: 'Avión de la ruta' })
+    await expect.element(planeMarker).toBeVisible()
 
     const status = screen.getByRole('status')
     await expect
@@ -146,21 +143,15 @@ describe('Flight mode flow', () => {
       .element(status.getByText(tenerifeShortHop.label, { exact: true }))
       .toBeVisible()
 
-    // Plane marker and both Tenerife pins remain present in the DOM
-    await expect
-      .poll(() => document.querySelector('.route-plane-stage'))
-      .not.toBeNull()
-    expect(
-      document.getElementById(`pin-${tenerifeShortHop.from.id}`),
-    ).not.toBeNull()
-    expect(
-      document.getElementById(`pin-${tenerifeShortHop.to.id}`),
-    ).not.toBeNull()
+    // Plane marker and both Tenerife pins remain visible
+    await expect.element(planeMarker).toBeVisible()
+    const tenerifeLabel = tenerifeShortHop.from.label
+    const tenerifePins = screen.getByRole('img', { name: tenerifeLabel })
+    await expect.element(tenerifePins.nth(0)).toBeVisible()
+    await expect.element(tenerifePins.nth(1)).toBeVisible()
 
     await closeFlightMode()
-    await expect
-      .poll(() => document.querySelector('.route-plane-stage'))
-      .toBeNull()
+    await expect.element(planeMarker).not.toBeInTheDocument()
   })
 
   test('opens Polaroid modal with countdown bar on landing, pauses on hover, and advances on early close', async () => {
@@ -181,23 +172,13 @@ describe('Flight mode flow', () => {
     // Hover over the Polaroid pauses the countdown
     await hoverOverLightboxHeading()
     await expect
-      .poll(() =>
-        document
-          .querySelector('[data-testid="flight-modal-timer"]')
-          ?.classList.contains('is-paused'),
-      )
-      .toBe(true)
+      .element(timerBar)
+      .toHaveAttribute('aria-valuetext', expect.stringContaining('(en pausa)'))
 
-    const pausedValue = Number(
-      document
-        .querySelector('[data-testid="flight-modal-timer"]')
-        ?.getAttribute('aria-valuenow'),
-    )
+    const pausedValue = Number(timerBar.element().getAttribute('aria-valuenow'))
     await new Promise((resolve) => window.setTimeout(resolve, 350))
     const stillPausedValue = Number(
-      document
-        .querySelector('[data-testid="flight-modal-timer"]')
-        ?.getAttribute('aria-valuenow'),
+      timerBar.element().getAttribute('aria-valuenow'),
     )
     expect(Math.abs(stillPausedValue - pausedValue)).toBeLessThanOrEqual(2)
 
@@ -263,22 +244,30 @@ describe('Flight mode flow', () => {
     const dialog = screen.getByRole('dialog', { includeHidden: true })
     await expect.element(dialog, { timeout: 10000 }).toBeVisible()
 
-    const isTimerPaused = (): boolean =>
-      document
-        .querySelector('[data-testid="flight-modal-timer"]')
-        ?.classList.contains('is-paused') ?? false
+    const timerBar = screen.getByRole('progressbar', {
+      name: 'Tiempo restante antes del siguiente destino',
+    })
 
     // First non-repeated press of "p" pauses the countdown
     pressFlightModalPauseKey({ repeat: false })
-    await expect.poll(isTimerPaused).toBe(true)
+    await expect
+      .element(timerBar)
+      .toHaveAttribute('aria-valuetext', expect.stringContaining('(en pausa)'))
 
     // Repeated keydown while holding "p" keeps the countdown paused
     pressFlightModalPauseKey({ repeat: true })
-    await expect.poll(isTimerPaused).toBe(true)
+    await expect
+      .element(timerBar)
+      .toHaveAttribute('aria-valuetext', expect.stringContaining('(en pausa)'))
 
     // Second non-repeated press of "p" resumes the countdown
     pressFlightModalPauseKey({ repeat: false })
-    await expect.poll(isTimerPaused).toBe(false)
+    await expect
+      .element(timerBar)
+      .not.toHaveAttribute(
+        'aria-valuetext',
+        expect.stringContaining('(en pausa)'),
+      )
   }, 20000)
 
   test('releases pen pointer pause when pointerup fires on window outside the Polaroid frame', async () => {
@@ -290,32 +279,28 @@ describe('Flight mode flow', () => {
     const dialog = screen.getByRole('dialog', { includeHidden: true })
     await expect.element(dialog, { timeout: 10000 }).toBeVisible()
 
-    const isTimerPaused = (): boolean =>
-      document
-        .querySelector('[data-testid="flight-modal-timer"]')
-        ?.classList.contains('is-paused') ?? false
+    const timerBar = screen.getByRole('progressbar', {
+      name: 'Tiempo restante antes del siguiente destino',
+    })
 
     // Pen pointerdown inside wrapper pauses the countdown
     holdPenOnLightbox(7)
-    await expect.poll(isTimerPaused).toBe(true)
+    await expect
+      .element(timerBar)
+      .toHaveAttribute('aria-valuetext', expect.stringContaining('(en pausa)'))
 
-    const pausedValue = Number(
-      document
-        .querySelector('[data-testid="flight-modal-timer"]')
-        ?.getAttribute('aria-valuenow'),
-    )
+    const pausedValue = Number(timerBar.element().getAttribute('aria-valuenow'))
 
     // Releasing the pen outside the frame (on window) clears the pause and resumes countdown
     releasePenOutsideLightbox(7)
-    await expect.poll(isTimerPaused).toBe(false)
     await expect
-      .poll(() =>
-        Number(
-          document
-            .querySelector('[data-testid="flight-modal-timer"]')
-            ?.getAttribute('aria-valuenow'),
-        ),
+      .element(timerBar)
+      .not.toHaveAttribute(
+        'aria-valuetext',
+        expect.stringContaining('(en pausa)'),
       )
+    await expect
+      .poll(() => Number(timerBar.element().getAttribute('aria-valuenow')))
       .toBeLessThan(pausedValue)
   }, 20000)
 

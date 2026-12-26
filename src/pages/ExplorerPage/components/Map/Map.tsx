@@ -137,7 +137,12 @@ export const Map = (): ReactElement => {
 
   return (
     <div className="explorer-map-shell">
-      <div ref={meta.mapRef} className="explorer-map-container" />
+      <div
+        ref={meta.mapRef}
+        className="explorer-map-container"
+        role="region"
+        aria-label="Mapa de viajes"
+      />
       <div className="map-parchment-overlay" aria-hidden="true" />
     </div>
   )

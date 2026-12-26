@@ -55,3 +55,9 @@ Este documento registra decisiones de diseño deliberadas en este repositorio qu
 - **Ubicación**: `src/pages/ExplorerPage/components/Map/Map.tsx`
 - **Tema**: Fijar `setWorkerCount(1)` y capar `pixelRatio: Math.min(window.devicePixelRatio || 1, 2)` en MapLibre GL para iOS Safari.
 - **Justificación**: En Safari/iOS, `maplibre-gl` v6 eleva el pool de workers hasta 3 (`min(floor(cores/2), 3)`), provocando 3 descargas simultáneas de `maplibre-gl-worker.mjs` (~512 KB × 3) y triplicando el heap JS en WebKit. Además, en pantallas iPhone `@3x`, renderizar el canvas WebGL a `devicePixelRatio: 3` consume ~2.25× más píxeles que `@2x` (+55% de memoria GPU), elevando el riesgo de OOM/Jetsam y pérdida de contexto WebGL. Limitar a 1 worker y `pixelRatio <= 2` mantiene nitidez Retina indistinguible mientras reduce transferencia inicial, memoria JS y presión de GPU.
+
+## DEC-009
+
+- **Ubicación**: `src/pages/ExplorerPage/components/Map/resilientGlLayer.ts`
+- **Tema**: Subclase `SafeMaplibreGL` que cancela el `requestAnimationFrame` pendiente de `_transitionEnd` en `onRemove` y comprueba `this._map`/`this._glMap` antes de sincronizar.
+- **Justificación**: `@maplibre/maplibre-gl-leaflet@0.1.4` agenda un `L.Util.requestAnimFrame` en `_transitionEnd` (invocado también desde `_resize` tras un `resize` del viewport) sin guardar el identificador, sin cancelarlo en `onRemove` y sin validar que `_map` y `_glMap` sigan vivos (tampoco en el callback `once('moveend')` que llama a `_zoomEnd`). Si el mapa se desmonta en el mismo frame que un `resize` o fin de transición (en navegación rápida real o entre tests de navegador con `page.viewport`), el callback lanza `TypeError: Cannot read properties of null (reading 'getZoom')`. Subclasear `L.MaplibreGL` evita mutar el prototipo global.
