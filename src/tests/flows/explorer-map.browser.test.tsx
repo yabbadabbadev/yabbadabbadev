@@ -33,17 +33,22 @@ describe('Explorer map flow', () => {
     await expect(get(OPENFREEMAP_BASE_STYLE_URL)).toHaveRespondedWith(200)
     await expect.network().toHaveNoUnhandledRequests({ ignore: ['/images/'] })
 
-    const mapContainer = document.querySelector('.explorer-map-container')
-    expect(mapContainer).not.toBeNull()
+    await expect
+      .element(screen.getByRole('region', { name: 'Mapa de viajes' }))
+      .toBeVisible()
+    await expect
+      .element(screen.getByRole('region', { name: 'Map' }))
+      .toBeVisible()
 
     const firstPhoto = rawMetadata[0]
     expect(firstPhoto).toBeDefined()
-    const firstPin = document.getElementById(`pin-${firstPhoto.id}`)
-    expect(firstPin).not.toBeNull()
-    const firstPinImg = firstPin?.querySelector('img')
-    expect(firstPinImg?.getAttribute('alt')).toBe(
-      firstPhoto.place || firstPhoto.filename,
-    )
+    await expect
+      .element(
+        screen.getByRole('img', {
+          name: firstPhoto.place || firstPhoto.filename,
+        }),
+      )
+      .toBeVisible()
   })
 
   test('uses inline fallback on 503 without extra MapLibre retries and recovers when back online', async () => {
@@ -74,8 +79,8 @@ describe('Explorer map flow', () => {
 
     await expect(get(OPENFREEMAP_BASE_STYLE_URL)).toHaveRespondedWith(503)
     await expect
-      .poll(() => document.querySelector('.explorer-map-container canvas'))
-      .not.toBeNull()
+      .element(screen.getByRole('region', { name: 'Map' }))
+      .toBeVisible()
     expect(requestCount).toBe(1)
 
     await expect
@@ -88,7 +93,13 @@ describe('Explorer map flow', () => {
 
     const firstPhoto = rawMetadata[0]
     expect(firstPhoto).toBeDefined()
-    expect(document.getElementById(`pin-${firstPhoto.id}`)).not.toBeNull()
+    await expect
+      .element(
+        screen.getByRole('img', {
+          name: firstPhoto.place || firstPhoto.filename,
+        }),
+      )
+      .toBeVisible()
 
     window.dispatchEvent(new Event('online'))
 
@@ -118,9 +129,8 @@ describe('Explorer map flow', () => {
     const screen = await mount(<App />, { path: '/' })
 
     await expect(get(OPENFREEMAP_BASE_STYLE_URL)).toHaveRespondedWith(200)
-    await expect
-      .poll(() => document.querySelector('.explorer-map-container canvas'))
-      .not.toBeNull()
+    const mapCanvas = screen.getByRole('region', { name: 'Map' })
+    await expect.element(mapCanvas).toBeVisible()
 
     await page.viewport(390, 740)
 
@@ -129,20 +139,15 @@ describe('Explorer map flow', () => {
       new PageTransitionEvent('pageshow', { persisted: true }),
     )
 
-    const initialCanvas = document.querySelector<HTMLCanvasElement>(
-      '.explorer-map-container canvas',
-    )
-    expect(initialCanvas).not.toBeNull()
+    const initialCanvas = mapCanvas.element()
 
     const lostEvent = new Event('webglcontextlost', { cancelable: true })
-    initialCanvas?.dispatchEvent(lostEvent)
+    initialCanvas.dispatchEvent(lostEvent)
     expect(lostEvent.defaultPrevented).toBe(true)
 
-    initialCanvas?.dispatchEvent(new Event('webglcontextrestored'))
+    initialCanvas.dispatchEvent(new Event('webglcontextrestored'))
 
-    await expect
-      .poll(() => document.querySelector('.explorer-map-container canvas'))
-      .not.toBeNull()
+    await expect.element(mapCanvas).toBeVisible()
 
     await expect
       .element(screen.getByRole('heading', { level: 1, name: 'Jump Around' }))
@@ -150,7 +155,13 @@ describe('Explorer map flow', () => {
 
     const firstPhoto = rawMetadata[0]
     expect(firstPhoto).toBeDefined()
-    expect(document.getElementById(`pin-${firstPhoto.id}`)).not.toBeNull()
+    await expect
+      .element(
+        screen.getByRole('img', {
+          name: firstPhoto.place || firstPhoto.filename,
+        }),
+      )
+      .toBeVisible()
     await expect.network().toHaveNoUnhandledRequests({ ignore: ['/images/'] })
   })
 
@@ -161,8 +172,8 @@ describe('Explorer map flow', () => {
 
       await expect(get(OPENFREEMAP_BASE_STYLE_URL)).toHaveRespondedWith(200)
       await expect
-        .poll(() => document.querySelector('.explorer-map-container canvas'))
-        .not.toBeNull()
+        .element(screen.getByRole('region', { name: 'Map' }))
+        .toBeVisible()
 
       const unhandledErrors: unknown[] = []
       const onError = (event: ErrorEvent): void => {
@@ -174,14 +185,11 @@ describe('Explorer map flow', () => {
         // Leaflet's _onResize runs on rAF #1 and calls invalidateSize(), which fires 'resize'
         // and schedules @maplibre/maplibre-gl-leaflet's uncancellable _transitionEnd rAF #2.
         // Unmounting right after rAF #1 guarantees rAF #2 fires after map.remove().
-        const mapContainer = document.querySelector<HTMLElement>(
-          '.explorer-map-container',
-        )
-        expect(mapContainer).not.toBeNull()
-        if (mapContainer) {
-          mapContainer.style.width = '390px'
-          mapContainer.style.height = '844px'
-        }
+        const mapContainer = screen
+          .getByRole('region', { name: 'Mapa de viajes' })
+          .element() as HTMLElement
+        mapContainer.style.width = '390px'
+        mapContainer.style.height = '844px'
         window.dispatchEvent(new Event('resize'))
         await new Promise<void>((resolve) => {
           requestAnimationFrame(() => resolve())

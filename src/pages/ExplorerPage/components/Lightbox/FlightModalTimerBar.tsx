@@ -20,7 +20,7 @@ export const FlightModalTimerBar = ({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={percent}
-      data-testid="flight-modal-timer"
+      aria-valuetext={paused ? `${percent}% (en pausa)` : `${percent}%`}
     >
       <div
         className="flight-modal-timer-fill"

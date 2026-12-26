@@ -64,9 +64,8 @@ export const pressEscapeToCloseLightbox = async (): Promise<void> => {
 export const pressFlightModalPauseKey = (options?: {
   repeat?: boolean
 }): void => {
-  const dialogEl = document.querySelector('dialog.lightbox-dialog')
-  expect(dialogEl).not.toBeNull()
-  dialogEl?.dispatchEvent(
+  const dialogEl = page.getByRole('dialog').element()
+  dialogEl.dispatchEvent(
     new KeyboardEvent('keydown', {
       key: 'p',
       repeat: options?.repeat ?? false,
@@ -77,9 +76,8 @@ export const pressFlightModalPauseKey = (options?: {
 }
 
 export const holdPenOnLightbox = (pointerId = 7): void => {
-  const wrapperEl = document.querySelector('.lightbox-wrapper')
-  expect(wrapperEl).not.toBeNull()
-  wrapperEl?.dispatchEvent(
+  const headingEl = page.getByRole('dialog').getByRole('heading').element()
+  headingEl.dispatchEvent(
     new PointerEvent('pointerdown', {
       pointerId,
       pointerType: 'pen',
