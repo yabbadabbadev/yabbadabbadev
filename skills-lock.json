@@ -13,18 +13,6 @@
       "skillPath": "skills/engineering/retro/SKILL.md",
       "source": "mattpocock/skills",
       "sourceType": "github"
-    },
-    "vercel-composition-patterns": {
-      "computedHash": "",
-      "skillPath": "skills/composition-patterns/SKILL.md",
-      "source": "vercel-labs/agent-skills",
-      "sourceType": "github"
-    },
-    "vercel-react-best-practices": {
-      "computedHash": "",
-      "skillPath": "skills/react-best-practices/SKILL.md",
-      "source": "vercel-labs/agent-skills",
-      "sourceType": "github"
     }
   },
   "version": 2
