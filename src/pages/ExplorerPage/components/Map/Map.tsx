@@ -40,6 +40,7 @@ export const Map = (): ReactElement => {
   // Setup Leaflet Map
   useEffect(() => {
     const mapInstanceRef = meta.mapInstance
+    const pendingFitRef = meta.pendingFitRef
     if (!meta.mapRef.current || mapInstanceRef.current) return
 
     const container = meta.mapRef.current
@@ -63,7 +64,6 @@ export const Map = (): ReactElement => {
       worldCopyJump: true,
     }).setView([25, 10], initialMinZoom)
     mapInstanceRef.current = map
-    let pendingInitialFit = false
 
     let resizeObserver: ResizeObserver | null = null
     if (typeof ResizeObserver !== 'undefined') {
@@ -71,28 +71,25 @@ export const Map = (): ReactElement => {
         const nextHeight =
           entries[0]?.contentRect.height || container.clientHeight
         if (!nextHeight) return
-        map.invalidateSize({ animate: false })
+        map.invalidateSize({
+          animate: false,
+          pan: !meta.pendingFitRef.current,
+        })
         const nextMinZoom = computeMinCoverZoom(nextHeight)
-        map.setMinZoom(nextMinZoom)
-        if (pendingInitialFit && meta.boundsRef.current) {
-          const size = map.getSize()
-          if (
-            canFitBoundsInViewport(
-              size.x,
-              size.y,
-              INITIAL_BOUNDS_PADDING_TOTALS,
-            )
-          ) {
-            pendingInitialFit = false
-            map.fitBounds(meta.boundsRef.current, {
-              padding: INITIAL_BOUNDS_PADDING,
-              animate: false,
-            })
-            return
-          }
-        }
+        // Adjust zoom before setMinZoom so Leaflet does not queue an animated zoom.
         if (map.getZoom() < nextMinZoom) {
           map.setZoom(nextMinZoom, { animate: false })
+        }
+        map.setMinZoom(nextMinZoom)
+        const pendingFit = meta.pendingFitRef.current
+        if (pendingFit) {
+          const size = map.getSize()
+          if (
+            canFitBoundsInViewport(size.x, size.y, pendingFit.paddingTotals)
+          ) {
+            meta.pendingFitRef.current = null
+            map.fitBounds(pendingFit.bounds, pendingFit.options)
+          }
         }
       })
       resizeObserver.observe(container)
@@ -128,20 +125,27 @@ export const Map = (): ReactElement => {
       const bounds = markerGroup.getBounds()
       meta.boundsRef.current = bounds
       const size = map.getSize()
+      const options: L.FitBoundsOptions = {
+        padding: INITIAL_BOUNDS_PADDING,
+        animate: false,
+      }
       // Leaflet yields zoom=Infinity -> NaN LatLng when viewport <= total padding.
       if (
         canFitBoundsInViewport(size.x, size.y, INITIAL_BOUNDS_PADDING_TOTALS)
       ) {
-        map.fitBounds(bounds, {
-          padding: INITIAL_BOUNDS_PADDING,
-          animate: false,
-        })
+        meta.pendingFitRef.current = null
+        map.fitBounds(bounds, options)
       } else {
-        pendingInitialFit = true
+        meta.pendingFitRef.current = {
+          bounds,
+          options,
+          paddingTotals: INITIAL_BOUNDS_PADDING_TOTALS,
+        }
       }
     }
 
     return () => {
+      pendingFitRef.current = null
       cleanupGlLayer()
       resizeObserver?.disconnect()
       // DEC-007: Clear any active fractional-zoom animation state before map.remove()
@@ -157,6 +161,7 @@ export const Map = (): ReactElement => {
     if (!state.selectedPhoto) return
 
     if (state.photoModalSource === 'manual' && meta.mapInstance.current) {
+      meta.pendingFitRef.current = null
       meta.lastMapStateRef.current = {
         center: meta.mapInstance.current.getCenter(),
         zoom: meta.mapInstance.current.getZoom(),

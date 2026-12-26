@@ -2,8 +2,31 @@ import L from 'leaflet'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 
 import { useExplorer } from '@/pages/ExplorerPage/components/ExplorerProvider'
+import type { PendingFitRequest } from '@/pages/ExplorerPage/components/ExplorerProvider/types'
 import type { PhotoMetadata } from '@/types'
 import { canFitBoundsInViewport } from '@/utils/mapViewport'
+
+const OVERVIEW_FIT_PADDING: [number, number] = [50, 50]
+const OVERVIEW_FIT_PADDING_TOTALS = {
+  horizontal: OVERVIEW_FIT_PADDING[0] * 2,
+  vertical: OVERVIEW_FIT_PADDING[1] * 2,
+}
+
+const applyOrDeferFitBounds = (
+  map: L.Map,
+  pendingFitRef: { current: PendingFitRequest | null },
+  bounds: L.LatLngBounds,
+  options: L.FitBoundsOptions,
+  paddingTotals: { horizontal: number; vertical: number },
+): void => {
+  const size = map.getSize()
+  if (canFitBoundsInViewport(size.x, size.y, paddingTotals)) {
+    pendingFitRef.current = null
+    map.fitBounds(bounds, options)
+    return
+  }
+  pendingFitRef.current = { bounds, options, paddingTotals }
+}
 import {
   MAX_MICRO_HOP_ZOOM,
   MICRO_HOP_KM,
@@ -86,15 +109,13 @@ export const useRouteAnimation = (photos: PhotoMetadata[]): void => {
     if (!state.flightModeOpen) {
       cleanupAnimation()
       if (wasOpenRef.current && map && meta.boundsRef.current) {
-        const size = map.getSize()
-        if (
-          canFitBoundsInViewport(size.x, size.y, {
-            horizontal: 100,
-            vertical: 100,
-          })
-        ) {
-          map.fitBounds(meta.boundsRef.current, { padding: [50, 50] })
-        }
+        applyOrDeferFitBounds(
+          map,
+          meta.pendingFitRef,
+          meta.boundsRef.current,
+          { padding: OVERVIEW_FIT_PADDING },
+          OVERVIEW_FIT_PADDING_TOTALS,
+        )
       }
       wasOpenRef.current = false
       return
@@ -102,6 +123,7 @@ export const useRouteAnimation = (photos: PhotoMetadata[]): void => {
 
     wasOpenRef.current = true
     if (!map) return
+    meta.pendingFitRef.current = null
 
     const prefersReducedMotion =
       typeof window !== 'undefined' &&
@@ -216,19 +238,21 @@ export const useRouteAnimation = (photos: PhotoMetadata[]): void => {
       createStopDot(leg.from).addTo(routeGroup)
       createStopDot(leg.to).addTo(routeGroup)
       setActivePinHighlight(leg.to.id)
-      if (
-        canFitBoundsInViewport(mapSize.x, mapSize.y, {
-          horizontal: boundsPadding.x,
-          vertical: boundsPadding.y,
-        })
-      ) {
-        map.fitBounds(legBounds, {
+      applyOrDeferFitBounds(
+        map,
+        meta.pendingFitRef,
+        legBounds,
+        {
           paddingTopLeft: topLeft,
           paddingBottomRight: bottomRight,
           maxZoom: REDUCED_MOTION_MAX_ZOOM,
           animate: false,
-        })
-      }
+        },
+        {
+          horizontal: boundsPadding.x,
+          vertical: boundsPadding.y,
+        },
+      )
       return
     }
 

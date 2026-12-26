@@ -241,6 +241,27 @@ describe('Explorer map flow', () => {
           }),
         )
         .toBeVisible()
+      // Verify the deferred initial fit actually framed the furthest west and east pins.
+      const westPhoto = rawMetadata.reduce((west, current) =>
+        current.lon < west.lon ? current : west,
+      )
+      const eastPhoto = rawMetadata.reduce((east, current) =>
+        current.lon > east.lon ? current : east,
+      )
+      const westEl = screen.getByRole('img', {
+        name: westPhoto.place || westPhoto.filename,
+      })
+      const eastEl = screen.getByRole('img', {
+        name: eastPhoto.place || eastPhoto.filename,
+      })
+      // Assert horizontal framing (west near left 50px padding, east near right 1230px):
+      // without src/main.tsx's Leaflet CSS import, markers stack vertically in flow.
+      await expect
+        .poll(() => westEl.element().getBoundingClientRect().left)
+        .toBeLessThan(120)
+      await expect
+        .poll(() => eastEl.element().getBoundingClientRect().right)
+        .toBeGreaterThan(1160)
       expect(unhandledErrors).toEqual([])
     } finally {
       window.removeEventListener('error', onError)

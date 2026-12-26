@@ -2,7 +2,11 @@ import type L from 'leaflet'
 import { useMemo, useRef, type ReactElement, type ReactNode } from 'react'
 
 import { ExplorerContext } from './context'
-import type { ExplorerContextValue, ExplorerMeta } from './types'
+import type {
+  ExplorerContextValue,
+  ExplorerMeta,
+  PendingFitRequest,
+} from './types'
 import { useExplorerController } from './useExplorerController'
 
 export const ExplorerProvider = ({
@@ -14,6 +18,7 @@ export const ExplorerProvider = ({
   const mapInstance = useRef<L.Map | null>(null)
   const markersRef = useRef<{ [key: string]: L.Marker }>({})
   const boundsRef = useRef<L.LatLngBounds | null>(null)
+  const pendingFitRef = useRef<PendingFitRequest | null>(null)
   const lastMapStateRef = useRef<{ center: L.LatLng; zoom: number } | null>(
     null,
   )
@@ -26,6 +31,7 @@ export const ExplorerProvider = ({
       mapInstance,
       markersRef,
       boundsRef,
+      pendingFitRef,
       lastMapStateRef,
       dialogRef,
       mapRef,
