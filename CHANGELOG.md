@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.2](https://github.com/yabbadabbadev/yabbadabbadev/compare/v0.3.1...v0.3.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **map:** guard fitBounds against undersized viewports ([#255](https://github.com/yabbadabbadev/yabbadabbadev/issues/255)) ([38184d5](https://github.com/yabbadabbadev/yabbadabbadev/commit/38184d53e8549be90a2c978b8330587c39f97447))
+
 ## [0.3.1](https://github.com/yabbadabbadev/yabbadabbadev/compare/v0.3.0...v0.3.1) (2026-12-26)
 
 
