@@ -20,3 +20,24 @@ export const computeMinCoverZoom = (
   const snapped = Math.ceil(rawZoom / snapStep) * snapStep
   return Math.max(MIN_ABSOLUTE_ZOOM, snapped)
 }
+
+export interface ViewportPaddingTotals {
+  horizontal: number
+  vertical: number
+}
+
+export const canFitBoundsInViewport = (
+  width: number,
+  height: number,
+  padding: ViewportPaddingTotals,
+): boolean => {
+  if (
+    !Number.isFinite(width) ||
+    !Number.isFinite(height) ||
+    !Number.isFinite(padding.horizontal) ||
+    !Number.isFinite(padding.vertical)
+  ) {
+    return false
+  }
+  return width > padding.horizontal && height > padding.vertical
+}

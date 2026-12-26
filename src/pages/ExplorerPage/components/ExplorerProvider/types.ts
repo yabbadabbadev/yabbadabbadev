@@ -32,10 +32,17 @@ export interface ExplorerActions {
   setCurrentLegLabel: (label: string | null) => void
 }
 
+export interface PendingFitRequest {
+  bounds: L.LatLngBounds
+  options: L.FitBoundsOptions
+  paddingTotals: { horizontal: number; vertical: number }
+}
+
 export interface ExplorerMeta {
   mapInstance: MutableRefObject<L.Map | null>
   markersRef: MutableRefObject<{ [key: string]: L.Marker }>
   boundsRef: MutableRefObject<L.LatLngBounds | null>
+  pendingFitRef: MutableRefObject<PendingFitRequest | null>
   lastMapStateRef: MutableRefObject<{
     center: L.LatLng
     zoom: number

@@ -7,7 +7,10 @@ import '@maplibre/maplibre-gl-leaflet'
 import { useRouteAnimation } from '@/hooks/useRouteAnimation'
 import rawMetadata from '@/photos-metadata.json'
 import type { PhotoMetadata } from '@/types'
-import { computeMinCoverZoom } from '@/utils/mapViewport'
+import {
+  canFitBoundsInViewport,
+  computeMinCoverZoom,
+} from '@/utils/mapViewport'
 
 import { useExplorer } from '../ExplorerProvider'
 import { buildPinElement } from './pinElement'
@@ -23,6 +26,12 @@ setWorkerCount(1)
 const photos: PhotoMetadata[] = rawMetadata as PhotoMetadata[]
 const MAP_ATTRIBUTION =
   '&copy; <a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+const MAX_MAP_ZOOM = 18
+const INITIAL_BOUNDS_PADDING: [number, number] = [50, 50]
+const INITIAL_BOUNDS_PADDING_TOTALS = {
+  horizontal: INITIAL_BOUNDS_PADDING[0] * 2,
+  vertical: INITIAL_BOUNDS_PADDING[1] * 2,
+}
 
 export const Map = (): ReactElement => {
   const { state, actions, meta } = useExplorer()
@@ -31,6 +40,7 @@ export const Map = (): ReactElement => {
   // Setup Leaflet Map
   useEffect(() => {
     const mapInstanceRef = meta.mapInstance
+    const pendingFitRef = meta.pendingFitRef
     if (!meta.mapRef.current || mapInstanceRef.current) return
 
     const container = meta.mapRef.current
@@ -48,6 +58,7 @@ export const Map = (): ReactElement => {
       zoomSnap: 0,
       zoomDelta: 0.5,
       minZoom: initialMinZoom,
+      maxZoom: MAX_MAP_ZOOM,
       maxBounds: verticalWorldBounds,
       maxBoundsViscosity: 1.0,
       worldCopyJump: true,
@@ -60,11 +71,25 @@ export const Map = (): ReactElement => {
         const nextHeight =
           entries[0]?.contentRect.height || container.clientHeight
         if (!nextHeight) return
-        map.invalidateSize({ animate: false })
+        map.invalidateSize({
+          animate: false,
+          pan: !meta.pendingFitRef.current,
+        })
         const nextMinZoom = computeMinCoverZoom(nextHeight)
-        map.setMinZoom(nextMinZoom)
+        // Adjust zoom before setMinZoom so Leaflet does not queue an animated zoom.
         if (map.getZoom() < nextMinZoom) {
           map.setZoom(nextMinZoom, { animate: false })
+        }
+        map.setMinZoom(nextMinZoom)
+        const pendingFit = meta.pendingFitRef.current
+        if (pendingFit) {
+          const size = map.getSize()
+          if (
+            canFitBoundsInViewport(size.x, size.y, pendingFit.paddingTotals)
+          ) {
+            meta.pendingFitRef.current = null
+            map.fitBounds(pendingFit.bounds, pendingFit.options)
+          }
         }
       })
       resizeObserver.observe(container)
@@ -99,10 +124,28 @@ export const Map = (): ReactElement => {
     if (photos.length > 0) {
       const bounds = markerGroup.getBounds()
       meta.boundsRef.current = bounds
-      map.fitBounds(bounds, { padding: [50, 50], animate: false })
+      const size = map.getSize()
+      const options: L.FitBoundsOptions = {
+        padding: INITIAL_BOUNDS_PADDING,
+        animate: false,
+      }
+      // Leaflet yields zoom=Infinity -> NaN LatLng when viewport <= total padding.
+      if (
+        canFitBoundsInViewport(size.x, size.y, INITIAL_BOUNDS_PADDING_TOTALS)
+      ) {
+        meta.pendingFitRef.current = null
+        map.fitBounds(bounds, options)
+      } else {
+        meta.pendingFitRef.current = {
+          bounds,
+          options,
+          paddingTotals: INITIAL_BOUNDS_PADDING_TOTALS,
+        }
+      }
     }
 
     return () => {
+      pendingFitRef.current = null
       cleanupGlLayer()
       resizeObserver?.disconnect()
       // DEC-007: Clear any active fractional-zoom animation state before map.remove()
@@ -118,6 +161,7 @@ export const Map = (): ReactElement => {
     if (!state.selectedPhoto) return
 
     if (state.photoModalSource === 'manual' && meta.mapInstance.current) {
+      meta.pendingFitRef.current = null
       meta.lastMapStateRef.current = {
         center: meta.mapInstance.current.getCenter(),
         zoom: meta.mapInstance.current.getZoom(),
