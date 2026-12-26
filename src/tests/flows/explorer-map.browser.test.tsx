@@ -153,4 +153,53 @@ describe('Explorer map flow', () => {
     expect(document.getElementById(`pin-${firstPhoto.id}`)).not.toBeNull()
     await expect.network().toHaveNoUnhandledRequests({ ignore: ['/images/'] })
   })
+
+  test('does not throw if the explorer unmounts in the same frame as a viewport resize', async () => {
+    try {
+      await page.viewport(1280, 720)
+      const screen = await mount(<App />, { path: '/' })
+
+      await expect(get(OPENFREEMAP_BASE_STYLE_URL)).toHaveRespondedWith(200)
+      await expect
+        .poll(() => document.querySelector('.explorer-map-container canvas'))
+        .not.toBeNull()
+
+      const unhandledErrors: unknown[] = []
+      const onError = (event: ErrorEvent): void => {
+        unhandledErrors.push(event.error ?? event.message)
+      }
+      window.addEventListener('error', onError)
+
+      try {
+        // Leaflet's _onResize runs on rAF #1 and calls invalidateSize(), which fires 'resize'
+        // and schedules @maplibre/maplibre-gl-leaflet's uncancellable _transitionEnd rAF #2.
+        // Unmounting right after rAF #1 guarantees rAF #2 fires after map.remove().
+        const mapContainer = document.querySelector<HTMLElement>(
+          '.explorer-map-container',
+        )
+        expect(mapContainer).not.toBeNull()
+        if (mapContainer) {
+          mapContainer.style.width = '390px'
+          mapContainer.style.height = '844px'
+        }
+        window.dispatchEvent(new Event('resize'))
+        await new Promise<void>((resolve) => {
+          requestAnimationFrame(() => resolve())
+        })
+        await screen.unmount()
+
+        await new Promise<void>((resolve) => {
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => resolve())
+          })
+        })
+
+        expect(unhandledErrors).toEqual([])
+      } finally {
+        window.removeEventListener('error', onError)
+      }
+    } finally {
+      await page.viewport(1280, 720)
+    }
+  })
 })
