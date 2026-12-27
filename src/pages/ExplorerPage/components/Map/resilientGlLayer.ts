@@ -1,8 +1,9 @@
 import L from 'leaflet'
-import type {
-  Map as MapLibreMap,
-  MapOptions as LibreGLMapOptions,
-  StyleSpecification,
+import {
+  GPUInitializationError,
+  type Map as MapLibreMap,
+  type MapOptions as LibreGLMapOptions,
+  type StyleSpecification,
 } from 'maplibre-gl'
 import '@maplibre/maplibre-gl-leaflet'
 
@@ -15,10 +16,12 @@ import {
 } from './vintageMapStyle'
 
 interface MaplibreGLInternal {
-  _map: L.Map | null
+  _map: (L.Map & { _proxy?: HTMLElement }) | null
   _glMap: (MapLibreMap & { _actualCanvas?: HTMLCanvasElement }) | null
+  _container?: HTMLDivElement
   _pendingTransitionFrame: number | null
   _resizeContainer: () => void
+  _transitionEnd: () => void
   _zoomEnd: () => void
 }
 
@@ -57,6 +60,18 @@ const SafeMaplibreGL = L.MaplibreGL.extend({
       L.Util.cancelAnimFrame(this._pendingTransitionFrame)
       this._pendingTransitionFrame = null
     }
+    if (!this._glMap) {
+      if (this._map?._proxy && this._map.options.zoomAnimation) {
+        L.DomEvent.off(
+          this._map._proxy,
+          L.DomUtil.TRANSITION_END,
+          this._transitionEnd,
+          this,
+        )
+      }
+      this._container?.remove()
+      return
+    }
     L.MaplibreGL.prototype.onRemove.call(this, map)
   },
 }) as unknown as new (
@@ -74,7 +89,13 @@ export function mountResilientMapLibreLayer(
   map: L.Map,
   { attribution, pixelRatio, updateInterval = 16 }: ResilientGlLayerOptions,
 ): () => void {
+  // DEC-010: Skip MapLibre style fetch and GL initialization when WebGL2 is unavailable.
+  if (typeof WebGL2RenderingContext === 'undefined') {
+    return () => {}
+  }
+
   let active = true
+  let webglUnavailable = false
   let glLayer: L.MaplibreGL | null = null
   let currentStyle: MapLibreStyleLike | null = null
   let usingFallbackStyle = false
@@ -82,24 +103,42 @@ export function mountResilientMapLibreLayer(
   let retryPending = false
 
   const mountLayer = (style: MapLibreStyleLike): void => {
-    if (!active) return
-    if (glLayer) map.removeLayer(glLayer)
+    if (!active || webglUnavailable) return
+    if (glLayer) {
+      map.removeLayer(glLayer)
+      glLayer = null
+    }
     const nextLayer = new SafeMaplibreGL({
       style: style as unknown as StyleSpecification,
       attribution,
       updateInterval,
       pixelRatio,
-    }).addTo(map)
+    })
+    try {
+      nextLayer.addTo(map)
+    } catch (error) {
+      if (map.hasLayer(nextLayer)) {
+        map.removeLayer(nextLayer)
+      }
+      // DEC-010: Fall back silently to the parchment Leaflet map when WebGL2 context creation fails.
+      if (error instanceof GPUInitializationError) {
+        webglUnavailable = true
+        retryPending = false
+        resilience.cleanup()
+        return
+      }
+      throw error
+    }
     glLayer = nextLayer
     resilience.bindCanvas(nextLayer.getCanvas())
   }
 
   const requestStyle = (isInitial: boolean): void => {
-    if (!active || isLoadingStyle) return
+    if (!active || isLoadingStyle || webglUnavailable) return
     isLoadingStyle = true
     void loadVintageMapStyle()
       .then((nextStyle) => {
-        if (!active) return
+        if (!active || webglUnavailable) return
         const isFallback = isVintageFallbackStyle(nextStyle)
         usingFallbackStyle = isFallback
         if (isInitial) {
@@ -116,7 +155,7 @@ export function mountResilientMapLibreLayer(
       })
       .finally(() => {
         isLoadingStyle = false
-        if (active && usingFallbackStyle && retryPending) {
+        if (active && !webglUnavailable && usingFallbackStyle && retryPending) {
           retryPending = false
           requestStyle(false)
         }
@@ -126,9 +165,12 @@ export function mountResilientMapLibreLayer(
   const resilience = attachMapResilience({
     map,
     getGlLayer: () => glLayer,
-    onContextLostRecovery: () => currentStyle && mountLayer(currentStyle),
+    onContextLostRecovery: () => {
+      if (webglUnavailable || !currentStyle) return
+      mountLayer(currentStyle)
+    },
     onRetryStyle: () => {
-      if (!active) return
+      if (!active || webglUnavailable) return
       if (isLoadingStyle) {
         retryPending = true
         return

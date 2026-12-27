@@ -268,4 +268,137 @@ describe('Explorer map flow', () => {
       await page.viewport(1280, 720)
     }
   })
+
+  test('falls back silently to the parchment map when WebGL2 context creation fails', async () => {
+    const unhandledErrors: unknown[] = []
+    const onError = (event: ErrorEvent): void => {
+      unhandledErrors.push(event.error ?? event.message)
+    }
+    const onUnhandledRejection = (event: PromiseRejectionEvent): void => {
+      unhandledErrors.push(event.reason)
+    }
+    const originalGetContext = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      contextId: string,
+      options?: unknown,
+    ) {
+      if (contextId === 'webgl2') return null
+      return originalGetContext.call(
+        this,
+        contextId as '2d',
+        options as CanvasRenderingContext2DSettings,
+      )
+    } as typeof HTMLCanvasElement.prototype.getContext
+
+    window.addEventListener('error', onError)
+    window.addEventListener('unhandledrejection', onUnhandledRejection)
+
+    try {
+      const screen = await mount(<App />, { path: '/' })
+
+      await expect(get(OPENFREEMAP_BASE_STYLE_URL)).toHaveRespondedWith(200)
+      await expect
+        .element(screen.getByRole('heading', { level: 1, name: 'Jump Around' }))
+        .toBeVisible()
+      await expect
+        .element(screen.getByRole('button', { name: 'Modo vuelo' }))
+        .toBeVisible()
+      await expect
+        .element(screen.getByRole('region', { name: 'Mapa de viajes' }))
+        .toBeVisible()
+      await expect
+        .element(screen.getByRole('region', { name: 'Map' }))
+        .not.toBeInTheDocument()
+
+      const firstPhoto = rawMetadata[0]
+      expect(firstPhoto).toBeDefined()
+      await expect
+        .element(
+          screen.getByRole('img', {
+            name: firstPhoto.place || firstPhoto.filename,
+          }),
+        )
+        .toBeVisible()
+
+      window.dispatchEvent(new Event('online'))
+      window.dispatchEvent(
+        new PageTransitionEvent('pageshow', { persisted: true }),
+      )
+      await screen.unmount()
+
+      expect(unhandledErrors).toEqual([])
+    } finally {
+      HTMLCanvasElement.prototype.getContext = originalGetContext
+      window.removeEventListener('error', onError)
+      window.removeEventListener('unhandledrejection', onUnhandledRejection)
+    }
+  })
+
+  test('skips loading the OpenFreeMap style when WebGL2RenderingContext is unavailable', async () => {
+    const unhandledErrors: unknown[] = []
+    const onError = (event: ErrorEvent): void => {
+      unhandledErrors.push(event.error ?? event.message)
+    }
+    const onUnhandledRejection = (event: PromiseRejectionEvent): void => {
+      unhandledErrors.push(event.reason)
+    }
+    const originalDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      'WebGL2RenderingContext',
+    )
+    Object.defineProperty(globalThis, 'WebGL2RenderingContext', {
+      configurable: true,
+      writable: true,
+      value: undefined,
+    })
+
+    let requestCount = 0
+    window.addEventListener('error', onError)
+    window.addEventListener('unhandledrejection', onUnhandledRejection)
+
+    try {
+      const screen = await mount(<App />, {
+        path: '/',
+        network: [
+          http.get(OPENFREEMAP_BASE_STYLE_URL, () => {
+            requestCount += 1
+            return HttpResponse.json({ version: 8, sources: {}, layers: [] })
+          }),
+        ],
+      })
+
+      await expect
+        .element(screen.getByRole('heading', { level: 1, name: 'Jump Around' }))
+        .toBeVisible()
+      await expect
+        .element(screen.getByRole('region', { name: 'Mapa de viajes' }))
+        .toBeVisible()
+      await expect
+        .element(screen.getByRole('region', { name: 'Map' }))
+        .not.toBeInTheDocument()
+
+      window.dispatchEvent(new Event('online'))
+      window.dispatchEvent(
+        new PageTransitionEvent('pageshow', { persisted: true }),
+      )
+      await new Promise<void>((resolve) => {
+        window.setTimeout(resolve, 50)
+      })
+      await screen.unmount()
+
+      expect(requestCount).toBe(0)
+      expect(unhandledErrors).toEqual([])
+    } finally {
+      if (originalDescriptor) {
+        Object.defineProperty(
+          globalThis,
+          'WebGL2RenderingContext',
+          originalDescriptor,
+        )
+      }
+      window.removeEventListener('error', onError)
+      window.removeEventListener('unhandledrejection', onUnhandledRejection)
+    }
+  })
 })
