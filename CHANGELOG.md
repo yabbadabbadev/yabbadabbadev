@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.3](https://github.com/yabbadabbadev/yabbadabbadev/compare/v0.3.2...v0.3.3) (2026-12-27)
+
+
+### Bug Fixes
+
+* **map:** fall back silently to parchment map when WebGL2 is unavailable ([#257](https://github.com/yabbadabbadev/yabbadabbadev/issues/257)) ([c1c29f1](https://github.com/yabbadabbadev/yabbadabbadev/commit/c1c29f1dba1512183c7a29661a63c9d41f85b537))
+
 ## [0.3.2](https://github.com/yabbadabbadev/yabbadabbadev/compare/v0.3.1...v0.3.2) (2026-12-26)
 
 
