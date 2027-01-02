@@ -1,6 +1,6 @@
 import L from 'leaflet'
 
-import type { RouteStop } from '../utils/routeGeometry'
+import type { RouteStop } from '@/utils/routeGeometry'
 
 export const ROUTE_COLOR = '#c81e1e'
 

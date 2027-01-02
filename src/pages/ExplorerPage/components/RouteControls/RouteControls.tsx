@@ -105,21 +105,15 @@ export const RouteControls = (): ReactElement => {
         <button
           type="button"
           className="route-btn route-btn-primary"
-          data-testid="route-open-btn"
           onClick={actions.openFlightMode}
         >
           <PlaneIcon />
           <span>Modo vuelo</span>
         </button>
       ) : (
-        <div className="flight-dock" data-testid="flight-dock">
+        <div className="flight-dock">
           <div className="flight-dock-header">
-            <div
-              className="route-leg-badge"
-              role="status"
-              aria-live="polite"
-              data-testid="route-leg-badge"
-            >
+            <div className="route-leg-badge" role="status" aria-live="polite">
               <span className="route-leg-dot" aria-hidden="true" />
               <span className="route-leg-counter">
                 {totalLegs > 0
@@ -134,7 +128,6 @@ export const RouteControls = (): ReactElement => {
               type="button"
               className="flight-icon-btn flight-close-btn"
               aria-label="Cerrar modo vuelo"
-              data-testid="route-close-btn"
               onClick={actions.closeFlightMode}
             >
               <CloseIcon />
@@ -147,7 +140,6 @@ export const RouteControls = (): ReactElement => {
                 type="button"
                 className="flight-icon-btn"
                 aria-label="Salto anterior"
-                data-testid="route-prev-btn"
                 disabled={isFirstLeg || showingInitialStop}
                 onClick={actions.prevLeg}
               >
@@ -159,7 +151,6 @@ export const RouteControls = (): ReactElement => {
                 aria-label={
                   isPlaying ? 'Pausar película' : 'Reproducir película'
                 }
-                data-testid="route-play-btn"
                 onClick={actions.togglePlay}
               >
                 {isPlaying ? <PauseIcon /> : <PlayIcon />}
@@ -168,7 +159,6 @@ export const RouteControls = (): ReactElement => {
                 type="button"
                 className="flight-icon-btn"
                 aria-label="Siguiente salto"
-                data-testid="route-next-btn"
                 disabled={totalLegs === 0 || (!showingInitialStop && isLastLeg)}
                 onClick={actions.nextLeg}
               >
@@ -185,7 +175,6 @@ export const RouteControls = (): ReactElement => {
               value={Math.min(activeLegIndex, maxLegIndex)}
               disabled={totalLegs <= 1}
               aria-label="Seleccionar salto de la ruta"
-              data-testid="route-leg-slider"
               onChange={handleSliderChange}
             />
           </div>

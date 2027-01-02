@@ -1,4 +1,4 @@
-import type { PhotoMetadata } from '../types'
+import type { PhotoMetadata } from '@/types'
 
 export interface RoutePoint {
   lat: number
@@ -53,21 +53,31 @@ export interface FlightFrameState {
 }
 
 const EARTH_RADIUS_KM = 6371
+const MAX_ARC_OFFSET_DEG = 14
+const ARC_OFFSET_RATIO = 0.2
+const MAX_CONTROL_LAT = 82
+const HANDOFF_PORTION = 0.25
+const MAX_BANK_DEG = 8
+
 export const MICRO_HOP_KM = 5
 export const MAX_MICRO_HOP_ZOOM = 15.5
 const MICRO_HOP_MIN_ENDPOINT_ZOOM = 12.5
 const MICRO_HOP_CRUISE_DROP = 0.15
 const MICRO_HOP_MIN_MS = 1200
 const MICRO_HOP_MAX_MS = 1800
+
 const SHORT_HOP_KM = 120
 const MAX_FIT_ZOOM = 13.5
 const SHORT_HOP_MIN_ENDPOINT_ZOOM = 8.5
 const SHORT_HOP_CRUISE_DROP = 0.35
+
 const LONG_HOP_MIN_ENDPOINT_ZOOM = 8.8
 const LONG_HOP_MAX_ENDPOINT_ZOOM = 10.2
 const LONG_HOP_MIN_CRUISE_DROP = 1.2
 const LONG_HOP_MAX_CRUISE_DROP = 4.0
-const HANDOFF_PORTION = 0.25
+const LONG_HOP_MIN_MS = 3500
+const LONG_HOP_MAX_MS = 5500
+const LONG_HOP_DISTANCE_SCALE_KM = 10000
 
 const toRadians = (degrees: number): number => (degrees * Math.PI) / 180
 const toDegrees = (radians: number): number => (radians * 180) / Math.PI
@@ -81,6 +91,91 @@ const smoothstep = (edge0: number, edge1: number, x: number): number => {
 
 const shortestAngleDelta = (fromDeg: number, toDeg: number): number =>
   ((toDeg - fromDeg + 540) % 360) - 180
+
+const biasArcNorth = (
+  dLat: number,
+  dLon: number,
+  distanceDeg: number,
+): [number, number] => {
+  // Keeps flight arcs curving visually upward across standard north-up maps.
+  const perpLat = -dLon / distanceDeg
+  const perpLon = dLat / distanceDeg
+  return perpLat < 0 ? [-perpLat, -perpLon] : [perpLat, perpLon]
+}
+
+const computeMicroHopProfile = (
+  fitZoom: number,
+  minZoom: number,
+): FlightZoomProfile => {
+  const safeFitZoom = clamp(fitZoom, minZoom, MAX_MICRO_HOP_ZOOM)
+  const endpointZoom = clamp(
+    safeFitZoom,
+    Math.max(minZoom, MICRO_HOP_MIN_ENDPOINT_ZOOM),
+    MAX_MICRO_HOP_ZOOM,
+  )
+  const cruiseZoom = Math.max(minZoom, endpointZoom - MICRO_HOP_CRUISE_DROP)
+  return { endpointZoom, cruiseZoom, isShortHop: true }
+}
+
+const computeShortHopProfile = (
+  fitZoom: number,
+  minZoom: number,
+): FlightZoomProfile => {
+  const safeFitZoom = clamp(fitZoom, minZoom, MAX_FIT_ZOOM)
+  const endpointZoom = clamp(
+    safeFitZoom,
+    Math.max(minZoom, SHORT_HOP_MIN_ENDPOINT_ZOOM),
+    MAX_FIT_ZOOM,
+  )
+  const cruiseZoom = Math.max(minZoom, endpointZoom - SHORT_HOP_CRUISE_DROP)
+  return { endpointZoom, cruiseZoom, isShortHop: true }
+}
+
+const computeLongHopProfile = (
+  fitZoom: number,
+  minZoom: number,
+): FlightZoomProfile => {
+  const safeFitZoom = clamp(fitZoom, minZoom, MAX_FIT_ZOOM)
+  const endpointZoom = clamp(
+    Math.max(safeFitZoom + 2.2, LONG_HOP_MIN_ENDPOINT_ZOOM),
+    Math.max(minZoom, LONG_HOP_MIN_ENDPOINT_ZOOM),
+    LONG_HOP_MAX_ENDPOINT_ZOOM,
+  )
+  const desiredCruise = Math.min(
+    endpointZoom - LONG_HOP_MIN_CRUISE_DROP,
+    safeFitZoom + 0.4,
+  )
+  const cruiseZoom = Math.max(
+    minZoom,
+    Math.max(endpointZoom - LONG_HOP_MAX_CRUISE_DROP, desiredCruise),
+  )
+  return { endpointZoom, cruiseZoom, isShortHop: false }
+}
+
+const computeBankAngle = (
+  arc: [number, number][],
+  lowerIdx: number,
+  progress: number,
+): number => {
+  const prevIdx = Math.max(0, lowerIdx - 1)
+  const nextIdx = Math.min(arc.length - 1, lowerIdx + 2)
+  const p0 = arc[lowerIdx]
+  const p1 = arc[lowerIdx + 1]
+  const prevBearing = calculateBearing(
+    { lat: arc[prevIdx][0], lon: arc[prevIdx][1] },
+    { lat: p0[0], lon: p0[1] },
+  )
+  const nextBearing = calculateBearing(
+    { lat: p1[0], lon: p1[1] },
+    { lat: arc[nextIdx][0], lon: arc[nextIdx][1] },
+  )
+  const turnDelta = shortestAngleDelta(prevBearing, nextBearing)
+  return clamp(
+    turnDelta * 0.45 * Math.sin(Math.PI * progress),
+    -MAX_BANK_DEG,
+    MAX_BANK_DEG,
+  )
+}
 
 export const haversineKm = (a: RoutePoint, b: RoutePoint): number => {
   const dLat = toRadians(b.lat - a.lat)
@@ -130,17 +225,13 @@ export const interpolateRouteArc = (
 
   const midLat = (from.lat + to.lat) / 2
   const midLon = (from.lon + to.lon) / 2
-
-  // Perpendicular vector normalized, biased northward for classic flight-arc aesthetic
-  let perpLat = -dLon / distanceDeg
-  let perpLon = dLat / distanceDeg
-  if (perpLat < 0) {
-    perpLat = -perpLat
-    perpLon = -perpLon
-  }
-
-  const arcOffset = Math.min(distanceDeg * 0.2, 14)
-  const controlLat = Math.max(-82, Math.min(82, midLat + perpLat * arcOffset))
+  const [perpLat, perpLon] = biasArcNorth(dLat, dLon, distanceDeg)
+  const arcOffset = Math.min(distanceDeg * ARC_OFFSET_RATIO, MAX_ARC_OFFSET_DEG)
+  const controlLat = clamp(
+    midLat + perpLat * arcOffset,
+    -MAX_CONTROL_LAT,
+    MAX_CONTROL_LAT,
+  )
   const controlLon = midLon + perpLon * arcOffset
 
   const points: [number, number][] = []
@@ -214,10 +305,10 @@ export const computeLegDurationMs = (distanceKm: number): number => {
     )
   }
 
-  const MIN_MS = 3500
-  const MAX_MS = 5500
-  const clampedRatio = clamp(distanceKm / 10000, 0, 1)
-  return Math.round(MIN_MS + clampedRatio * (MAX_MS - MIN_MS))
+  const clampedRatio = clamp(distanceKm / LONG_HOP_DISTANCE_SCALE_KM, 0, 1)
+  return Math.round(
+    LONG_HOP_MIN_MS + clampedRatio * (LONG_HOP_MAX_MS - LONG_HOP_MIN_MS),
+  )
 }
 
 export const computeFlightZoomProfile = ({
@@ -228,43 +319,12 @@ export const computeFlightZoomProfile = ({
   const finiteFitZoom = Number.isFinite(fitZoom) ? fitZoom : minZoom
 
   if (distanceKm < MICRO_HOP_KM) {
-    const safeFitZoom = clamp(finiteFitZoom, minZoom, MAX_MICRO_HOP_ZOOM)
-    const endpointZoom = clamp(
-      safeFitZoom,
-      Math.max(minZoom, MICRO_HOP_MIN_ENDPOINT_ZOOM),
-      MAX_MICRO_HOP_ZOOM,
-    )
-    const cruiseZoom = Math.max(minZoom, endpointZoom - MICRO_HOP_CRUISE_DROP)
-    return { endpointZoom, cruiseZoom, isShortHop: true }
+    return computeMicroHopProfile(finiteFitZoom, minZoom)
   }
-
-  const safeFitZoom = clamp(finiteFitZoom, minZoom, MAX_FIT_ZOOM)
-
   if (distanceKm < SHORT_HOP_KM) {
-    const endpointZoom = clamp(
-      safeFitZoom,
-      Math.max(minZoom, SHORT_HOP_MIN_ENDPOINT_ZOOM),
-      MAX_FIT_ZOOM,
-    )
-    const cruiseZoom = Math.max(minZoom, endpointZoom - SHORT_HOP_CRUISE_DROP)
-    return { endpointZoom, cruiseZoom, isShortHop: true }
+    return computeShortHopProfile(finiteFitZoom, minZoom)
   }
-
-  const endpointZoom = clamp(
-    Math.max(safeFitZoom + 2.2, LONG_HOP_MIN_ENDPOINT_ZOOM),
-    Math.max(minZoom, LONG_HOP_MIN_ENDPOINT_ZOOM),
-    LONG_HOP_MAX_ENDPOINT_ZOOM,
-  )
-  const desiredCruise = Math.min(
-    endpointZoom - LONG_HOP_MIN_CRUISE_DROP,
-    safeFitZoom + 0.4,
-  )
-  const cruiseZoom = Math.max(
-    minZoom,
-    Math.max(endpointZoom - LONG_HOP_MAX_CRUISE_DROP, desiredCruise),
-  )
-
-  return { endpointZoom, cruiseZoom, isShortHop: false }
+  return computeLongHopProfile(finiteFitZoom, minZoom)
 }
 
 export const sampleArcPoint = (
@@ -289,28 +349,13 @@ export const sampleArcPoint = (
     p0[0] + (p1[0] - p0[0]) * frac,
     p0[1] + (p1[1] - p0[1]) * frac,
   ]
-
   const drawnPoints =
     t >= 1 ? arc.slice() : [...arc.slice(0, lowerIdx + 1), point]
-
   const bearing = calculateBearing(
     { lat: p0[0], lon: p0[1] },
     { lat: p1[0], lon: p1[1] },
   )
-
-  const nextIdx = Math.min(arc.length - 1, lowerIdx + 2)
-  const prevIdx = Math.max(0, lowerIdx - 1)
-  const prevBearing = calculateBearing(
-    { lat: arc[prevIdx][0], lon: arc[prevIdx][1] },
-    { lat: p0[0], lon: p0[1] },
-  )
-  const nextBearing = calculateBearing(
-    { lat: p1[0], lon: p1[1] },
-    { lat: arc[nextIdx][0], lon: arc[nextIdx][1] },
-  )
-  const turnDelta = shortestAngleDelta(prevBearing, nextBearing)
-  const envelope = Math.sin(Math.PI * t)
-  const bankDeg = clamp(turnDelta * 0.45 * envelope, -8, 8)
+  const bankDeg = computeBankAngle(arc, lowerIdx, t)
 
   return { point, drawnPoints, bearing, bankDeg }
 }
