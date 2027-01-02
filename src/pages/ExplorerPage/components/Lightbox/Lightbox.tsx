@@ -27,11 +27,11 @@ const isOutsideDialogBounds = (
   clientY: number,
 ): boolean => {
   const rect = dialog.getBoundingClientRect()
-  return !(
-    rect.top <= clientY &&
-    clientY <= rect.top + rect.height &&
-    rect.left <= clientX &&
-    clientX <= rect.left + rect.width
+  return (
+    clientX < rect.left ||
+    clientX > rect.right ||
+    clientY < rect.top ||
+    clientY > rect.bottom
   )
 }
 
