@@ -28,6 +28,10 @@ const MIME_TYPES = {
   '.json': 'application/json',
 }
 
+const COMPRESSIBLE_EXT_PATTERN = /\.(html|js|mjs|css|svg|json)$/
+const IPHONE_USER_AGENT =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
+
 function parseArgs(argv) {
   const args = { dist: 'dist', out: '', prefix: 'capture' }
   for (let i = 2; i < argv.length; i += 1) {
@@ -40,72 +44,89 @@ function parseArgs(argv) {
   return args
 }
 
+function resolveCacheControl(decodedPath) {
+  if (decodedPath.startsWith('/assets/')) {
+    return 'public, max-age=31536000, immutable'
+  }
+  if (decodedPath.startsWith('/images/')) {
+    return 'public, max-age=3600, stale-while-revalidate=86400'
+  }
+  return 'public, max-age=0, must-revalidate'
+}
+
+function resolveStaticFile(resolvedRoot, decodedPath) {
+  const relativePath = decodedPath.replace(/^\/+/, '')
+  let filePath = path.resolve(resolvedRoot, relativePath || 'index.html')
+  if (
+    filePath !== resolvedRoot &&
+    !filePath.startsWith(`${resolvedRoot}${path.sep}`)
+  ) {
+    return { status: 403, body: 'Forbidden' }
+  }
+
+  const isStaticAsset =
+    decodedPath.startsWith('/assets/') || decodedPath.startsWith('/images/')
+  if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+    if (isStaticAsset) {
+      return { status: 404, body: 'Not found' }
+    }
+    filePath = path.join(resolvedRoot, 'index.html')
+  }
+
+  return {
+    filePath,
+    ext: path.extname(filePath),
+    cacheControl: resolveCacheControl(decodedPath),
+  }
+}
+
+function sendStaticResponse(req, res, resolved) {
+  if (resolved.status) {
+    res.writeHead(resolved.status, {
+      'Content-Type': 'text/plain; charset=utf-8',
+    })
+    res.end(resolved.body)
+    return
+  }
+
+  const raw = fs.readFileSync(resolved.filePath)
+  const contentType = MIME_TYPES[resolved.ext] || 'application/octet-stream'
+  const acceptGzip = String(req.headers['accept-encoding'] || '').includes(
+    'gzip',
+  )
+
+  if (COMPRESSIBLE_EXT_PATTERN.test(resolved.ext) && acceptGzip) {
+    const gz = zlib.gzipSync(raw)
+    res.writeHead(200, {
+      'Content-Type': contentType,
+      'Content-Encoding': 'gzip',
+      'Content-Length': String(gz.length),
+      'Cache-Control': resolved.cacheControl,
+    })
+    res.end(gz)
+    return
+  }
+
+  res.writeHead(200, {
+    'Content-Type': contentType,
+    'Content-Length': String(raw.length),
+    'Cache-Control': resolved.cacheControl,
+  })
+  res.end(raw)
+}
+
 function startStaticServer(rootDir) {
   const resolvedRoot = path.resolve(rootDir)
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
-      let decodedPath = '/'
+      let decodedPath
       try {
         decodedPath = decodeURIComponent((req.url || '/').split('?')[0])
       } catch {
-        res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' })
-        res.end('Bad request')
+        sendStaticResponse(req, res, { status: 400, body: 'Bad request' })
         return
       }
-      const relativePath = decodedPath.replace(/^\/+/, '')
-      let filePath = path.resolve(resolvedRoot, relativePath || 'index.html')
-      if (
-        filePath !== resolvedRoot &&
-        !filePath.startsWith(`${resolvedRoot}${path.sep}`)
-      ) {
-        res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' })
-        res.end('Forbidden')
-        return
-      }
-      const isStaticAsset =
-        decodedPath.startsWith('/assets/') || decodedPath.startsWith('/images/')
-
-      if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
-        if (isStaticAsset) {
-          res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' })
-          res.end('Not found')
-          return
-        }
-        filePath = path.join(resolvedRoot, 'index.html')
-      }
-
-      const ext = path.extname(filePath)
-      let cacheControl = 'public, max-age=0, must-revalidate'
-      if (decodedPath.startsWith('/assets/')) {
-        cacheControl = 'public, max-age=31536000, immutable'
-      } else if (decodedPath.startsWith('/images/')) {
-        cacheControl = 'public, max-age=3600, stale-while-revalidate=86400'
-      }
-
-      const raw = fs.readFileSync(filePath)
-      const compressible = /\.(html|js|mjs|css|svg|json)$/.test(ext)
-      const acceptGzip = String(req.headers['accept-encoding'] || '').includes(
-        'gzip',
-      )
-
-      if (compressible && acceptGzip) {
-        const gz = zlib.gzipSync(raw)
-        res.writeHead(200, {
-          'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
-          'Content-Encoding': 'gzip',
-          'Content-Length': String(gz.length),
-          'Cache-Control': cacheControl,
-        })
-        res.end(gz)
-        return
-      }
-
-      res.writeHead(200, {
-        'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
-        'Content-Length': String(raw.length),
-        'Cache-Control': cacheControl,
-      })
-      res.end(raw)
+      sendStaticResponse(req, res, resolveStaticFile(resolvedRoot, decodedPath))
     })
 
     server.listen(0, '127.0.0.1', () => {
@@ -115,15 +136,50 @@ function startStaticServer(rootDir) {
   })
 }
 
+function summarizeMetrics(requests, domMetrics, consoleErrors, pageErrors) {
+  const workerReqs = requests.filter((r) =>
+    r.url.includes('maplibre-gl-worker'),
+  )
+  const tileReqs = requests.filter(
+    (r) => r.url.includes('.pbf') && r.url.includes('/planet/'),
+  )
+  const fcp =
+    domMetrics.perf.paints.find((p) => p.name === 'first-contentful-paint')
+      ?.startTime ?? null
+  const lcp = domMetrics.perf.lcp.at(-1)?.startTime ?? fcp
+  const tbt = domMetrics.perf.longTasks.reduce(
+    (sum, t) => sum + Math.max(0, t.duration - 50),
+    0,
+  )
+
+  return {
+    totalRequests: requests.length,
+    totalKB: Math.round(
+      requests.reduce((sum, r) => sum + r.sizeBytes, 0) / 1024,
+    ),
+    workerRequests: workerReqs.length,
+    workerKB: Math.round(
+      workerReqs.reduce((sum, r) => sum + r.sizeBytes, 0) / 1024,
+    ),
+    firstTileMs:
+      tileReqs.length > 0 ? Math.min(...tileReqs.map((r) => r.endMs)) : null,
+    fcpMs: fcp,
+    lcpMs: lcp,
+    tbtMs: tbt,
+    canvas: domMetrics.canvas,
+    pins: domMetrics.pins,
+    consoleErrors,
+    pageErrors,
+  }
+}
+
 async function auditViewport(browser, url, options) {
   const context = await browser.newContext({
     viewport: options.viewport,
     deviceScaleFactor: options.dpr,
     isMobile: options.isMobile,
     hasTouch: options.isMobile,
-    userAgent: options.isMobile
-      ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
-      : undefined,
+    userAgent: options.isMobile ? IPHONE_USER_AGENT : undefined,
   })
   const page = await context.newPage()
 
@@ -161,51 +217,34 @@ async function auditViewport(browser, url, options) {
         const contentLength = Number(res.headers()['content-length'] || 0)
         sizeBytes = Number.isFinite(contentLength) ? contentLength : 0
       }
-    } catch {
-      // Ignore size lookup errors for aborted or closed requests
-    }
-    requests.push({
-      url: req.url(),
-      status,
-      endMs,
-      sizeBytes,
-    })
+    } catch {}
+    requests.push({ url: req.url(), status, endMs, sizeBytes })
   })
 
   await page.addInitScript(() => {
     window.__qaPerf = { paints: [], lcp: [], longTasks: [] }
-    try {
-      new PerformanceObserver((list) => {
-        for (const entry of list.getEntries()) {
-          window.__qaPerf.paints.push({
-            name: entry.name,
-            startTime: Math.round(entry.startTime),
-          })
-        }
-      }).observe({ type: 'paint', buffered: true })
-    } catch {
-      // Unsupported observer
+    const observe = (type, onEntry) => {
+      try {
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) {
+            onEntry(entry)
+          }
+        }).observe({ type, buffered: true })
+      } catch {}
     }
-    try {
-      new PerformanceObserver((list) => {
-        for (const entry of list.getEntries()) {
-          window.__qaPerf.lcp.push({ startTime: Math.round(entry.startTime) })
-        }
-      }).observe({ type: 'largest-contentful-paint', buffered: true })
-    } catch {
-      // Unsupported observer
-    }
-    try {
-      new PerformanceObserver((list) => {
-        for (const entry of list.getEntries()) {
-          window.__qaPerf.longTasks.push({
-            duration: Math.round(entry.duration),
-          })
-        }
-      }).observe({ type: 'longtask', buffered: true })
-    } catch {
-      // Unsupported observer
-    }
+
+    observe('paint', (entry) => {
+      window.__qaPerf.paints.push({
+        name: entry.name,
+        startTime: Math.round(entry.startTime),
+      })
+    })
+    observe('largest-contentful-paint', (entry) => {
+      window.__qaPerf.lcp.push({ startTime: Math.round(entry.startTime) })
+    })
+    observe('longtask', (entry) => {
+      window.__qaPerf.longTasks.push({ duration: Math.round(entry.duration) })
+    })
   })
 
   await page.goto(url, { waitUntil: 'load', timeout: 60000 })
@@ -233,41 +272,7 @@ async function auditViewport(browser, url, options) {
   })
 
   await context.close()
-
-  const workerReqs = requests.filter((r) =>
-    r.url.includes('maplibre-gl-worker'),
-  )
-  const tileReqs = requests.filter(
-    (r) => r.url.includes('.pbf') && r.url.includes('/planet/'),
-  )
-  const fcp =
-    domMetrics.perf.paints.find((p) => p.name === 'first-contentful-paint')
-      ?.startTime ?? null
-  const lcp = domMetrics.perf.lcp.at(-1)?.startTime ?? fcp
-  const tbt = domMetrics.perf.longTasks.reduce(
-    (sum, t) => sum + Math.max(0, t.duration - 50),
-    0,
-  )
-
-  return {
-    totalRequests: requests.length,
-    totalKB: Math.round(
-      requests.reduce((sum, r) => sum + r.sizeBytes, 0) / 1024,
-    ),
-    workerRequests: workerReqs.length,
-    workerKB: Math.round(
-      workerReqs.reduce((sum, r) => sum + r.sizeBytes, 0) / 1024,
-    ),
-    firstTileMs:
-      tileReqs.length > 0 ? Math.min(...tileReqs.map((r) => r.endMs)) : null,
-    fcpMs: fcp,
-    lcpMs: lcp,
-    tbtMs: tbt,
-    canvas: domMetrics.canvas,
-    pins: domMetrics.pins,
-    consoleErrors,
-    pageErrors,
-  }
+  return summarizeMetrics(requests, domMetrics, consoleErrors, pageErrors)
 }
 
 async function main() {
