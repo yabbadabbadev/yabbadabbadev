@@ -25,14 +25,27 @@ interface MaplibreGLInternal {
   _zoomEnd: () => void
 }
 
-// DEC-009: Subclass @maplibre/maplibre-gl-leaflet so _transitionEnd cancels its
-// pending requestAnimationFrame on remove and guards against detached _map/_glMap.
+const supportsWebGL2 = (): boolean =>
+  typeof WebGL2RenderingContext !== 'undefined'
+
+const cancelPendingTransitionFrame = (instance: MaplibreGLInternal): void => {
+  if (instance._pendingTransitionFrame !== null) {
+    L.Util.cancelAnimFrame(instance._pendingTransitionFrame)
+    instance._pendingTransitionFrame = null
+  }
+}
+
+const removeDetachedLayer = (map: L.Map, layer: L.MaplibreGL): void => {
+  if (map.hasLayer(layer)) {
+    map.removeLayer(layer)
+  }
+}
+
+// DEC-009: Subclass avoids uncancellable rAF and null _map/_glMap errors on unmount.
 const SafeMaplibreGL = L.MaplibreGL.extend({
   _pendingTransitionFrame: null as number | null,
   _transitionEnd: function (this: MaplibreGLInternal): void {
-    if (this._pendingTransitionFrame !== null) {
-      L.Util.cancelAnimFrame(this._pendingTransitionFrame)
-    }
+    cancelPendingTransitionFrame(this)
     this._pendingTransitionFrame = L.Util.requestAnimFrame(() => {
       this._pendingTransitionFrame = null
       const map = this._map
@@ -56,10 +69,7 @@ const SafeMaplibreGL = L.MaplibreGL.extend({
     })
   },
   onRemove: function (this: MaplibreGLInternal, map: L.Map): void {
-    if (this._pendingTransitionFrame !== null) {
-      L.Util.cancelAnimFrame(this._pendingTransitionFrame)
-      this._pendingTransitionFrame = null
-    }
+    cancelPendingTransitionFrame(this)
     if (!this._glMap) {
       if (this._map?._proxy && this._map.options.zoomAnimation) {
         L.DomEvent.off(
@@ -89,8 +99,8 @@ export function mountResilientMapLibreLayer(
   map: L.Map,
   { attribution, pixelRatio, updateInterval = 16 }: ResilientGlLayerOptions,
 ): () => void {
-  // DEC-010: Skip MapLibre style fetch and GL initialization when WebGL2 is unavailable.
-  if (typeof WebGL2RenderingContext === 'undefined') {
+  // DEC-010: Skip style fetch and GL init when WebGL2 is unavailable.
+  if (!supportsWebGL2()) {
     return () => {}
   }
 
@@ -117,10 +127,8 @@ export function mountResilientMapLibreLayer(
     try {
       nextLayer.addTo(map)
     } catch (error) {
-      if (map.hasLayer(nextLayer)) {
-        map.removeLayer(nextLayer)
-      }
-      // DEC-010: Fall back silently to the parchment Leaflet map when WebGL2 context creation fails.
+      removeDetachedLayer(map, nextLayer)
+      // DEC-010: Degrade silently to parchment map if WebGL2 context creation fails.
       if (error instanceof GPUInitializationError) {
         webglUnavailable = true
         retryPending = false
@@ -179,7 +187,6 @@ export function mountResilientMapLibreLayer(
     },
   })
 
-  // DEC-005: Load API-key-free OpenFreeMap Positron style recolored in memory
   requestStyle(true)
 
   return () => {
