@@ -1,9 +1,11 @@
 # Registro de Decisiones de Arquitectura (Decision Guards)
 
-Este documento registra decisiones de diseño deliberadas en este repositorio que pueden parecer subóptimas o erróneas a primera vista, pero que tienen una justificación técnica o de negocio importante.
+Este documento es el registro completo de las decisiones de diseño deliberadas en este repositorio que pueden parecer subóptimas o erróneas a primera vista, pero que tienen una justificación técnica o de negocio importante.
 
 **Regla para Agentes de IA:**
 
+- En el código, los comentarios existen **solo** para el _porqué_ no obvio (bugs de terceros, invariantes raros), nunca para narrar el _qué_.
+- `// DEC-XXX` se reserva en el código para un **puntero de una sola línea** allí donde sin contexto la implementación parecería un bug o una restricción arbitraria (`DEC-004`, `DEC-007`, `DEC-008`, `DEC-009`, `DEC-010`). La justificación completa vive aquí y en el historial de git.
 - Si encuentras un comentario con el prefijo `// DEC-XXX` en el código, DEBES buscar su entrada correspondiente en este archivo y respetar la lógica descrita antes de sugerir o realizar cualquier modificación.
 
 ---

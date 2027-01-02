@@ -1,5 +1,7 @@
 # Visor Privado de Informes Visuales QA (`qa-viewer` + Vercel Blob) — Plan de Implementación
 
+> **Aviso histórico (obsoleto):** Este documento se conserva solo como referencia histórica. El plan de visor privado en Vercel Blob fue sustituido por **GitHub PR Artifacts** (#241/#243).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Servir informes visuales de `visual-tests/` de forma privada en Vercel (bajo Vercel Authentication) y publicarlos desde local en comentarios de PR con limpieza remota automática a los 30 días, conservando siempre la copia local.

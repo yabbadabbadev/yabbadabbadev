@@ -1,5 +1,7 @@
 # Spec: Visor Privado de Informes Visuales QA en PRs (`qa-viewer` + Vercel Blob)
 
+> **Aviso histórico (obsoleto):** Este documento se conserva solo como referencia histórica. El diseño de visor privado en Vercel Blob fue sustituido por **GitHub PR Artifacts** (#241/#243).
+
 **Fecha:** 2026-12-17
 **Estado:** Borrador para revisión
 **Contexto:** Los informes visuales generados por `scripts/generate-visual-report.mjs` en `visual-tests/<YYYY-MM-DD>-<slug>/` contienen un `index.html` interactivo más capturas y vídeos locales con rutas relativas. Orca Artifacts solo admite un único archivo público/unlisted, por lo que no sirve para carpetas con multimedia ni para informes privados.

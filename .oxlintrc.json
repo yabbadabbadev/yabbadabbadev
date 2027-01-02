@@ -128,6 +128,32 @@
               }
             ]
           }
+        ],
+        "no-restricted-properties": [
+          "error",
+          {
+            "object": "React",
+            "message": "Import utilities and types directly from 'react' instead of using the React.* namespace."
+          },
+          {
+            "object": "document",
+            "property": "querySelector",
+            "message": "Use semantic Vitest Browser locators (getByRole, getByLabelText, getByText) instead of document.querySelector."
+          },
+          {
+            "object": "document",
+            "property": "querySelectorAll",
+            "message": "Use semantic Vitest Browser locators instead of document.querySelectorAll."
+          },
+          {
+            "object": "document",
+            "property": "getElementById",
+            "message": "Use semantic Vitest Browser locators instead of document.getElementById."
+          },
+          {
+            "property": "classList",
+            "message": "Assert observable state or ARIA attributes instead of CSS classList in flow tests."
+          }
         ]
       }
     }

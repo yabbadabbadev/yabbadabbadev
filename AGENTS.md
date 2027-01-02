@@ -12,10 +12,11 @@ Antes de cerrar cualquier tarea:
 - **Cambios visuales:** verifica en navegador real (desktop + iPhone, 0 errores de consola, teselas visibles), genera el informe HTML y **publícalo automáticamente en la PR** con `npm run qa:artifact` (sin pedir confirmación previa) → [visual-qa.md](docs/references/visual-qa.md).
 - **CodeRabbit / PRs:** **no ejecutes** `coderabbit review` en local salvo petición expresa (nunca `--use-credits`); abre PRs en **Draft** y pasa a Ready una sola vez → [coderabbit-pr-workflow.md](docs/references/coderabbit-pr-workflow.md).
 
-## 2. Decision Guards (`DECISIONS.md`)
+## 2. Comentarios y Decision Guards (`DECISIONS.md`)
 
-- Si ves `// DEC-XXX` en el código, lee su entrada en [DECISIONS.md](DECISIONS.md) antes de editar o refactorizar.
-- Si introduces un trade-off no convencional, añade una entrada en `DECISIONS.md` y su comentario `// DEC-XXX`.
+- **Comentarios:** escribe comentarios **solo** para el _porqué_ no obvio (bugs de terceros, invariantes raros o workarounds críticos), nunca para narrar el _qué_ (prefiere nombres expresivos y helpers cohesivos).
+- **Punteros `// DEC-XXX`:** resérvalos para una **sola línea** en el código allí donde, sin contexto, la implementación parecería un bug o una restricción arbitraria (`DEC-004`, `DEC-007`, `DEC-008`, `DEC-009`, `DEC-010`). La justificación extensa vive siempre en [DECISIONS.md](DECISIONS.md) y el historial de git.
+- **Al leer o añadir guards:** si ves `// DEC-XXX`, lee su entrada en [DECISIONS.md](DECISIONS.md) antes de editar o refactorizar; si introduces un trade-off no convencional, regístralo en `DECISIONS.md` y añade un puntero `// DEC-XXX` de una línea solo si el código no se explica por sí solo.
 
 ## 3. Estándares de Código, Testing y UI
 
