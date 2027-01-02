@@ -1,5 +1,3 @@
-// DEC-005: Client-side recoloring of OpenFreeMap Positron vector style (no API key)
-
 export const OPENFREEMAP_BASE_STYLE_URL =
   'https://tiles.openfreemap.org/styles/positron'
 
@@ -30,104 +28,106 @@ const VINTAGE_COLORS = {
   textHalo: 'rgba(244, 232, 204, 0.85)',
 } as const
 
-function isWaterLayer(layer: MapLibreLayerLike): boolean {
-  const sourceLayer = layer['source-layer'] ?? ''
-  const id = layer.id.toLowerCase()
-  return (
-    sourceLayer === 'water' ||
-    sourceLayer === 'waterway' ||
-    id.includes('water')
-  )
+interface LayerRecolorRule {
+  types?: readonly string[]
+  sourceLayers?: readonly string[]
+  idKeywords?: readonly string[]
+  apply: (layer: MapLibreLayerLike, paint: Record<string, unknown>) => void
 }
 
-function isParkLayer(layer: MapLibreLayerLike): boolean {
-  const sourceLayer = layer['source-layer'] ?? ''
-  const id = layer.id.toLowerCase()
-  return (
-    sourceLayer === 'park' ||
-    id.includes('park') ||
-    id.includes('wood') ||
-    id.includes('forest')
-  )
-}
+const LAYER_RECOLOR_RULES: readonly LayerRecolorRule[] = [
+  {
+    types: ['background'],
+    apply: (_layer, paint) => {
+      paint['background-color'] = VINTAGE_COLORS.background
+    },
+  },
+  {
+    sourceLayers: ['water', 'waterway'],
+    idKeywords: ['water'],
+    apply: (layer, paint) => {
+      if (layer.type === 'fill') {
+        paint['fill-color'] = VINTAGE_COLORS.waterFill
+      } else if (layer.type === 'line') {
+        paint['line-color'] = VINTAGE_COLORS.waterLine
+      }
+    },
+  },
+  {
+    types: ['fill'],
+    sourceLayers: ['park'],
+    idKeywords: ['park', 'wood', 'forest'],
+    apply: (_layer, paint) => {
+      paint['fill-color'] = VINTAGE_COLORS.park
+    },
+  },
+  {
+    types: ['fill'],
+    sourceLayers: ['landcover', 'landuse'],
+    idKeywords: ['landcover', 'landuse'],
+    apply: (_layer, paint) => {
+      paint['fill-color'] = VINTAGE_COLORS.landcover
+    },
+  },
+  {
+    types: ['line'],
+    sourceLayers: ['boundary'],
+    idKeywords: ['boundary'],
+    apply: (_layer, paint) => {
+      paint['line-color'] = VINTAGE_COLORS.boundary
+      paint['line-opacity'] = 0.72
+    },
+  },
+  {
+    types: ['line'],
+    sourceLayers: ['transportation'],
+    idKeywords: ['road', 'highway', 'tunnel', 'bridge'],
+    apply: (_layer, paint) => {
+      paint['line-color'] = VINTAGE_COLORS.transportation
+    },
+  },
+  {
+    types: ['symbol'],
+    apply: (_layer, paint) => {
+      paint['text-color'] = VINTAGE_COLORS.text
+      paint['text-halo-color'] = VINTAGE_COLORS.textHalo
+      paint['text-halo-width'] = 1.2
+    },
+  },
+]
 
-function isLandLayer(layer: MapLibreLayerLike): boolean {
+const matchesLayer = (
+  layer: MapLibreLayerLike,
+  rule: LayerRecolorRule,
+): boolean => {
+  if (rule.types && !rule.types.includes(layer.type)) {
+    return false
+  }
+  if (!rule.sourceLayers && !rule.idKeywords) {
+    return true
+  }
   const sourceLayer = layer['source-layer'] ?? ''
   const id = layer.id.toLowerCase()
-  return (
-    sourceLayer === 'landcover' ||
-    sourceLayer === 'landuse' ||
-    id.includes('landcover') ||
-    id.includes('landuse')
-  )
-}
-
-function isBoundaryLayer(layer: MapLibreLayerLike): boolean {
-  const sourceLayer = layer['source-layer'] ?? ''
-  const id = layer.id.toLowerCase()
-  return sourceLayer === 'boundary' || id.includes('boundary')
-}
-
-function isTransportationLayer(layer: MapLibreLayerLike): boolean {
-  const sourceLayer = layer['source-layer'] ?? ''
-  const id = layer.id.toLowerCase()
-  return (
-    sourceLayer === 'transportation' ||
-    id.includes('road') ||
-    id.includes('highway') ||
-    id.includes('tunnel') ||
-    id.includes('bridge')
-  )
+  const matchesSource = rule.sourceLayers?.includes(sourceLayer) ?? false
+  const matchesKeyword =
+    rule.idKeywords?.some((keyword) => id.includes(keyword)) ?? false
+  return matchesSource || matchesKeyword
 }
 
 function recolorLayer(layer: MapLibreLayerLike): MapLibreLayerLike {
   const nextPaint: Record<string, unknown> = layer.paint
     ? { ...layer.paint }
     : {}
+  const rule = LAYER_RECOLOR_RULES.find((candidate) =>
+    matchesLayer(layer, candidate),
+  )
 
-  if (layer.type === 'background') {
-    nextPaint['background-color'] = VINTAGE_COLORS.background
-    return { ...layer, paint: nextPaint }
+  if (!rule) {
+    return layer.paint ? { ...layer, paint: nextPaint } : { ...layer }
   }
 
-  if (isWaterLayer(layer)) {
-    if (layer.type === 'fill') {
-      nextPaint['fill-color'] = VINTAGE_COLORS.waterFill
-    } else if (layer.type === 'line') {
-      nextPaint['line-color'] = VINTAGE_COLORS.waterLine
-    }
-    return { ...layer, paint: nextPaint }
-  }
-
-  if (layer.type === 'fill' && isParkLayer(layer)) {
-    nextPaint['fill-color'] = VINTAGE_COLORS.park
-    return { ...layer, paint: nextPaint }
-  }
-
-  if (layer.type === 'fill' && isLandLayer(layer)) {
-    nextPaint['fill-color'] = VINTAGE_COLORS.landcover
-    return { ...layer, paint: nextPaint }
-  }
-
-  if (layer.type === 'line' && isBoundaryLayer(layer)) {
-    nextPaint['line-color'] = VINTAGE_COLORS.boundary
-    nextPaint['line-opacity'] = 0.72
-    return { ...layer, paint: nextPaint }
-  }
-
-  if (layer.type === 'line' && isTransportationLayer(layer)) {
-    nextPaint['line-color'] = VINTAGE_COLORS.transportation
-    return { ...layer, paint: nextPaint }
-  }
-
-  if (layer.type === 'symbol') {
-    nextPaint['text-color'] = VINTAGE_COLORS.text
-    nextPaint['text-halo-color'] = VINTAGE_COLORS.textHalo
-    nextPaint['text-halo-width'] = 1.2
-    return { ...layer, paint: nextPaint }
-  }
-
-  return layer.paint ? { ...layer, paint: nextPaint } : { ...layer }
+  rule.apply(layer, nextPaint)
+  return { ...layer, paint: nextPaint }
 }
 
 function isMapLibreStyleLike(value: unknown): value is MapLibreStyleLike {
@@ -183,7 +183,7 @@ function readCachedVintageStyle(): MapLibreStyleLike | null {
   }
 }
 
-function writeCachedVintageStyle(style: MapLibreStyleLike): void {
+function safelyWriteCache(style: MapLibreStyleLike): void {
   if (import.meta.env.MODE === 'test' || typeof window === 'undefined') {
     return
   }
@@ -193,7 +193,7 @@ function writeCachedVintageStyle(style: MapLibreStyleLike): void {
       JSON.stringify(style),
     )
   } catch {
-    // Ignore quota or private-browsing storage errors
+    return
   }
 }
 
@@ -234,7 +234,7 @@ export async function loadVintageMapStyle(
     }
 
     const vintageStyle = applyVintageThemeToStyle(rawStyle)
-    writeCachedVintageStyle(vintageStyle)
+    safelyWriteCache(vintageStyle)
     return vintageStyle
   } catch {
     return VINTAGE_FALLBACK_STYLE

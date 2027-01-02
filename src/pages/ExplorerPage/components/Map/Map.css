@@ -42,6 +42,13 @@
 /* Mini-polaroid expedition pins */
 .pin-wrapper.pin-polaroid {
   position: relative;
+  display: block;
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
   width: 48px;
   height: 58px;
   cursor: pointer;
@@ -58,6 +65,15 @@
 }
 
 .pin-wrapper.pin-polaroid:hover {
+  transform: rotate(0deg) scale(1.18) translateY(-3px);
+  z-index: 1000 !important;
+}
+
+.pin-wrapper.pin-polaroid:focus-visible {
+  outline: 2px solid var(--color-text, #2b1d12);
+  outline-offset: 3px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.85);
   transform: rotate(0deg) scale(1.18) translateY(-3px);
   z-index: 1000 !important;
 }
@@ -87,6 +103,7 @@
 }
 
 .pin-polaroid-frame {
+  display: block;
   position: relative;
   margin-top: 6px;
   width: 48px;
