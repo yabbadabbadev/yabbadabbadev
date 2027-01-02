@@ -7,6 +7,9 @@ import {
   useNavigationType,
 } from 'react-router-dom'
 
+const LOCAL_TRACE_SAMPLE_RATE = 1
+const PROD_TRACE_SAMPLE_RATE = 0.1
+
 const dsn = import.meta.env.VITE_SENTRY_DSN
 
 if (typeof dsn === 'string' && dsn.trim().length > 0) {
@@ -23,8 +26,9 @@ if (typeof dsn === 'string' && dsn.trim().length > 0) {
       }),
       Sentry.replayIntegration(),
     ],
-    // Sample 100% of traces locally for verification, 10% in production.
-    tracesSampleRate: import.meta.env.DEV ? 1.0 : 0.1,
+    tracesSampleRate: import.meta.env.DEV
+      ? LOCAL_TRACE_SAMPLE_RATE
+      : PROD_TRACE_SAMPLE_RATE,
     tracePropagationTargets: [/^\//],
     replaysSessionSampleRate: 0.1,
     replaysOnErrorSampleRate: 1.0,

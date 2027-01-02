@@ -80,9 +80,70 @@ export function parseRetiredAtFromHint(
   return utcEndOfDay
 }
 
+type CandidateEvaluation =
+  | { status: 'skip'; reason: SkipReason }
+  | { status: 'ready'; observedLastSeen: number | null }
+
+interface EvaluationContext {
+  activeSet: ReadonlySet<string>
+  lastSeenMap: Record<string, number>
+  cooldownMs: number
+  nowMs: number
+  dryRun: boolean
+}
+
 function hasPendingDeleteTag(setting: ConfigCatSetting): boolean {
   return setting.tags.some(
     (tag) => tag.name.trim().toLowerCase() === PENDING_DELETE_TAG,
+  )
+}
+
+function evaluateCandidate(
+  setting: ConfigCatSetting,
+  { activeSet, lastSeenMap, cooldownMs, nowMs, dryRun }: EvaluationContext,
+): CandidateEvaluation {
+  if (activeSet.has(setting.key)) {
+    return { status: 'skip', reason: 'still_active_in_code' }
+  }
+
+  const retiredAt = parseRetiredAtFromHint(setting.hint)
+  if (retiredAt === null) {
+    return { status: 'skip', reason: 'missing_retired_at' }
+  }
+
+  if (nowMs - retiredAt < cooldownMs) {
+    return { status: 'skip', reason: 'cooldown_not_elapsed' }
+  }
+
+  const observedLastSeen = Object.prototype.hasOwnProperty.call(
+    lastSeenMap,
+    setting.key,
+  )
+    ? lastSeenMap[setting.key]
+    : null
+
+  if (observedLastSeen !== null && nowMs - observedLastSeen < cooldownMs) {
+    return { status: 'skip', reason: 'recent_hit' }
+  }
+
+  if (dryRun) {
+    return { status: 'skip', reason: 'dry_run' }
+  }
+
+  return { status: 'ready', observedLastSeen }
+}
+
+function hasConcurrentHit(
+  latestLastSeen: number | null,
+  observedLastSeen: number | null,
+  recheckNowMs: number,
+  cooldownMs: number,
+): boolean {
+  if (latestLastSeen === null) return false
+  return (
+    observedLastSeen === null ||
+    latestLastSeen > observedLastSeen ||
+    recheckNowMs - latestLastSeen < cooldownMs
   )
 }
 
@@ -109,59 +170,35 @@ export async function cleanupRetiredFlags({
   }
 
   const lastSeenMap = await store.hgetall(hashKey)
-  const activeSet = new Set(activeFlagKeys)
   const cooldownMs = cooldownHours * MS_PER_HOUR
-  const nowMs = now()
+  const context: EvaluationContext = {
+    activeSet: new Set(activeFlagKeys),
+    lastSeenMap,
+    cooldownMs,
+    nowMs: now(),
+    dryRun,
+  }
 
   const deleted: string[] = []
   const wouldDelete: string[] = []
   const skipped: SkippedFlag[] = []
 
   for (const setting of candidates) {
-    if (activeSet.has(setting.key)) {
-      skipped.push({ key: setting.key, reason: 'still_active_in_code' })
+    const evaluation = evaluateCandidate(setting, context)
+    if (evaluation.status === 'skip') {
+      if (evaluation.reason === 'dry_run') {
+        wouldDelete.push(setting.key)
+      }
+      skipped.push({ key: setting.key, reason: evaluation.reason })
       continue
     }
 
-    const retiredAt = parseRetiredAtFromHint(setting.hint)
-    if (retiredAt === null) {
-      skipped.push({ key: setting.key, reason: 'missing_retired_at' })
-      continue
-    }
-
-    if (nowMs - retiredAt < cooldownMs) {
-      skipped.push({ key: setting.key, reason: 'cooldown_not_elapsed' })
-      continue
-    }
-
-    const observedLastSeen = Object.prototype.hasOwnProperty.call(
-      lastSeenMap,
-      setting.key,
-    )
-      ? lastSeenMap[setting.key]
-      : null
-
-    if (observedLastSeen !== null && nowMs - observedLastSeen < cooldownMs) {
-      skipped.push({ key: setting.key, reason: 'recent_hit' })
-      continue
-    }
-
-    if (dryRun) {
-      wouldDelete.push(setting.key)
-      skipped.push({ key: setting.key, reason: 'dry_run' })
-      continue
-    }
+    const { observedLastSeen } = evaluation
 
     // Re-check Redis immediately before deleting in ConfigCat to catch hits
     // that arrived after the initial HGETALL snapshot.
     const latestLastSeen = await store.hget(hashKey, setting.key)
-    const recheckNowMs = now()
-    if (
-      latestLastSeen !== null &&
-      (observedLastSeen === null ||
-        latestLastSeen > observedLastSeen ||
-        recheckNowMs - latestLastSeen < cooldownMs)
-    ) {
+    if (hasConcurrentHit(latestLastSeen, observedLastSeen, now(), cooldownMs)) {
       skipped.push({ key: setting.key, reason: 'concurrent_hit' })
       continue
     }

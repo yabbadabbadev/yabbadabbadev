@@ -58,9 +58,6 @@ export interface CreateClientParams {
   onFlagEvaluated?: (flagKey: string) => void
 }
 
-// DEC-006: Usamos @configcat/sdk/browser directamente en lugar de configcat-react
-// para soportar fallback seguro sin SDK key, evaluación síncrona con snapshot()
-// y overrides locales en desarrollo sin romper el contrato { state, actions, meta }.
 export const createFeatureFlagsClient = ({
   sdkKey,
   overrides,
