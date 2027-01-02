@@ -13,6 +13,12 @@ const OUTPUT_DIR = path.join(__dirname, '../public/images')
 const METADATA_FILE = path.join(__dirname, '../src/photos-metadata.json')
 const ANNOTATIONS_FILE = path.join(__dirname, '../src/photos-annotations.json')
 
+const DEFAULT_DATE = '2025-01-01'
+const DEFAULT_YEAR = 2025
+const DEFAULT_MONTH = 1
+const THUMBNAIL_SIZE = 120
+const DISPLAY_MAX_SIZE = 1200
+
 export function mergeAnnotation(photo, annotations) {
   const entry = annotations?.[photo.id]
   if (!entry || !entry.place) {
@@ -25,9 +31,29 @@ export function mergeAnnotation(photo, annotations) {
   }
 }
 
+function extractExifDate(dateTag) {
+  let dateStr = DEFAULT_DATE
+  if (dateTag) {
+    const datePart = dateTag.split(' ')[0]
+    if (datePart) {
+      dateStr = datePart.replace(/:/g, '-')
+    }
+  }
+  const [yearRaw, monthRaw] = dateStr.split('-')
+  return {
+    date: dateStr,
+    year: parseInt(yearRaw, 10) || DEFAULT_YEAR,
+    month: parseInt(monthRaw, 10) || DEFAULT_MONTH,
+  }
+}
+
 export function parseMetadata(tags) {
   const lat = tags.GPSLatitude ? tags.GPSLatitude.description : null
   const lon = tags.GPSLongitude ? tags.GPSLongitude.description : null
+  if (lat === null || lon === null) {
+    return null
+  }
+
   const latRef = tags.GPSLatitudeRef
     ? String(
         tags.GPSLatitudeRef.value[0] || tags.GPSLatitudeRef.description || 'N',
@@ -50,26 +76,10 @@ export function parseMetadata(tags) {
       ? tags.DateTime.description
       : null
 
-  if (lat === null || lon === null) {
-    return null
-  }
-
-  // Parse Date (EXIF date format: "YYYY:MM:DD HH:MM:SS" -> "YYYY-MM-DD")
-  let dateStr = '2025-01-01'
-  if (dateTag) {
-    const parts = dateTag.split(' ')
-    if (parts[0]) {
-      dateStr = parts[0].replace(/:/g, '-')
-    }
-  }
-
-  const dateParts = dateStr.split('-')
-  const year = parseInt(dateParts[0], 10) || 2025
-  const month = parseInt(dateParts[1], 10) || 1
+  const { date, year, month } = extractExifDate(dateTag)
 
   let latVal = parseFloat(lat)
   let lonVal = parseFloat(lon)
-
   if (latRef.startsWith('S')) {
     latVal = -Math.abs(latVal)
   }
@@ -77,13 +87,61 @@ export function parseMetadata(tags) {
     lonVal = -Math.abs(lonVal)
   }
 
-  return {
-    lat: latVal,
-    lon: lonVal,
-    date: dateStr,
-    year,
-    month,
+  return { lat: latVal, lon: lonVal, date, year, month }
+}
+
+async function processPhotoFile(file, annotations) {
+  const inputPath = path.join(ORIGINALS_DIR, file)
+  const name = path.parse(file).name
+  const fileBuffer = fs.readFileSync(inputPath)
+  const tags = ExifReader.load(fileBuffer)
+
+  const parsed = parseMetadata(tags)
+  if (!parsed) {
+    console.warn(`Skipping ${file}: Missing GPS metadata`)
+    return null
   }
+
+  const outputFilename = `${name}.jpeg`
+
+  await sharp(fileBuffer)
+    .rotate()
+    .resize(THUMBNAIL_SIZE, THUMBNAIL_SIZE, { fit: 'cover' })
+    .toFormat('jpeg', { quality: 80 })
+    .toFile(path.join(OUTPUT_DIR, 'thumbnails', outputFilename))
+
+  await sharp(fileBuffer)
+    .rotate()
+    .resize(DISPLAY_MAX_SIZE, DISPLAY_MAX_SIZE, {
+      fit: 'inside',
+      withoutEnlargement: true,
+    })
+    .toFormat('jpeg', { quality: 85 })
+    .toFile(path.join(OUTPUT_DIR, 'display', outputFilename))
+
+  const photoRecord = mergeAnnotation(
+    {
+      id: name,
+      filename: file,
+      lat: parsed.lat,
+      lon: parsed.lon,
+      date: parsed.date,
+      year: parsed.year,
+      month: parsed.month,
+      thumbnail: `/images/thumbnails/${outputFilename}`,
+      display: `/images/display/${outputFilename}`,
+    },
+    annotations,
+  )
+  if (!photoRecord.place) {
+    console.warn(
+      `Missing annotation for ${file} (id: ${name}) in src/photos-annotations.json`,
+    )
+  }
+  console.log(
+    `Processed ${file}: Lat=${parsed.lat}, Lon=${parsed.lon}, Date=${parsed.date}`,
+  )
+  return photoRecord
 }
 
 async function main() {
@@ -93,7 +151,6 @@ async function main() {
     process.exit(1)
   }
 
-  // Ensure output directories exist
   fs.mkdirSync(path.join(OUTPUT_DIR, 'thumbnails'), { recursive: true })
   fs.mkdirSync(path.join(OUTPUT_DIR, 'display'), { recursive: true })
 
@@ -108,58 +165,10 @@ async function main() {
 
   for (const file of files) {
     try {
-      const inputPath = path.join(ORIGINALS_DIR, file)
-      const name = path.parse(file).name
-
-      const fileBuffer = fs.readFileSync(inputPath)
-      const tags = ExifReader.load(fileBuffer)
-
-      const parsed = parseMetadata(tags)
-      if (!parsed) {
-        console.warn(`Skipping ${file}: Missing GPS metadata`)
-        continue
+      const record = await processPhotoFile(file, annotations)
+      if (record) {
+        metadata.push(record)
       }
-
-      const thumbFilename = `${name}.jpeg`
-      const displayFilename = `${name}.jpeg`
-
-      // Generate thumbnail: 120x120px square cropped (auto-rotated first)
-      await sharp(fileBuffer)
-        .rotate()
-        .resize(120, 120, { fit: 'cover' })
-        .toFormat('jpeg', { quality: 80 })
-        .toFile(path.join(OUTPUT_DIR, 'thumbnails', thumbFilename))
-
-      // Generate display version: max 1200px inside (auto-rotated first)
-      await sharp(fileBuffer)
-        .rotate()
-        .resize(1200, 1200, { fit: 'inside', withoutEnlargement: true })
-        .toFormat('jpeg', { quality: 85 })
-        .toFile(path.join(OUTPUT_DIR, 'display', displayFilename))
-
-      const photoRecord = mergeAnnotation(
-        {
-          id: name,
-          filename: file,
-          lat: parsed.lat,
-          lon: parsed.lon,
-          date: parsed.date,
-          year: parsed.year,
-          month: parsed.month,
-          thumbnail: `/images/thumbnails/${thumbFilename}`,
-          display: `/images/display/${displayFilename}`,
-        },
-        annotations,
-      )
-      if (!photoRecord.place) {
-        console.warn(
-          `Missing annotation for ${file} (id: ${name}) in src/photos-annotations.json`,
-        )
-      }
-      metadata.push(photoRecord)
-      console.log(
-        `Processed ${file}: Lat=${parsed.lat}, Lon=${parsed.lon}, Date=${parsed.date}`,
-      )
     } catch (error) {
       console.error(`Error processing file ${file}:`, error)
     }
@@ -169,7 +178,6 @@ async function main() {
   console.log(`Wrote metadata database of ${metadata.length} photos.`)
 }
 
-// Only run automatically if executed directly
 if (process.argv[1] === __filename) {
   main().catch((err) => {
     console.error('Error processing images:', err)
